@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Local configuration and credentials
+.env*
+!.env.example
+
+# Runtime captures and reverse-engineering artifacts
+*.har
+*.mitm
+captures/
+decompile/
+
+# Local editor and operating-system files
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
