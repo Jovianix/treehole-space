@@ -1,5 +1,7 @@
 import { model } from '@treehole/proto';
-import type { UnaryResult, UnaryTransport } from '@treehole/transport';
+import Long from 'long';
+
+import type { UnaryCallOptions, UnaryResult, UnaryTransport } from '@treehole/transport';
 
 const TREEHOLE_SERVICE = '/model.TreeHole';
 
@@ -8,19 +10,298 @@ export interface RpcResult<T> {
   readonly transport: UnaryResult;
 }
 
+export interface TreeHoleClientOptions {
+  /** The raw treehole_session token. The transport sends it unchanged. */
+  readonly token?: string;
+}
+
+export type ClientCallOptions = Pick<
+  UnaryCallOptions,
+  'token' | 'timeoutMs' | 'signal' | 'metadata'
+>;
+
+/** A lossless input representation for protobuf int64/uint64 fields. */
+export type Int64Input = number | string | bigint | Long;
+
+export interface ThreadsQueryInput {
+  readonly last?: Int64Input;
+  readonly size?: number;
+  readonly sort?: model.Sort;
+  readonly categoryId?: Int64Input;
+  readonly tagIds?: readonly Int64Input[];
+}
+
+export interface PostsQueryInput {
+  readonly threadId?: Int64Input;
+  readonly last?: Int64Input;
+  readonly top?: Int64Input;
+  readonly size?: number;
+  readonly sort?: model.Sort;
+  readonly onlyAuthor?: boolean;
+  readonly shouldStatistic?: boolean;
+}
+
+export interface PostsQueryExInput {
+  readonly threadId: Int64Input;
+  readonly last?: Int64Input;
+  readonly top?: Int64Input;
+  readonly size?: number;
+  readonly sort?: model.Sort;
+  readonly onlyAuthor?: boolean;
+  readonly direction?: model.LoadDirection;
+}
+
+export interface SearchQueryInput {
+  readonly keyword: string;
+  readonly pageSize?: number;
+  readonly offset?: number;
+}
+
+export interface NotificationQueryInput {
+  readonly last?: Int64Input;
+  readonly pageSize?: Int64Input;
+  readonly onlyUnread?: boolean;
+  readonly type?: model.NotificationType;
+}
+
 export interface EmailLoginOptions {
   loginSource?: model.LoginSource;
   webSource?: model.WebSource;
 }
 
 export class TreeHoleClient {
-  constructor(private readonly transport: UnaryTransport) {}
+  constructor(
+    private readonly transport: UnaryTransport,
+    private readonly clientOptions: TreeHoleClientOptions = {},
+  ) {}
 
-  async ping(): Promise<RpcResult<model.EmptyRequest>> {
+  async ping(options?: ClientCallOptions): Promise<RpcResult<model.EmptyRequest>> {
     const requestBytes = model.EmptyRequest.encode({}).finish();
-    const transport = await this.transport.unary(`${TREEHOLE_SERVICE}/Ping`, requestBytes);
+    const transport = await this.call(`${TREEHOLE_SERVICE}/Ping`, requestBytes, options);
     const response = model.EmptyRequest.decode(transport.data);
     return { response, transport };
+  }
+
+  async getSiteConfig(options?: ClientCallOptions): Promise<RpcResult<model.SiteConfig>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetSiteConfig`,
+      emptyRequestBytes(),
+      model.SiteConfig.decode,
+      options,
+    );
+  }
+
+  async getProfile(options?: ClientCallOptions): Promise<RpcResult<model.User>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetProfile`,
+      emptyRequestBytes(),
+      model.User.decode,
+      options,
+    );
+  }
+
+  async getAllCategories(
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.CategoriesResponse>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetAllCategories`,
+      emptyRequestBytes(),
+      model.CategoriesResponse.decode,
+      options,
+    );
+  }
+
+  async getAllTags(
+    request: { readonly all?: boolean } = {},
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.TagsResponse>> {
+    const requestBytes = model.TagsRequest.encode({ all: request.all ?? true }).finish();
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetAllTags`,
+      requestBytes,
+      model.TagsResponse.decode,
+      options,
+    );
+  }
+
+  async getBrowsableTags(options?: ClientCallOptions): Promise<RpcResult<model.TagsResponse>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetBrowsableTags`,
+      emptyRequestBytes(),
+      model.TagsResponse.decode,
+      options,
+    );
+  }
+
+  async getLatestThreads(
+    query: ThreadsQueryInput = {},
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.ThreadsResponse>> {
+    return this.getThreads('GetLatestThreads', query, options, model.Sort.SORTDESC);
+  }
+
+  async getHottestThreads(
+    query: ThreadsQueryInput = {},
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.ThreadsResponse>> {
+    return this.getThreads('GetHottestThreads', query, options, model.Sort.SORTPOPULAR);
+  }
+
+  async getUserThreads(
+    query: ThreadsQueryInput = {},
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.ThreadsResponse>> {
+    return this.getThreads('GetUserThreads', query, options, model.Sort.SORTDESC);
+  }
+
+  async getUserFavThreads(
+    query: ThreadsQueryInput = {},
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.ThreadsResponse>> {
+    return this.getThreads('GetUserFavThreads', query, options, model.Sort.SORTDESC);
+  }
+
+  async getUserPosts(
+    query: PostsQueryInput = {},
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.PostsResponse>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetUserPosts`,
+      encodePostsQuery(query),
+      model.PostsResponse.decode,
+      options,
+    );
+  }
+
+  async searchThreads(
+    queryOrKeyword: SearchQueryInput | string,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.ThreadsResponse>> {
+    const query = typeof queryOrKeyword === 'string' ? { keyword: queryOrKeyword } : queryOrKeyword;
+    const keyword = query.keyword.trim();
+    if (!keyword) {
+      throw new Error('search keyword must not be empty');
+    }
+
+    const requestBytes = model.SearchRequest.encode({
+      keyword,
+      ...(query.pageSize === undefined ? {} : { pageSize: query.pageSize }),
+      ...(query.offset === undefined ? {} : { offset: query.offset }),
+    }).finish();
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/SearchThreads`,
+      requestBytes,
+      model.ThreadsResponse.decode,
+      options,
+    );
+  }
+
+  async getThread(
+    threadId: Int64Input,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.Thread>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetThread`,
+      encodePostsQuery({ threadId }),
+      model.Thread.decode,
+      options,
+    );
+  }
+
+  async getThreadPosts(
+    query: PostsQueryInput,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.PostsResponse>> {
+    if (query.threadId === undefined) {
+      throw new Error('threadId is required for getThreadPosts');
+    }
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetThreadPosts`,
+      encodePostsQuery(query),
+      model.PostsResponse.decode,
+      options,
+    );
+  }
+
+  async getThreadPostsEx(
+    query: PostsQueryExInput,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.PostsResponse>> {
+    const requestBytes = model.PostsQueryRequestEx.encode({
+      threadId: toUnsignedLong(query.threadId),
+      ...(query.last === undefined ? {} : { last: toUnsignedLong(query.last) }),
+      ...(query.top === undefined ? {} : { top: toUnsignedLong(query.top) }),
+      ...(query.size === undefined ? {} : { size: query.size }),
+      ...(query.sort === undefined ? { sort: model.Sort.SORTASC } : { sort: query.sort }),
+      ...(query.onlyAuthor === undefined ? {} : { onlyAuthor: query.onlyAuthor }),
+      ...(query.direction === undefined
+        ? { direction: model.LoadDirection.LOADDIRECTIONDOWN }
+        : { direction: query.direction }),
+    }).finish();
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetThreadPostsEx`,
+      requestBytes,
+      model.PostsResponse.decode,
+      options,
+    );
+  }
+
+  async getAllNotifications(
+    query: NotificationQueryInput = {},
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.NotificationResponse>> {
+    const requestBytes = model.NotificationQueryRequest.encode({
+      ...(query.last === undefined ? {} : { last: toSignedLong(query.last) }),
+      ...(query.pageSize === undefined ? {} : { pageSize: toUnsignedLong(query.pageSize) }),
+      ...(query.onlyUnread === undefined ? {} : { onlyUnread: query.onlyUnread }),
+      ...(query.type === undefined ? {} : { type: query.type }),
+    }).finish();
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetAllNotifications`,
+      requestBytes,
+      model.NotificationResponse.decode,
+      options,
+    );
+  }
+
+  async getUnreadNotificationCount(
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.CountReply>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetUnreadNotificationCount`,
+      emptyRequestBytes(),
+      model.CountReply.decode,
+      options,
+    );
+  }
+
+  async getCreateIdentityQuota(
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.QuotaResponse>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetCreateIdentityQuota`,
+      emptyRequestBytes(),
+      model.QuotaResponse.decode,
+      options,
+    );
+  }
+
+  async getPunishments(options?: ClientCallOptions): Promise<RpcResult<model.PunishmentsResponse>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetPunishments`,
+      emptyRequestBytes(),
+      model.PunishmentsResponse.decode,
+      options,
+    );
+  }
+
+  async getUserStats(options?: ClientCallOptions): Promise<RpcResult<model.UserStatsResponse>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetUserStats`,
+      emptyRequestBytes(),
+      model.UserStatsResponse.decode,
+      options,
+    );
   }
 
   async requestEmailCode(
@@ -33,10 +314,7 @@ export class TreeHoleClient {
       source: options.loginSource ?? model.LoginSource.LOGINSOURCEWEB,
       account,
     }).finish();
-    const transport = await this.transport.unary(
-      `${TREEHOLE_SERVICE}/GetOAuthConfig`,
-      requestBytes,
-    );
+    const transport = await this.call(`${TREEHOLE_SERVICE}/GetOAuthConfig`, requestBytes);
     const response = model.OAuthConfigResponse.decode(transport.data);
     return { response, transport };
   }
@@ -55,7 +333,7 @@ export class TreeHoleClient {
       webSource: options.webSource ?? model.WebSource.WEBSOURCEPRODSERVER,
       account,
     }).finish();
-    const transport = await this.transport.unary(`${TREEHOLE_SERVICE}/OAuthLogin`, requestBytes);
+    const transport = await this.call(`${TREEHOLE_SERVICE}/OAuthLogin`, requestBytes);
     const response = model.OAuthLoginResponse.decode(transport.data);
 
     if (!response.token) {
@@ -64,6 +342,106 @@ export class TreeHoleClient {
 
     return { response, transport };
   }
+
+  private async getThreads(
+    method: 'GetLatestThreads' | 'GetHottestThreads' | 'GetUserThreads' | 'GetUserFavThreads',
+    query: ThreadsQueryInput,
+    options: ClientCallOptions | undefined,
+    defaultSort: model.Sort,
+  ): Promise<RpcResult<model.ThreadsResponse>> {
+    const requestBytes = model.ThreadsQueryRequest.encode({
+      ...(query.last === undefined ? {} : { last: toSignedLong(query.last) }),
+      ...(query.size === undefined ? {} : { size: query.size }),
+      sort: query.sort ?? defaultSort,
+      ...(query.categoryId === undefined ? {} : { categoryId: toUnsignedLong(query.categoryId) }),
+      ...(query.tagIds === undefined
+        ? {}
+        : { tagIds: query.tagIds.map((tagId) => toUnsignedLong(tagId)) }),
+    }).finish();
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/${method}`,
+      requestBytes,
+      model.ThreadsResponse.decode,
+      options,
+    );
+  }
+
+  private async callDecoded<T>(
+    method: string,
+    requestBytes: Uint8Array,
+    decode: (bytes: Uint8Array) => T,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<T>> {
+    const transport = await this.call(method, requestBytes, options);
+    return { response: decode(transport.data), transport };
+  }
+
+  private call(
+    method: string,
+    requestBytes: Uint8Array,
+    options?: ClientCallOptions,
+  ): Promise<UnaryResult> {
+    const callOptions: UnaryCallOptions = {
+      ...options,
+      ...(options?.token === undefined && this.clientOptions.token !== undefined
+        ? { token: this.clientOptions.token }
+        : {}),
+    };
+    return this.transport.unary(method, requestBytes, callOptions);
+  }
+}
+
+function emptyRequestBytes(): Uint8Array {
+  return model.EmptyRequest.encode({}).finish();
+}
+
+function encodePostsQuery(query: PostsQueryInput): Uint8Array {
+  return model.PostsQueryRequest.encode({
+    ...(query.threadId === undefined ? {} : { threadId: toUnsignedLong(query.threadId) }),
+    ...(query.last === undefined ? {} : { last: toUnsignedLong(query.last) }),
+    ...(query.top === undefined ? {} : { top: toUnsignedLong(query.top) }),
+    ...(query.size === undefined ? {} : { size: query.size }),
+    ...(query.sort === undefined ? {} : { sort: query.sort }),
+    ...(query.onlyAuthor === undefined ? {} : { onlyAuthor: query.onlyAuthor }),
+    ...(query.shouldStatistic === undefined ? {} : { shouldStatistic: query.shouldStatistic }),
+  }).finish();
+}
+
+function toUnsignedLong(value: Int64Input): number | Long {
+  return toLong(value, true);
+}
+
+function toSignedLong(value: Int64Input): number | Long {
+  return toLong(value, false);
+}
+
+function toLong(value: Int64Input, unsigned: boolean): number | Long {
+  if (Long.isLong(value)) {
+    if (unsigned) {
+      return value.unsigned ? value : value.toUnsigned();
+    }
+    return value.unsigned ? value.toSigned() : value;
+  }
+
+  if (typeof value === 'bigint') {
+    if (unsigned && value < 0n) {
+      throw new Error(`invalid ${unsigned ? 'uint64' : 'int64'} value`);
+    }
+    return Long.fromString(value.toString(), unsigned);
+  }
+
+  if (typeof value === 'string') {
+    const normalized = value.trim();
+    if (!/^-?\d+$/.test(normalized) || (unsigned && normalized.startsWith('-'))) {
+      throw new Error(`invalid ${unsigned ? 'uint64' : 'int64'} value`);
+    }
+    return Long.fromString(normalized, unsigned);
+  }
+
+  if (!Number.isSafeInteger(value) || (unsigned && value < 0)) {
+    throw new Error(`invalid ${unsigned ? 'uint64' : 'int64'} value`);
+  }
+  return value;
 }
 
 export function normalizeSjtuAccount(input: string): string {

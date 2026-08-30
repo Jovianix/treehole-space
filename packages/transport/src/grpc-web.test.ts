@@ -17,6 +17,31 @@ function responseBody(bytes: Uint8Array): ArrayBuffer {
 }
 
 describe('GrpcWebTransport', () => {
+  it('binds the platform fetch receiver for browser IDL methods', async () => {
+    const originalFetch = globalThis.fetch;
+    const contextSensitiveFetch = vi.fn(function (this: typeof globalThis) {
+      if (this !== globalThis) {
+        throw new TypeError('Illegal invocation');
+      }
+
+      const trailer = new TextEncoder().encode('grpc-status: 0\r\n');
+      return Promise.resolve(new Response(responseBody(frame(0x80, trailer)), { status: 200 }));
+    }) as typeof fetch;
+
+    globalThis.fetch = contextSensitiveFetch;
+    try {
+      const result = await new GrpcWebTransport({ host: 'https://example.test' }).unary(
+        '/model.TreeHole/Ping',
+        new Uint8Array(),
+      );
+
+      expect(result.grpcStatus).toBe(0);
+      expect(contextSensitiveFetch).toHaveBeenCalledOnce();
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
   it('sends an empty Ping frame and parses a successful response', async () => {
     const fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
       expect(input).toBe('https://example.test/model.TreeHole/Ping');

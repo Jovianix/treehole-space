@@ -1,6 +1,6 @@
 import { FileAuthStore } from '@treehole/auth';
 import { model } from '@treehole/proto';
-import { TreeHoleClient, normalizeSjtuAccount } from '@treehole/api';
+import { TreeHoleClient, normalizeSjtuAccount, type Int64Input } from '@treehole/api';
 import { GrpcWebError, GrpcWebTransport } from '@treehole/transport';
 import { emitKeypressEvents } from 'node:readline';
 import { createInterface } from 'node:readline/promises';
@@ -14,6 +14,7 @@ const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..'
 interface CliOptions {
   readonly command: string[];
   readonly host: string;
+  readonly hostExplicit: boolean;
   readonly loginSource: model.LoginSource;
 }
 
@@ -38,6 +39,10 @@ async function main(): Promise<void> {
       return;
     case 'session status':
       await printSessionStatus(store);
+      return;
+    case 'core smoke':
+    case 'core-read':
+      await runCoreSmoke(store, options);
       return;
     default:
       printUsage();
@@ -133,15 +138,208 @@ async function printSessionStatus(store: FileAuthStore): Promise<void> {
   );
 }
 
+async function runCoreSmoke(store: FileAuthStore, options: CliOptions): Promise<void> {
+  const session = await store.loadSession();
+  if (!session) {
+    throw new Error('no saved session; complete authentication first');
+  }
+
+  const host = options.hostExplicit ? options.host : session.host;
+  const client = new TreeHoleClient(new GrpcWebTransport({ host }), { token: session.token });
+  const checks: CoreSmokeCheck[] = [];
+
+  await collectSmokeCheck(
+    checks,
+    'GetSiteConfig',
+    () => client.getSiteConfig(),
+    (response) => ({
+      hasUserBackground: Boolean(response.response.userBgUrl),
+    }),
+  );
+  await collectSmokeCheck(
+    checks,
+    'GetProfile',
+    () => client.getProfile(),
+    (response) => ({
+      identityCount: response.response.identities.length,
+    }),
+  );
+  await collectSmokeCheck(
+    checks,
+    'GetAllCategories',
+    () => client.getAllCategories(),
+    (response) => ({ count: response.response.categories.length }),
+  );
+  await collectSmokeCheck(
+    checks,
+    'GetBrowsableTags',
+    () => client.getBrowsableTags(),
+    (response) => ({ count: response.response.tags.length }),
+  );
+  await collectSmokeCheck(
+    checks,
+    'GetAllTags',
+    () => client.getAllTags({ all: true }),
+    (response) => ({
+      count: response.response.tags.length,
+    }),
+  );
+
+  let firstThreadId: Int64Input | undefined;
+  await collectSmokeCheck(
+    checks,
+    'GetLatestThreads',
+    () => client.getLatestThreads({ size: 20 }),
+    (response) => {
+      const candidate = response.response.threads[0]?.model?.id;
+      if (candidate !== undefined && candidate !== null) {
+        firstThreadId = candidate;
+      }
+      return { count: response.response.threads.length };
+    },
+  );
+  await collectSmokeCheck(
+    checks,
+    'GetHottestThreads',
+    () => client.getHottestThreads({ size: 20 }),
+    (response) => ({ count: response.response.threads.length }),
+  );
+
+  if (firstThreadId !== undefined) {
+    await collectSmokeCheck(
+      checks,
+      'GetThread',
+      () => client.getThread(firstThreadId as Int64Input),
+      () => ({ received: true }),
+    );
+    await collectSmokeCheck(
+      checks,
+      'GetThreadPostsEx',
+      () =>
+        client.getThreadPostsEx({
+          threadId: firstThreadId as Int64Input,
+          top: 0,
+          last: 0,
+          size: 15,
+          sort: model.Sort.SORTASC,
+          onlyAuthor: false,
+          direction: model.LoadDirection.LOADDIRECTIONDOWN,
+        }),
+      (response) => ({
+        count: response.response.posts.length,
+        total: valueToSafeString(response.response.total),
+      }),
+    );
+  } else {
+    checks.push({ operation: 'GetThread', skipped: true, reason: 'latest thread list was empty' });
+    checks.push({
+      operation: 'GetThreadPostsEx',
+      skipped: true,
+      reason: 'latest thread list was empty',
+    });
+  }
+
+  printJson({
+    operation: 'core-smoke',
+    host,
+    authenticated: true,
+    checks,
+  });
+  if (checks.some((check) => 'ok' in check && !check.ok)) {
+    process.exitCode = 1;
+  }
+}
+
+interface CoreSmokeSuccess {
+  readonly operation: string;
+  readonly httpStatus: number;
+  readonly grpcStatus: number;
+  readonly ok: true;
+  readonly summary: Record<string, unknown>;
+}
+
+interface CoreSmokeFailure {
+  readonly operation: string;
+  readonly httpStatus?: number;
+  readonly grpcStatus?: number;
+  readonly ok: false;
+  readonly message: string;
+}
+
+interface CoreSmokeSkipped {
+  readonly operation: string;
+  readonly skipped: true;
+  readonly reason: string;
+}
+
+type CoreSmokeCheck = CoreSmokeSuccess | CoreSmokeFailure | CoreSmokeSkipped;
+
+async function collectSmokeCheck<T>(
+  checks: CoreSmokeCheck[],
+  operation: string,
+  call: () => Promise<{ response: T; transport: { httpStatus: number; grpcStatus: number } }>,
+  summarize: (result: { response: T }) => Record<string, unknown>,
+): Promise<void> {
+  try {
+    const result = await call();
+    checks.push({
+      operation,
+      httpStatus: result.transport.httpStatus,
+      grpcStatus: result.transport.grpcStatus,
+      ok: true,
+      summary: summarize(result),
+    });
+  } catch (error) {
+    checks.push({
+      operation,
+      ...(error instanceof GrpcWebError && error.httpStatus !== undefined
+        ? { httpStatus: error.httpStatus }
+        : {}),
+      ...(error instanceof GrpcWebError && error.code !== undefined
+        ? { grpcStatus: error.code }
+        : {}),
+      ok: false,
+      message: smokeErrorMessage(error),
+    });
+  }
+}
+
+function smokeErrorMessage(error: unknown): string {
+  if (error instanceof GrpcWebError) {
+    return error.grpcMessage
+      ? `gRPC request failed: ${sanitizeDiagnostic(error.grpcMessage)}`
+      : 'gRPC request failed';
+  }
+  return error instanceof Error ? sanitizeDiagnostic(error.message) : 'request failed';
+}
+
+function sanitizeDiagnostic(message: string): string {
+  return message
+    .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+    .replace(/(?:token|authorization)[=:]\s*\S+/gi, '$1=[redacted]');
+}
+
+function valueToSafeString(value: unknown): string {
+  if (typeof value === 'number' || typeof value === 'string' || typeof value === 'bigint') {
+    return String(value);
+  }
+  if (value && typeof value === 'object' && 'toString' in value) {
+    return String(value);
+  }
+  return '0';
+}
+
 function parseArguments(arguments_: string[]): CliOptions {
   const command: string[] = [];
   let host = process.env.TREEHOLE_HOST?.trim() || DEFAULT_HOST;
+  let hostExplicit = false;
   let loginSource = model.LoginSource.LOGINSOURCEWEB;
 
   for (let index = 0; index < arguments_.length; index += 1) {
     const argument = arguments_[index];
     if (argument === '--host') {
       host = requireOptionValue(arguments_, ++index, '--host');
+      hostExplicit = true;
     } else if (argument === '--login-source') {
       const source = requireOptionValue(arguments_, ++index, '--login-source');
       loginSource = parseLoginSource(source);
@@ -150,7 +348,7 @@ function parseArguments(arguments_: string[]): CliOptions {
     }
   }
 
-  return { command, host, loginSource };
+  return { command, host, hostExplicit, loginSource };
 }
 
 function parseLoginSource(value: string): model.LoginSource {
@@ -234,6 +432,7 @@ function printUsage(): void {
   );
   stdout.write(`  npm run probe -- auth login\n`);
   stdout.write(`  npm run probe -- session status\n`);
+  stdout.write(`  npm run probe -- core smoke [--host <url>]\n`);
 }
 
 main().catch((error: unknown) => {

@@ -12,6 +12,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@treehole/api": "0.1.0",
+    "@treehole/proto": "0.1.0",
+    "@treehole/transport": "0.1.0",
     "@tanstack/react-query": "^5.102.8",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

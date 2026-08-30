@@ -37,7 +37,14 @@ export class GrpcWebTransport implements UnaryTransport {
 
   constructor(options: GrpcWebTransportOptions) {
     this.host = normalizeHost(options.host);
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    if (typeof fetchImpl !== 'function') {
+      throw new Error('gRPC-Web transport requires a fetch implementation');
+    }
+    // Browser Window.fetch is an IDL method and rejects calls whose receiver
+    // is not Window. Bind both the platform default and injected implementations
+    // once so later property calls cannot lose their expected context.
+    this.fetchImpl = fetchImpl.bind(globalThis);
     this.defaultTimeoutMs = options.defaultTimeoutMs ?? DEFAULT_TIMEOUT_MS;
   }
 

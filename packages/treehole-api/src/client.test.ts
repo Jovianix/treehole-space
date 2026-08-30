@@ -1,5 +1,6 @@
 import { model } from '@treehole/proto';
 import type { UnaryResult, UnaryTransport } from '@treehole/transport';
+import Long from 'long';
 import { describe, expect, it } from 'vitest';
 
 import { TreeHoleClient, normalizeSjtuAccount, normalizeVerificationCode } from './client.js';
@@ -62,6 +63,135 @@ describe('TreeHoleClient', () => {
 
     const result = await new TreeHoleClient(transport).loginWithEmailCode('alice', '123456');
     expect(result.response.token).toBe('test-token');
+  });
+
+  it('injects the configured raw token into authenticated core requests', async () => {
+    const transport: UnaryTransport = {
+      async unary(method, requestBytes, options) {
+        expect(method).toBe('/model.TreeHole/GetProfile');
+        expect(requestBytes.byteLength).toBe(0);
+        expect(options?.token).toBe('saved-session-token');
+        return {
+          ...successfulTransport,
+          data: model.User.encode({ identities: [] }).finish(),
+        };
+      },
+    };
+
+    const result = await new TreeHoleClient(transport, {
+      token: 'saved-session-token',
+    }).getProfile();
+    expect(result.response.identities).toHaveLength(0);
+  });
+
+  it('encodes the core directory and timeline request shapes', async () => {
+    const transport: UnaryTransport = {
+      async unary(method, requestBytes) {
+        if (method === '/model.TreeHole/GetAllCategories') {
+          expect(requestBytes.byteLength).toBe(0);
+          return {
+            ...successfulTransport,
+            data: model.CategoriesResponse.encode({ categories: [] }).finish(),
+          };
+        }
+
+        if (method === '/model.TreeHole/GetBrowsableTags') {
+          expect(requestBytes.byteLength).toBe(0);
+          return {
+            ...successfulTransport,
+            data: model.TagsResponse.encode({ tags: [] }).finish(),
+          };
+        }
+
+        if (method === '/model.TreeHole/GetAllTags') {
+          const request = model.TagsRequest.decode(requestBytes);
+          expect(request.all).toBe(true);
+          return {
+            ...successfulTransport,
+            data: model.TagsResponse.encode({ tags: [] }).finish(),
+          };
+        }
+
+        if (method === '/model.TreeHole/GetLatestThreads') {
+          const request = model.ThreadsQueryRequest.decode(requestBytes);
+          expect(request.last.toString()).toBe('123456789012345');
+          expect(request.size).toBe(20);
+          expect(request.sort).toBe(model.Sort.SORTDESC);
+          expect(request.categoryId.toString()).toBe('42');
+          expect(request.tagIds.map((value) => value.toString())).toEqual(['7', '8']);
+          return {
+            ...successfulTransport,
+            data: model.ThreadsResponse.encode({ threads: [] }).finish(),
+          };
+        }
+
+        throw new Error(`unexpected method: ${method}`);
+      },
+    };
+    const client = new TreeHoleClient(transport);
+
+    await client.getAllCategories();
+    await client.getBrowsableTags();
+    await client.getAllTags({ all: true });
+    await client.getLatestThreads({
+      last: '123456789012345',
+      size: 20,
+      categoryId: '42',
+      tagIds: ['7', '8'],
+    });
+  });
+
+  it('encodes thread detail and posts pagination with lossless ids', async () => {
+    const transport: UnaryTransport = {
+      async unary(method, requestBytes) {
+        if (method === '/model.TreeHole/GetThread') {
+          const request = model.PostsQueryRequest.decode(requestBytes);
+          expect(request.threadId.toString()).toBe('9007199254740993');
+          return {
+            ...successfulTransport,
+            data: model.Thread.encode({ model: { id: Long.fromString('9') } }).finish(),
+          };
+        }
+
+        expect(method).toBe('/model.TreeHole/GetThreadPostsEx');
+        const request = model.PostsQueryRequestEx.decode(requestBytes);
+        expect(request.threadId.toString()).toBe('9007199254740993');
+        expect(request.top.toString()).toBe('0');
+        expect(request.last.toString()).toBe('12');
+        expect(request.size).toBe(15);
+        expect(request.sort).toBe(model.Sort.SORTASC);
+        expect(request.onlyAuthor).toBe(false);
+        expect(request.direction).toBe(model.LoadDirection.LOADDIRECTIONDOWN);
+        return {
+          ...successfulTransport,
+          data: model.PostsResponse.encode({ posts: [], total: Long.fromString('0') }).finish(),
+        };
+      },
+    };
+    const client = new TreeHoleClient(transport);
+
+    await client.getThread('9007199254740993');
+    await client.getThreadPostsEx({
+      threadId: '9007199254740993',
+      top: 0,
+      last: '12',
+      size: 15,
+      sort: model.Sort.SORTASC,
+      onlyAuthor: false,
+      direction: model.LoadDirection.LOADDIRECTIONDOWN,
+    });
+  });
+
+  it('rejects an empty search keyword before making a request', async () => {
+    const transport: UnaryTransport = {
+      async unary() {
+        throw new Error('transport should not be called');
+      },
+    };
+
+    await expect(new TreeHoleClient(transport).searchThreads('   ')).rejects.toThrow(
+      'search keyword must not be empty',
+    );
   });
 });
 
