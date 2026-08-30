@@ -1,7 +1,9 @@
 docs/
 fixtures/
 captures/
+.treehole/
 *.apk
 node_modules/
 dist/
 coverage/
+packages/proto/src/generated/

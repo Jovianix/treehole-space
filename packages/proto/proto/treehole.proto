@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package model;
+
+// The protocol uses an explicit empty message. The HTTP request still carries
+// a five-byte gRPC-Web data frame whose payload length is zero.
+message EmptyRequest {}
+
+enum OAuthLoginChannel {
+  LOGINWITHJACCOUNT = 0;
+  LOGINWITHSJTUMAIL = 1;
+}
+
+enum LoginSource {
+  LOGINSOURCEIOS = 0;
+  LOGINSOURCEANDROID = 1;
+  LOGINSOURCEWEB = 2;
+}
+
+enum WebSource {
+  WEBSOURCELOCALHOST = 0;
+  WEBSOURCEDEVSERVER = 1;
+  WEBSOURCEPRODSERVER = 2;
+}
+
+message OAuthConfigRequest {
+  OAuthLoginChannel channel = 1;
+  LoginSource source = 2;
+  string account = 3;
+}
+
+message OAuthConfigResponse {
+  string authorize_url = 1;
+  string client_id = 2;
+  repeated string scopes = 3;
+}
+
+message OAuthLoginRequest {
+  string code = 1;
+  OAuthLoginChannel channel = 2;
+  LoginSource source = 3;
+  WebSource web_source = 4;
+  string account = 5;
+}
+
+message OAuthLoginResponse {
+  string token = 1;
+}
+
+service TreeHole {
+  rpc Ping(EmptyRequest) returns (EmptyRequest);
+  rpc GetOAuthConfig(OAuthConfigRequest) returns (OAuthConfigResponse);
+  rpc OAuthLogin(OAuthLoginRequest) returns (OAuthLoginResponse);
+}
