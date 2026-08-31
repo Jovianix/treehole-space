@@ -182,6 +182,101 @@ describe('TreeHoleClient', () => {
     });
   });
 
+  it('encodes personal thread and post pagination requests', async () => {
+    const transport: UnaryTransport = {
+      async unary(method, requestBytes) {
+        if (
+          method === '/model.TreeHole/GetUserThreads' ||
+          method === '/model.TreeHole/GetUserFavThreads'
+        ) {
+          const request = model.ThreadsQueryRequest.decode(requestBytes);
+          expect(request.last.toString()).toBe('1700000000000');
+          expect(request.size).toBe(20);
+          expect(request.sort).toBe(model.Sort.SORTDESC);
+          return {
+            ...successfulTransport,
+            data: model.ThreadsResponse.encode({ threads: [] }).finish(),
+          };
+        }
+
+        expect(method).toBe('/model.TreeHole/GetUserPosts');
+        const request = model.PostsQueryRequest.decode(requestBytes);
+        expect(request.last.toString()).toBe('9007199254740993');
+        expect(request.size).toBe(20);
+        expect(request.sort).toBe(model.Sort.SORTDESC);
+        return {
+          ...successfulTransport,
+          data: model.PostsResponse.encode({ posts: [], total: 0 }).finish(),
+        };
+      },
+    };
+    const client = new TreeHoleClient(transport);
+
+    await client.getUserThreads({ last: '1700000000000', size: 20 });
+    await client.getUserFavThreads({ last: '1700000000000', size: 20 });
+    await client.getUserPosts({
+      last: '9007199254740993',
+      size: 20,
+      sort: model.Sort.SORTDESC,
+    });
+  });
+
+  it('encodes notification pagination and read-only personal metadata requests', async () => {
+    const emptyRequestMethods = new Set([
+      '/model.TreeHole/GetUnreadNotificationCount',
+      '/model.TreeHole/GetCreateIdentityQuota',
+      '/model.TreeHole/GetPunishments',
+      '/model.TreeHole/GetUserStats',
+    ]);
+    const transport: UnaryTransport = {
+      async unary(method, requestBytes) {
+        if (method === '/model.TreeHole/GetAllNotifications') {
+          const request = model.NotificationQueryRequest.decode(requestBytes);
+          expect(request.last.toString()).toBe('1700000000000');
+          expect(request.pageSize.toString()).toBe('10');
+          expect(request.onlyUnread).toBe(true);
+          return {
+            ...successfulTransport,
+            data: model.NotificationResponse.encode({ notifications: [] }).finish(),
+          };
+        }
+
+        expect(emptyRequestMethods.has(method)).toBe(true);
+        expect(requestBytes.byteLength).toBe(0);
+        if (method === '/model.TreeHole/GetUnreadNotificationCount') {
+          return { ...successfulTransport, data: model.CountReply.encode({ count: 0 }).finish() };
+        }
+        if (method === '/model.TreeHole/GetCreateIdentityQuota') {
+          return {
+            ...successfulTransport,
+            data: model.QuotaResponse.encode({ remain: 0, monthlyRemain: 0 }).finish(),
+          };
+        }
+        if (method === '/model.TreeHole/GetPunishments') {
+          return {
+            ...successfulTransport,
+            data: model.PunishmentsResponse.encode({ punishments: [] }).finish(),
+          };
+        }
+        return {
+          ...successfulTransport,
+          data: model.UserStatsResponse.encode({}).finish(),
+        };
+      },
+    };
+    const client = new TreeHoleClient(transport);
+
+    await client.getAllNotifications({
+      last: '1700000000000',
+      pageSize: 10,
+      onlyUnread: true,
+    });
+    await client.getUnreadNotificationCount();
+    await client.getCreateIdentityQuota();
+    await client.getPunishments();
+    await client.getUserStats();
+  });
+
   it('rejects an empty search keyword before making a request', async () => {
     const transport: UnaryTransport = {
       async unary() {

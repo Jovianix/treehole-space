@@ -44,6 +44,10 @@ async function main(): Promise<void> {
     case 'core-read':
       await runCoreSmoke(store, options);
       return;
+    case 'personal smoke':
+    case 'personal-read':
+      await runPersonalSmoke(store, options);
+      return;
     default:
       printUsage();
       process.exitCode = 2;
@@ -250,6 +254,86 @@ async function runCoreSmoke(store: FileAuthStore, options: CliOptions): Promise<
   }
 }
 
+async function runPersonalSmoke(store: FileAuthStore, options: CliOptions): Promise<void> {
+  const session = await store.loadSession();
+  if (!session) {
+    throw new Error('no saved session; complete authentication first');
+  }
+
+  const host = options.hostExplicit ? options.host : session.host;
+  const client = new TreeHoleClient(new GrpcWebTransport({ host }), { token: session.token });
+  const checks: CoreSmokeCheck[] = [];
+
+  await collectSmokeCheck(
+    checks,
+    'GetUserThreads',
+    () => client.getUserThreads({ last: 0, size: 20, sort: model.Sort.SORTDESC }),
+    (response) => ({ count: response.response.threads.length }),
+  );
+  await collectSmokeCheck(
+    checks,
+    'GetUserPosts',
+    () => client.getUserPosts({ last: 0, size: 20, sort: model.Sort.SORTDESC }),
+    (response) => ({
+      count: response.response.posts.length,
+      total: valueToSafeString(response.response.total),
+    }),
+  );
+  await collectSmokeCheck(
+    checks,
+    'GetUserFavThreads',
+    () => client.getUserFavThreads({ last: 0, size: 20, sort: model.Sort.SORTDESC }),
+    (response) => ({ count: response.response.threads.length }),
+  );
+  await collectSmokeCheck(
+    checks,
+    'GetUnreadNotificationCount',
+    () => client.getUnreadNotificationCount(),
+    (response) => ({ count: valueToSafeString(response.response.count) }),
+  );
+  await collectSmokeCheck(
+    checks,
+    'GetAllNotifications',
+    () => client.getAllNotifications({ last: 0, pageSize: 10 }),
+    (response) => ({
+      count: response.response.notifications.length,
+      unreadCount: response.response.notifications.filter((notification) => !notification.hasRead)
+        .length,
+    }),
+  );
+  await collectSmokeCheck(
+    checks,
+    'GetCreateIdentityQuota',
+    () => client.getCreateIdentityQuota(),
+    (response) => ({
+      remain: valueToSafeString(response.response.remain),
+      monthlyRemain: valueToSafeString(response.response.monthlyRemain),
+    }),
+  );
+  await collectSmokeCheck(
+    checks,
+    'GetPunishments',
+    () => client.getPunishments(),
+    (response) => ({ count: response.response.punishments.length }),
+  );
+  await collectOptionalSmokeCheck(
+    checks,
+    'GetUserStats',
+    () => client.getUserStats(),
+    () => ({ received: true }),
+  );
+
+  printJson({
+    operation: 'personal-smoke',
+    host,
+    authenticated: true,
+    checks,
+  });
+  if (checks.some((check) => 'ok' in check && !check.ok)) {
+    process.exitCode = 1;
+  }
+}
+
 interface CoreSmokeSuccess {
   readonly operation: string;
   readonly httpStatus: number;
@@ -290,6 +374,44 @@ async function collectSmokeCheck<T>(
       summary: summarize(result),
     });
   } catch (error) {
+    checks.push({
+      operation,
+      ...(error instanceof GrpcWebError && error.httpStatus !== undefined
+        ? { httpStatus: error.httpStatus }
+        : {}),
+      ...(error instanceof GrpcWebError && error.code !== undefined
+        ? { grpcStatus: error.code }
+        : {}),
+      ok: false,
+      message: smokeErrorMessage(error),
+    });
+  }
+}
+
+async function collectOptionalSmokeCheck<T>(
+  checks: CoreSmokeCheck[],
+  operation: string,
+  call: () => Promise<{ response: T; transport: { httpStatus: number; grpcStatus: number } }>,
+  summarize: (result: { response: T }) => Record<string, unknown>,
+): Promise<void> {
+  try {
+    const result = await call();
+    checks.push({
+      operation,
+      httpStatus: result.transport.httpStatus,
+      grpcStatus: result.transport.grpcStatus,
+      ok: true,
+      summary: summarize(result),
+    });
+  } catch (error) {
+    if (error instanceof GrpcWebError && error.code === 12) {
+      checks.push({
+        operation,
+        skipped: true,
+        reason: 'server does not implement this optional RPC',
+      });
+      return;
+    }
     checks.push({
       operation,
       ...(error instanceof GrpcWebError && error.httpStatus !== undefined
@@ -433,6 +555,7 @@ function printUsage(): void {
   stdout.write(`  npm run probe -- auth login\n`);
   stdout.write(`  npm run probe -- session status\n`);
   stdout.write(`  npm run probe -- core smoke [--host <url>]\n`);
+  stdout.write(`  npm run probe -- personal smoke [--host <url>]\n`);
 }
 
 main().catch((error: unknown) => {

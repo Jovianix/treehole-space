@@ -3,9 +3,29 @@ import Long from 'long';
 
 export interface UserView {
   readonly account: string;
+  readonly createdAt: string;
   readonly identityCount: number;
+  readonly identities: readonly IdentityView[];
+  readonly profileStats: UserProfileStatsView | null;
   readonly status: model.UserStatus;
   readonly role: model.UserRole;
+}
+
+export interface UserProfileStatsView {
+  readonly likedCount: string;
+  readonly threadCount: string;
+  readonly appreciationCount: string;
+}
+
+export interface IdentityView {
+  readonly id: string;
+  readonly createdAt: string;
+  readonly code: string;
+  readonly status: model.IdentityStatus;
+  readonly type: model.IdentityType;
+  readonly isActive: boolean;
+  readonly isSpecial: boolean;
+  readonly remark: string;
 }
 
 export interface SiteConfigView {
@@ -46,6 +66,7 @@ export interface ThreadView {
 export interface PostView {
   readonly id: string;
   readonly threadId: string;
+  readonly threadTitle: string;
   readonly floor: string;
   readonly content: string;
   readonly preview: string;
@@ -55,6 +76,46 @@ export interface PostView {
   readonly isHate: boolean;
 }
 
+export interface NotificationView {
+  readonly id: string;
+  readonly type: model.NotificationType;
+  readonly message: string;
+  readonly count: string;
+  readonly hasRead: boolean;
+  readonly sourceId: string;
+  readonly targetId: string;
+  readonly lastUpdateAt: string;
+  readonly updatedAt: string;
+}
+
+export interface IdentityQuotaView {
+  readonly monthlyRemain: string;
+  readonly remain: string;
+}
+
+export interface UserStatsView {
+  readonly threadCount: string;
+  readonly postCount: string;
+  readonly gotLikeCount: string;
+  readonly gotHateCount: string;
+  readonly sentLikeCount: string;
+  readonly sentHateCount: string;
+}
+
+export interface PunishmentView {
+  readonly id: string;
+  readonly type: number;
+  readonly reason: string;
+  readonly days: string;
+  readonly banUser: boolean;
+  readonly endAt: string;
+  readonly categoryId: string;
+  readonly categoryName: string;
+  readonly fromThreadId: string;
+  readonly fromPostId: string;
+  readonly announcementThreadId: string;
+}
+
 export interface ThreadPageView {
   readonly thread: ThreadView;
   readonly posts: readonly PostView[];
@@ -62,11 +123,34 @@ export interface ThreadPageView {
 }
 
 export function normalizeUser(user: model.User.$Properties): UserView {
+  const identities = (user.identities ?? []).map(normalizeIdentity);
   return {
     account: user.account ?? '',
-    identityCount: user.identities?.length ?? 0,
+    createdAt: timestampToIso(user.model?.createdAt),
+    identityCount: identities.length,
+    identities,
+    profileStats: user.stat
+      ? {
+          likedCount: int64ToString(user.stat.likedCount),
+          threadCount: int64ToString(user.stat.threadCount),
+          appreciationCount: int64ToString(user.stat.appreciationCount),
+        }
+      : null,
     status: user.status ?? model.UserStatus.USERSTATUSNORMAL,
     role: user.role ?? model.UserRole.USERROLENORMAL,
+  };
+}
+
+export function normalizeIdentity(identity: model.Identity.$Properties): IdentityView {
+  return {
+    id: int64ToString(identity.model?.id),
+    createdAt: timestampToIso(identity.model?.createdAt),
+    code: identity.code ?? '',
+    status: identity.status ?? model.IdentityStatus.IDENTITYSTATUSNORMAL,
+    type: identity.type ?? model.IdentityType.IDENTITYTYPENORMAL,
+    isActive: identity.isActive ?? false,
+    isSpecial: identity.isSpecial ?? false,
+    remark: identity.remark ?? '',
   };
 }
 
@@ -117,6 +201,7 @@ export function normalizePost(post: model.Post.$Properties): PostView {
   return {
     id: int64ToString(post.model?.id),
     threadId: int64ToString(post.threadId),
+    threadTitle: post.thread?.title ?? '',
     floor: int64ToString(post.floor),
     content: post.content ?? '',
     preview: post.preview ?? '',
@@ -127,6 +212,101 @@ export function normalizePost(post: model.Post.$Properties): PostView {
   };
 }
 
+export function normalizeNotification(
+  notification: model.Notification.$Properties,
+): NotificationView {
+  return {
+    id: int64ToString(notification.model?.id),
+    type: notification.type ?? model.NotificationType.THREADREPLIED,
+    message: notification.message ?? '',
+    count: int64ToString(notification.count),
+    hasRead: notification.hasRead ?? false,
+    sourceId: int64ToString(notification.sourceId?.value),
+    targetId: int64ToString(notification.targetId?.value),
+    lastUpdateAt: int64ToString(notification.lastUpdateAt),
+    updatedAt: epochTimeToIso(notification.lastUpdateAt),
+  };
+}
+
+export function normalizeIdentityQuota(quota: model.QuotaResponse.$Properties): IdentityQuotaView {
+  return {
+    monthlyRemain: int64ToString(quota.monthlyRemain),
+    remain: int64ToString(quota.remain),
+  };
+}
+
+export function normalizeUserStats(stats: model.UserStatsResponse.$Properties): UserStatsView {
+  return {
+    threadCount: int64ToString(stats.threadCount),
+    postCount: int64ToString(stats.postCount),
+    gotLikeCount: int64ToString(stats.gotLikeCount),
+    gotHateCount: int64ToString(stats.gotHateCount),
+    sentLikeCount: int64ToString(stats.sentLikeCount),
+    sentHateCount: int64ToString(stats.sentHateCount),
+  };
+}
+
+export function normalizePunishment(punishment: model.Punishment.$Properties): PunishmentView {
+  return {
+    id: int64ToString(punishment.model?.id),
+    type: punishment.type ?? 0,
+    reason: punishment.reason ?? '',
+    days: int64ToString(punishment.days),
+    banUser: punishment.banUser ?? false,
+    endAt: timestampToIso(punishment.endAt),
+    categoryId: int64ToString(punishment.categoryId?.value),
+    categoryName: punishment.category?.name ?? '',
+    fromThreadId: int64ToString(punishment.fromThreadId?.value),
+    fromPostId: int64ToString(punishment.fromPostId?.value),
+    announcementThreadId: int64ToString(punishment.announcementThreadId),
+  };
+}
+
 export function int64ToString(value: number | Long | null | undefined): string {
   return value === null || value === undefined ? '0' : String(value);
+}
+
+export function timestampToIso(value: model.Timestamp.$Properties | null | undefined): string {
+  if (value?.seconds === null || value?.seconds === undefined) {
+    return '';
+  }
+
+  const seconds = Number(String(value.seconds));
+  if (!Number.isSafeInteger(seconds)) {
+    return '';
+  }
+
+  const milliseconds = seconds * 1_000 + Math.trunc((value.nanos ?? 0) / 1_000_000);
+  const date = new Date(milliseconds);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+}
+
+export function epochTimeToIso(value: number | Long | null | undefined): string {
+  if (value === null || value === undefined) {
+    return '';
+  }
+
+  let raw: bigint;
+  try {
+    raw = BigInt(String(value));
+  } catch {
+    return '';
+  }
+
+  const magnitude = raw < 0n ? -raw : raw;
+  const milliseconds =
+    magnitude >= 100_000_000_000_000_000n
+      ? raw / 1_000_000n
+      : magnitude >= 100_000_000_000_000n
+        ? raw / 1_000n
+        : magnitude >= 100_000_000_000n
+          ? raw
+          : raw * 1_000n;
+  const numericMilliseconds = Number(milliseconds);
+  if (!Number.isSafeInteger(numericMilliseconds)) {
+    return '';
+  }
+
+  const date = new Date(numericMilliseconds);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString();
 }

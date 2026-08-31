@@ -4,7 +4,6 @@ import { Link, NavLink, Route, Routes, useParams } from 'react-router-dom';
 import {
   flattenPostPages,
   flattenThreadPages,
-  useAllTags,
   useBrowsableTags,
   useCategories,
   useProfile,
@@ -13,8 +12,16 @@ import {
   useThread,
   useThreadFeed,
   useThreadPosts,
+  useUnreadNotificationCount,
 } from './forum-data';
 import { describeRequestError } from './errors';
+import {
+  IdentitiesPage,
+  NotificationsPage,
+  PersonalPostsPage,
+  PersonalThreadsPage,
+  ProfilePage,
+} from './personal-pages';
 import type { TreeHoleClient } from '@treehole/api';
 
 interface ForumAppProps {
@@ -25,6 +32,7 @@ interface ForumAppProps {
 export function ForumApp({ client, onLogout }: ForumAppProps) {
   const siteConfig = useSiteConfig(client);
   const profile = useProfile(client);
+  const unreadNotifications = useUnreadNotificationCount(client);
 
   return (
     <main>
@@ -41,7 +49,14 @@ export function ForumApp({ client, onLogout }: ForumAppProps) {
         {siteConfig.isError ? <p role="alert">{describeRequestError(siteConfig.error)}</p> : null}
         <nav aria-label="主导航">
           <NavLink to="/">时间线</NavLink> <NavLink to="/trend">热门</NavLink>{' '}
-          <NavLink to="/search">搜索</NavLink> <NavLink to="/me">我的</NavLink>{' '}
+          <NavLink to="/search">搜索</NavLink>{' '}
+          <NavLink to="/notifications">
+            通知
+            {unreadNotifications.data && unreadNotifications.data !== '0'
+              ? ` (${unreadNotifications.data})`
+              : ''}
+          </NavLink>{' '}
+          <NavLink to="/me">我的</NavLink>{' '}
           <button type="button" onClick={onLogout}>
             退出
           </button>
@@ -102,7 +117,15 @@ function RoutesContent({ client }: { readonly client: TreeHoleClient }) {
         element={<ThreadFeedPage client={client} title="热门" mode="hottest" />}
       />
       <Route path="/search" element={<SearchPage client={client} />} />
+      <Route path="/notifications" element={<NotificationsPage client={client} />} />
       <Route path="/me" element={<ProfilePage client={client} />} />
+      <Route path="/me/threads" element={<PersonalThreadsPage client={client} mode="threads" />} />
+      <Route path="/me/posts" element={<PersonalPostsPage client={client} />} />
+      <Route
+        path="/me/favorites"
+        element={<PersonalThreadsPage client={client} mode="favorites" />}
+      />
+      <Route path="/me/identities" element={<IdentitiesPage client={client} />} />
       <Route path="/category/:id" element={<CategoryRoute client={client} />} />
       <Route path="/tag/:id" element={<TagRoute client={client} />} />
       <Route path="/thread/:id" element={<ThreadRoute client={client} />} />
@@ -278,31 +301,6 @@ function SearchPage({ client }: { readonly client: TreeHoleClient }) {
           <p>没有匹配的主题。</p>
         )
       ) : null}
-    </section>
-  );
-}
-
-function ProfilePage({ client }: { readonly client: TreeHoleClient }) {
-  const profile = useProfile(client);
-  const allTags = useAllTags(client);
-
-  return (
-    <section>
-      <h2>我的</h2>
-      {profile.isPending ? <p>加载资料中…</p> : null}
-      {profile.isError ? <p role="alert">{describeRequestError(profile.error)}</p> : null}
-      {profile.data ? (
-        <dl>
-          <dt>账号</dt>
-          <dd>{profile.data.account}</dd>
-          <dt>身份数量</dt>
-          <dd>{profile.data.identityCount}</dd>
-        </dl>
-      ) : null}
-      <h3>全部标签目录</h3>
-      {allTags.isPending ? <p>加载标签中…</p> : null}
-      {allTags.isError ? <p role="alert">{describeRequestError(allTags.error)}</p> : null}
-      {allTags.data ? <p>共 {allTags.data.length} 个标签。</p> : null}
     </section>
   );
 }
