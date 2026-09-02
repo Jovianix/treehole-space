@@ -15,6 +15,7 @@ import {
   useUnreadNotificationCount,
 } from './forum-data';
 import { describeRequestError } from './errors';
+import { PostInteractionControls, ThreadInteractionControls } from './interaction-controls';
 import {
   IdentitiesPage,
   NotificationsPage,
@@ -179,6 +180,7 @@ function ThreadFeedPage({ client, title, mode, categoryId, tagId }: ThreadFeedPa
               <p>
                 浏览 {thread.viewCount} · 回复 {thread.replyCount} · 点赞 {thread.likeCount}
               </p>
+              <ThreadInteractionControls client={client} thread={thread} />
             </article>
           </li>
         ))}
@@ -222,6 +224,7 @@ function ThreadPage({
           <h2>{thread.data.title || `主题 ${thread.data.id || threadId}`}</h2>
           {thread.data.categoryName ? <p>版块：{thread.data.categoryName}</p> : null}
           <p>{thread.data.content || thread.data.preview}</p>
+          <ThreadInteractionControls client={client} thread={thread.data} />
         </article>
       ) : null}
 
@@ -243,7 +246,7 @@ function ThreadPage({
               <article>
                 <h4>第 {post.floor || index + 1} 楼</h4>
                 <p>{post.content || post.preview}</p>
-                <p>点赞 {post.likeCount}</p>
+                <PostInteractionControls client={client} threadId={threadId} post={post} />
               </article>
             </li>
           ))}

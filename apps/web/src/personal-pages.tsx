@@ -16,6 +16,7 @@ import {
   type PersonalThreadFeedMode,
 } from './forum-data';
 import { describeRequestError } from './errors';
+import { useCreateIdentity, useDisableIdentity, useSetActiveIdentity } from './forum-mutations';
 import type {
   IdentityView,
   NotificationView,
@@ -49,6 +50,8 @@ export function ProfilePage({ client }: { readonly client: TreeHoleClient }) {
           <dd>{profile.data.createdAt || '未知'}</dd>
           <dt>身份数量</dt>
           <dd>{profile.data.identityCount}</dd>
+          <dt>小鱼干</dt>
+          <dd>{profile.data.fishCount}</dd>
           <dt>账号状态</dt>
           <dd>{userStatusLabel(profile.data.status)}</dd>
           <dt>角色</dt>
@@ -180,6 +183,9 @@ export function PersonalPostsPage({ client }: { readonly client: TreeHoleClient 
 export function IdentitiesPage({ client }: { readonly client: TreeHoleClient }) {
   const profile = useProfile(client);
   const quota = useIdentityQuota(client);
+  const createIdentity = useCreateIdentity(client);
+  const canCreate =
+    quota.data !== undefined && quota.data.remain !== '0' && quota.data.monthlyRemain !== '0';
 
   return (
     <section>
@@ -187,8 +193,6 @@ export function IdentitiesPage({ client }: { readonly client: TreeHoleClient }) 
       <p>
         <Link to="/me">返回我的</Link>
       </p>
-      <p>这里只读展示身份；不会创建、删除或切换身份。</p>
-
       <h3>额度</h3>
       {quota.isPending ? <p>加载额度中…</p> : null}
       {quota.isError ? <RequestError error={quota.error} /> : null}
@@ -200,12 +204,22 @@ export function IdentitiesPage({ client }: { readonly client: TreeHoleClient }) 
           <dd>{quota.data.monthlyRemain}</dd>
         </dl>
       ) : null}
+      <button
+        type="button"
+        disabled={!canCreate || createIdentity.isPending}
+        onClick={() => {
+          if (quota.data) createIdentity.mutate(quota.data);
+        }}
+      >
+        {createIdentity.isPending ? '创建中…' : '创建身份'}
+      </button>
+      {createIdentity.isError ? <RequestError error={createIdentity.error} /> : null}
 
       <h3>身份列表</h3>
       {profile.isPending ? <p>加载身份中…</p> : null}
       {profile.isError ? <RequestError error={profile.error} /> : null}
       {profile.data?.identities.length === 0 ? <p>暂无身份。</p> : null}
-      {profile.data ? <IdentityItems identities={profile.data.identities} /> : null}
+      {profile.data ? <IdentityItems client={client} identities={profile.data.identities} /> : null}
     </section>
   );
 }
@@ -296,24 +310,81 @@ function PostItems({ posts }: { readonly posts: readonly PostView[] }) {
   );
 }
 
-function IdentityItems({ identities }: { readonly identities: readonly IdentityView[] }) {
+function IdentityItems({
+  client,
+  identities,
+}: {
+  readonly client: TreeHoleClient;
+  readonly identities: readonly IdentityView[];
+}) {
   return (
     <ul>
       {identities.map((identity, index) => (
-        <li key={identity.id || `identity-${index}`}>
-          <p>
-            {identity.code || `身份 ${identity.id}`}
-            {identity.isActive ? '（当前身份）' : ''}
-          </p>
-          <p>
-            {identityStatusLabel(identity.status)} · {identityTypeLabel(identity.type)}
-            {identity.isSpecial ? ' · 特殊身份' : ''}
-          </p>
-          {identity.createdAt ? <p>创建时间：{identity.createdAt}</p> : null}
-          {identity.remark ? <p>备注：{identity.remark}</p> : null}
-        </li>
+        <IdentityItem
+          client={client}
+          identity={identity}
+          key={identity.id || `identity-${index}`}
+        />
       ))}
     </ul>
+  );
+}
+
+function IdentityItem({
+  client,
+  identity,
+}: {
+  readonly client: TreeHoleClient;
+  readonly identity: IdentityView;
+}) {
+  const setActive = useSetActiveIdentity(client);
+  const disable = useDisableIdentity(client);
+  const canDisable =
+    !identity.isActive &&
+    !identity.isSpecial &&
+    identity.status === model.IdentityStatus.IDENTITYSTATUSNORMAL;
+  const canSwitch =
+    !identity.isActive &&
+    identity.status === model.IdentityStatus.IDENTITYSTATUSNORMAL &&
+    Boolean(identity.id);
+
+  return (
+    <li>
+      <p>
+        {identity.code || `身份 ${identity.id}`}
+        {identity.isActive ? '（当前身份）' : ''}
+      </p>
+      <p>
+        {identityStatusLabel(identity.status)} · {identityTypeLabel(identity.type)}
+        {identity.isSpecial ? ' · 特殊身份' : ''}
+      </p>
+      {identity.createdAt ? <p>创建时间：{identity.createdAt}</p> : null}
+      {identity.remark ? <p>备注：{identity.remark}</p> : null}
+      {canSwitch ? (
+        <button
+          type="button"
+          disabled={setActive.isPending || disable.isPending}
+          onClick={() => setActive.mutate(identity)}
+        >
+          {setActive.isPending ? '切换中…' : '切换为当前身份'}
+        </button>
+      ) : null}{' '}
+      {canDisable ? (
+        <button
+          type="button"
+          disabled={setActive.isPending || disable.isPending}
+          onClick={() => {
+            if (window.confirm('禁用后无法恢复，确认禁用这个身份吗？')) {
+              disable.mutate(identity);
+            }
+          }}
+        >
+          {disable.isPending ? '禁用中…' : '禁用身份'}
+        </button>
+      ) : null}
+      {setActive.isError ? <RequestError error={setActive.error} /> : null}
+      {disable.isError ? <RequestError error={disable.error} /> : null}
+    </li>
   );
 }
 

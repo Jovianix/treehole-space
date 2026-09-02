@@ -24,6 +24,8 @@ import {
   type UserStatsView,
 } from '@treehole/api';
 
+import { forumKeys } from './forum-keys';
+
 export interface ThreadFeedOptions {
   readonly mode: 'latest' | 'hottest';
   readonly categoryId?: string;
@@ -32,7 +34,7 @@ export interface ThreadFeedOptions {
 
 export function useSiteConfig(client: TreeHoleClient | null) {
   return useQuery<SiteConfigView>({
-    queryKey: ['site-config'],
+    queryKey: forumKeys.siteConfig,
     enabled: client !== null,
     queryFn: async ({ signal }) =>
       normalizeSiteConfig((await requireClient(client).getSiteConfig({ signal })).response),
@@ -59,7 +61,7 @@ export type PersonalThreadFeedMode = 'threads' | 'favorites';
 
 export function useProfile(client: TreeHoleClient | null) {
   return useQuery<UserView>({
-    queryKey: ['profile'],
+    queryKey: forumKeys.profile,
     enabled: client !== null,
     queryFn: async ({ signal }) =>
       normalizeUser((await requireClient(client).getProfile({ signal })).response),
@@ -68,7 +70,7 @@ export function useProfile(client: TreeHoleClient | null) {
 
 export function useCategories(client: TreeHoleClient | null) {
   return useQuery<readonly CategoryView[]>({
-    queryKey: ['categories'],
+    queryKey: forumKeys.categories,
     enabled: client !== null,
     queryFn: async ({ signal }) =>
       (await requireClient(client).getAllCategories({ signal })).response.categories.map(
@@ -79,7 +81,7 @@ export function useCategories(client: TreeHoleClient | null) {
 
 export function useBrowsableTags(client: TreeHoleClient | null) {
   return useQuery<readonly TagView[]>({
-    queryKey: ['browsable-tags'],
+    queryKey: forumKeys.browsableTags,
     enabled: client !== null,
     queryFn: async ({ signal }) =>
       (await requireClient(client).getBrowsableTags({ signal })).response.tags.map(normalizeTag),
@@ -88,7 +90,7 @@ export function useBrowsableTags(client: TreeHoleClient | null) {
 
 export function useAllTags(client: TreeHoleClient | null) {
   return useQuery<readonly TagView[]>({
-    queryKey: ['all-tags'],
+    queryKey: forumKeys.allTags,
     enabled: client !== null,
     queryFn: async ({ signal }) =>
       (await requireClient(client).getAllTags({ all: true }, { signal })).response.tags.map(
@@ -105,7 +107,7 @@ export function usePersonalThreadFeed(client: TreeHoleClient | null, mode: Perso
     readonly unknown[],
     string
   >({
-    queryKey: ['personal-threads', mode],
+    queryKey: forumKeys.personalThreadFeed(mode),
     enabled: client !== null,
     initialPageParam: '0',
     queryFn: async ({ pageParam, signal }) => {
@@ -136,7 +138,7 @@ export function useUserPosts(client: TreeHoleClient | null) {
     readonly unknown[],
     string
   >({
-    queryKey: ['user-posts'],
+    queryKey: forumKeys.userPosts,
     enabled: client !== null,
     initialPageParam: '0',
     queryFn: async ({ pageParam, signal }) => {
@@ -161,7 +163,7 @@ export function useUserPosts(client: TreeHoleClient | null) {
 
 export function useUnreadNotificationCount(client: TreeHoleClient | null) {
   return useQuery<string>({
-    queryKey: ['unread-notification-count'],
+    queryKey: forumKeys.unreadNotificationCount,
     enabled: client !== null,
     queryFn: async ({ signal }) =>
       int64ResponseValue(
@@ -178,7 +180,7 @@ export function useNotifications(client: TreeHoleClient | null, onlyUnread: bool
     readonly unknown[],
     string
   >({
-    queryKey: ['notifications', onlyUnread],
+    queryKey: forumKeys.notificationFeed(onlyUnread),
     enabled: client !== null,
     initialPageParam: '0',
     queryFn: async ({ pageParam, signal }) => {
@@ -202,7 +204,7 @@ export function useNotifications(client: TreeHoleClient | null, onlyUnread: bool
 
 export function useIdentityQuota(client: TreeHoleClient | null) {
   return useQuery<IdentityQuotaView>({
-    queryKey: ['identity-quota'],
+    queryKey: forumKeys.identityQuota,
     enabled: client !== null,
     queryFn: async ({ signal }) =>
       normalizeIdentityQuota(
@@ -213,7 +215,7 @@ export function useIdentityQuota(client: TreeHoleClient | null) {
 
 export function usePunishments(client: TreeHoleClient | null) {
   return useQuery<readonly PunishmentView[]>({
-    queryKey: ['punishments'],
+    queryKey: forumKeys.punishments,
     enabled: client !== null,
     queryFn: async ({ signal }) =>
       (await requireClient(client).getPunishments({ signal })).response.punishments.map(
@@ -224,7 +226,7 @@ export function usePunishments(client: TreeHoleClient | null) {
 
 export function useUserStats(client: TreeHoleClient | null) {
   return useQuery<UserStatsView>({
-    queryKey: ['user-stats'],
+    queryKey: forumKeys.userStats,
     enabled: client !== null,
     queryFn: async ({ signal }) =>
       normalizeUserStats((await requireClient(client).getUserStats({ signal })).response),
@@ -240,7 +242,7 @@ export function useThreadFeed(client: TreeHoleClient | null, options: ThreadFeed
     readonly unknown[],
     string
   >({
-    queryKey: ['threads', mode, categoryId ?? null, tagId ?? null],
+    queryKey: forumKeys.threadFeed(mode, categoryId, tagId),
     enabled: client !== null,
     initialPageParam: '0',
     queryFn: async ({ pageParam, signal }) => {
@@ -283,7 +285,7 @@ export function useThreadFeed(client: TreeHoleClient | null, options: ThreadFeed
 
 export function useThread(client: TreeHoleClient | null, threadId: string) {
   return useQuery<ThreadView>({
-    queryKey: ['thread', threadId],
+    queryKey: forumKeys.thread(threadId),
     enabled: client !== null && threadId.length > 0,
     queryFn: async ({ signal }) =>
       normalizeThread((await requireClient(client).getThread(threadId, { signal })).response),
@@ -302,7 +304,7 @@ export function useThreadPosts(
     readonly unknown[],
     string
   >({
-    queryKey: ['thread-posts', threadId, onlyAuthor],
+    queryKey: forumKeys.threadPostFeed(threadId, onlyAuthor),
     enabled: client !== null && threadId.length > 0,
     initialPageParam: '0',
     queryFn: async ({ pageParam, signal }) => {
@@ -341,7 +343,7 @@ export function useThreadPosts(
 export function useSearchThreads(client: TreeHoleClient | null, keyword: string) {
   const normalizedKeyword = keyword.trim();
   return useQuery<readonly ThreadView[]>({
-    queryKey: ['search-threads', normalizedKeyword],
+    queryKey: forumKeys.searchThreads(normalizedKeyword),
     enabled: client !== null && normalizedKeyword.length > 0,
     queryFn: async ({ signal }) =>
       (

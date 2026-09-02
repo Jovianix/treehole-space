@@ -6,6 +6,7 @@ export interface UserView {
   readonly createdAt: string;
   readonly identityCount: number;
   readonly identities: readonly IdentityView[];
+  readonly fishCount: number;
   readonly profileStats: UserProfileStatsView | null;
   readonly status: model.UserStatus;
   readonly role: model.UserRole;
@@ -55,12 +56,16 @@ export interface ThreadView {
   readonly tags: readonly TagView[];
   readonly viewCount: string;
   readonly likeCount: string;
+  readonly hateCount: string;
   readonly replyCount: string;
+  readonly appreciationCount: string;
   readonly lastReplyAt: string;
   readonly isTop: boolean;
   readonly isFav: boolean;
   readonly isLike: boolean;
   readonly isHate: boolean;
+  readonly isAppreciated: boolean;
+  readonly disableHate: boolean;
 }
 
 export interface PostView {
@@ -72,8 +77,11 @@ export interface PostView {
   readonly preview: string;
   readonly likeCount: string;
   readonly hateCount: string;
+  readonly appreciationCount: string;
   readonly isLike: boolean;
   readonly isHate: boolean;
+  readonly isAppreciated: boolean;
+  readonly disableHate: boolean;
 }
 
 export interface NotificationView {
@@ -129,6 +137,7 @@ export function normalizeUser(user: model.User.$Properties): UserView {
     createdAt: timestampToIso(user.model?.createdAt),
     identityCount: identities.length,
     identities,
+    fishCount: user.fish?.fishCount ?? 0,
     profileStats: user.stat
       ? {
           likedCount: int64ToString(user.stat.likedCount),
@@ -188,12 +197,16 @@ export function normalizeThread(thread: model.Thread.$Properties): ThreadView {
     tags: (thread.tags ?? []).map(normalizeTag),
     viewCount: int64ToString(thread.viewCount),
     likeCount: int64ToString(thread.likeCount),
+    hateCount: int64ToString(thread.hateCount),
     replyCount: int64ToString(thread.replyCount),
+    appreciationCount: int64ToString(thread.appreciationCount),
     lastReplyAt: int64ToString(thread.lastReplyAt),
     isTop: thread.isTop ?? false,
     isFav: thread.isFav ?? false,
     isLike: thread.isLike ?? false,
     isHate: thread.isHate ?? false,
+    isAppreciated: thread.isAppreciated ?? false,
+    disableHate: thread.disableHate?.value ?? false,
   };
 }
 
@@ -207,8 +220,11 @@ export function normalizePost(post: model.Post.$Properties): PostView {
     preview: post.preview ?? '',
     likeCount: int64ToString(post.likeCount),
     hateCount: int64ToString(post.hateCount),
+    appreciationCount: int64ToString(post.appreciationCount),
     isLike: post.isLike ?? false,
     isHate: post.isHate ?? false,
+    isAppreciated: post.isAppreciated ?? false,
+    disableHate: post.disableHate?.value ?? false,
   };
 }
 
