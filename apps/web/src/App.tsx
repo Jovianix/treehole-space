@@ -5,7 +5,8 @@ import { TreeHoleClient } from '@treehole/api';
 import { GrpcWebTransport } from '@treehole/transport';
 
 import { AuthPanel } from './auth-panel';
-import { ForumApp } from './pages';
+import { ForumClientProvider } from './app/forum-client-context';
+import { ForumShell } from './app/forum-shell';
 import { useSessionStore } from './session-store';
 
 const DEFAULT_HOST =
@@ -35,7 +36,11 @@ function App() {
     queryClient.clear();
   };
 
-  return <ForumApp client={forumClient} onLogout={logout} />;
+  return (
+    <ForumClientProvider client={forumClient}>
+      <ForumShell onLogout={logout} />
+    </ForumClientProvider>
+  );
 }
 
 export default App;

@@ -29,6 +29,7 @@ export function ThreadInteractionControls({
     <section aria-label="主题互动">
       <button
         type="button"
+        aria-pressed={thread.isLike}
         disabled={pending || !thread.id}
         onClick={() =>
           rate.mutate({
@@ -42,6 +43,7 @@ export function ThreadInteractionControls({
       </button>{' '}
       <button
         type="button"
+        aria-pressed={thread.isHate}
         disabled={pending || !thread.id || (thread.disableHate && !thread.isHate)}
         onClick={() =>
           rate.mutate({
@@ -55,6 +57,7 @@ export function ThreadInteractionControls({
       </button>{' '}
       <button
         type="button"
+        aria-pressed={thread.isFav}
         disabled={pending || !thread.id}
         onClick={() => favorite.mutate({ threadId: thread.id, isFav: !thread.isFav })}
       >
@@ -91,6 +94,7 @@ export function PostInteractionControls({
     <section aria-label={`第 ${post.floor || '未知'} 楼互动`}>
       <button
         type="button"
+        aria-pressed={post.isLike}
         disabled={pending || !post.id}
         onClick={() =>
           rate.mutate({
@@ -104,6 +108,7 @@ export function PostInteractionControls({
       </button>{' '}
       <button
         type="button"
+        aria-pressed={post.isHate}
         disabled={pending || !post.id || (post.disableHate && !post.isHate)}
         onClick={() =>
           rate.mutate({

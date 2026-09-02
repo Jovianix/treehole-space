@@ -15,16 +15,11 @@ import {
   useUserStats,
   type PersonalThreadFeedMode,
 } from './forum-data';
-import { describeRequestError } from './errors';
 import { useCreateIdentity, useDisableIdentity, useSetActiveIdentity } from './forum-mutations';
-import type {
-  IdentityView,
-  NotificationView,
-  PostView,
-  ThreadView,
-  TreeHoleClient,
-} from '@treehole/api';
+import type { IdentityView, NotificationView, TreeHoleClient } from '@treehole/api';
 import { model } from '@treehole/proto';
+import { PostList, ThreadList } from './features/forum/forum-components';
+import { LoadMoreButton, RequestError } from './shared/ui/async-state';
 
 export function ProfilePage({ client }: { readonly client: TreeHoleClient }) {
   const profile = useProfile(client);
@@ -143,7 +138,7 @@ export function PersonalThreadsPage({
       {query.isPending ? <p>加载主题中…</p> : null}
       {query.isError ? <RequestError error={query.error} /> : null}
       {!query.isPending && !query.isError && threads.length === 0 ? <p>暂无主题。</p> : null}
-      <ThreadItems threads={threads} emptyKeyPrefix={mode} />
+      <ThreadList threads={threads} keyPrefix={mode} />
       <LoadMoreButton
         hasNextPage={query.hasNextPage}
         isFetchingNextPage={query.isFetchingNextPage}
@@ -168,7 +163,7 @@ export function PersonalPostsPage({ client }: { readonly client: TreeHoleClient 
       {query.isPending ? <p>加载回复中…</p> : null}
       {query.isError ? <RequestError error={query.error} /> : null}
       {!query.isPending && !query.isError && posts.length === 0 ? <p>暂无回复。</p> : null}
-      <PostItems posts={posts} />
+      <PostList posts={posts} keyPrefix="user-post" showThreadLink />
       <LoadMoreButton
         hasNextPage={query.hasNextPage}
         isFetchingNextPage={query.isFetchingNextPage}
@@ -259,54 +254,6 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
         onLoadMore={() => void query.fetchNextPage()}
       />
     </section>
-  );
-}
-
-function ThreadItems({
-  threads,
-  emptyKeyPrefix,
-}: {
-  readonly threads: readonly ThreadView[];
-  readonly emptyKeyPrefix: string;
-}) {
-  return (
-    <ul>
-      {threads.map((thread, index) => (
-        <li key={thread.id || `${emptyKeyPrefix}-${index}`}>
-          <article>
-            <h3>
-              <Link to={`/thread/${thread.id}`}>{thread.title || `主题 ${thread.id}`}</Link>
-            </h3>
-            {thread.categoryName ? <p>版块：{thread.categoryName}</p> : null}
-            {thread.preview || thread.content ? <p>{thread.preview || thread.content}</p> : null}
-            <p>
-              浏览 {thread.viewCount} · 回复 {thread.replyCount} · 点赞 {thread.likeCount}
-            </p>
-          </article>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function PostItems({ posts }: { readonly posts: readonly PostView[] }) {
-  return (
-    <ul>
-      {posts.map((post, index) => (
-        <li key={post.id || `user-post-${index}`}>
-          <article>
-            <h3>
-              <Link to={`/thread/${post.threadId}`}>
-                {post.threadTitle || `主题 ${post.threadId}`}
-              </Link>
-            </h3>
-            <p>第 {post.floor || '未知'} 楼</p>
-            <p>{post.preview || post.content}</p>
-            <p>点赞 {post.likeCount}</p>
-          </article>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -410,33 +357,6 @@ function NotificationItems({
       ))}
     </ul>
   );
-}
-
-function LoadMoreButton({
-  hasNextPage,
-  isFetchingNextPage,
-  hasItems,
-  label,
-  onLoadMore,
-}: {
-  readonly hasNextPage: boolean;
-  readonly isFetchingNextPage: boolean;
-  readonly hasItems: boolean;
-  readonly label: string;
-  readonly onLoadMore: () => void;
-}) {
-  if (hasNextPage) {
-    return (
-      <button type="button" onClick={onLoadMore} disabled={isFetchingNextPage}>
-        {isFetchingNextPage ? '加载中…' : label}
-      </button>
-    );
-  }
-  return hasItems ? <p>没有更多内容。</p> : null;
-}
-
-function RequestError({ error }: { readonly error: Error }) {
-  return <p role="alert">{describeRequestError(error)}</p>;
 }
 
 function identityStatusLabel(status: model.IdentityStatus): string {
