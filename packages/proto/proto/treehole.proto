@@ -63,6 +63,12 @@ enum LoadDirection {
   LOADDIRECTIONUP = 1;
 }
 
+enum RateType {
+  RATETYPENORMAL = 0;
+  RATETYPEHATE = -1;
+  RATETYPELIKE = 1;
+}
+
 enum ThreadStatus {
   THREADSTATUSNORMAL = 0;
   THREADSTATUSHIDE = 1;
@@ -345,6 +351,25 @@ message PostsResponse {
   uint64 total = 2;
 }
 
+message RateRequest {
+  uint64 id = 1;
+  RateType type = 2;
+}
+
+message AppreciateRequest {
+  uint64 id = 1;
+  int32 amount = 2;
+}
+
+message FavRequest {
+  uint64 id = 1;
+  bool is_fav = 2;
+}
+
+message IDRequest {
+  uint64 id = 1;
+}
+
 message CategoriesResponse {
   repeated Category categories = 1;
 }
@@ -415,6 +440,7 @@ service TreeHole {
 
   rpc GetSiteConfig(EmptyRequest) returns (SiteConfig);
   rpc GetProfile(EmptyRequest) returns (User);
+  rpc SetActiveIdentity(IDRequest) returns (User);
   rpc GetAllCategories(EmptyRequest) returns (CategoriesResponse);
   rpc GetAllTags(TagsRequest) returns (TagsResponse);
   rpc GetBrowsableTags(EmptyRequest) returns (TagsResponse);
@@ -430,10 +456,17 @@ service TreeHole {
   rpc GetThread(PostsQueryRequest) returns (Thread);
   rpc GetThreadPosts(PostsQueryRequest) returns (PostsResponse);
   rpc GetThreadPostsEx(PostsQueryRequestEx) returns (PostsResponse);
+  rpc RateThread(RateRequest) returns (Thread);
+  rpc FavThread(FavRequest) returns (Thread);
+  rpc RatePost(RateRequest) returns (Post);
+  rpc AppreciateThread(AppreciateRequest) returns (Thread);
+  rpc AppreciatePost(AppreciateRequest) returns (Post);
 
   rpc GetUnreadNotificationCount(EmptyRequest) returns (CountReply);
   rpc GetAllNotifications(NotificationQueryRequest) returns (NotificationResponse);
   rpc GetCreateIdentityQuota(EmptyRequest) returns (QuotaResponse);
+  rpc CreateIdentity(EmptyRequest) returns (User);
+  rpc DisableIdentity(Identity) returns (User);
   rpc GetPunishments(EmptyRequest) returns (PunishmentsResponse);
   rpc GetUserStats(EmptyRequest) returns (UserStatsResponse);
 }

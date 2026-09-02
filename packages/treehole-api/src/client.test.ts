@@ -277,6 +277,85 @@ describe('TreeHoleClient', () => {
     await client.getUserStats();
   });
 
+  it('encodes interaction and identity mutation requests', async () => {
+    const interactionId = '9007199254740993';
+    const transport: UnaryTransport = {
+      async unary(method, requestBytes) {
+        if (method === '/model.TreeHole/RateThread' || method === '/model.TreeHole/RatePost') {
+          const request = model.RateRequest.decode(requestBytes);
+          expect(request.id.toString()).toBe(interactionId);
+          expect(request.type).toBe(model.RateType.RATETYPEHATE);
+          return {
+            ...successfulTransport,
+            data: method.endsWith('RateThread')
+              ? model.Thread.encode({ model: { id: Long.fromString('1') } }).finish()
+              : model.Post.encode({ model: { id: Long.fromString('2') } }).finish(),
+          };
+        }
+
+        if (method === '/model.TreeHole/FavThread') {
+          const request = model.FavRequest.decode(requestBytes);
+          expect(request.id.toString()).toBe(interactionId);
+          expect(request.isFav).toBe(false);
+          return {
+            ...successfulTransport,
+            data: model.Thread.encode({ model: { id: Long.fromString('1') } }).finish(),
+          };
+        }
+
+        if (
+          method === '/model.TreeHole/AppreciateThread' ||
+          method === '/model.TreeHole/AppreciatePost'
+        ) {
+          const request = model.AppreciateRequest.decode(requestBytes);
+          expect(request.id.toString()).toBe(interactionId);
+          expect(request.amount).toBe(1);
+          return {
+            ...successfulTransport,
+            data: method.endsWith('AppreciateThread')
+              ? model.Thread.encode({ model: { id: Long.fromString('1') } }).finish()
+              : model.Post.encode({ model: { id: Long.fromString('2') } }).finish(),
+          };
+        }
+
+        if (method === '/model.TreeHole/SetActiveIdentity') {
+          const request = model.IDRequest.decode(requestBytes);
+          expect(request.id.toString()).toBe(interactionId);
+          return {
+            ...successfulTransport,
+            data: model.User.encode({ identities: [] }).finish(),
+          };
+        }
+
+        if (method === '/model.TreeHole/CreateIdentity') {
+          expect(requestBytes.byteLength).toBe(0);
+          return {
+            ...successfulTransport,
+            data: model.User.encode({ identities: [] }).finish(),
+          };
+        }
+
+        expect(method).toBe('/model.TreeHole/DisableIdentity');
+        const request = model.Identity.decode(requestBytes);
+        expect(request.model?.id?.toString()).toBe(interactionId);
+        return {
+          ...successfulTransport,
+          data: model.User.encode({ identities: [] }).finish(),
+        };
+      },
+    };
+    const client = new TreeHoleClient(transport);
+
+    await client.rateThread({ id: interactionId, type: model.RateType.RATETYPEHATE });
+    await client.ratePost({ id: interactionId, type: model.RateType.RATETYPEHATE });
+    await client.favThread({ id: interactionId, isFav: false });
+    await client.appreciateThread({ id: interactionId, amount: 1 });
+    await client.appreciatePost({ id: interactionId, amount: 1 });
+    await client.setActiveIdentity(interactionId);
+    await client.createIdentity();
+    await client.disableIdentity(interactionId);
+  });
+
   it('rejects an empty search keyword before making a request', async () => {
     const transport: UnaryTransport = {
       async unary() {

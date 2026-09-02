@@ -64,6 +64,21 @@ export interface NotificationQueryInput {
   readonly type?: model.NotificationType;
 }
 
+export interface RateRequestInput {
+  readonly id: Int64Input;
+  readonly type: model.RateType;
+}
+
+export interface AppreciateRequestInput {
+  readonly id: Int64Input;
+  readonly amount: number;
+}
+
+export interface FavRequestInput {
+  readonly id: Int64Input;
+  readonly isFav: boolean;
+}
+
 export interface EmailLoginOptions {
   loginSource?: model.LoginSource;
   webSource?: model.WebSource;
@@ -246,6 +261,93 @@ export class TreeHoleClient {
     );
   }
 
+  async rateThread(
+    request: RateRequestInput,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.Thread>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/RateThread`,
+      model.RateRequest.encode({
+        id: toUnsignedLong(request.id),
+        type: request.type,
+      }).finish(),
+      model.Thread.decode,
+      options,
+    );
+  }
+
+  async favThread(
+    request: FavRequestInput,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.Thread>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/FavThread`,
+      model.FavRequest.encode({
+        id: toUnsignedLong(request.id),
+        isFav: request.isFav,
+      }).finish(),
+      model.Thread.decode,
+      options,
+    );
+  }
+
+  async ratePost(
+    request: RateRequestInput,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.Post>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/RatePost`,
+      model.RateRequest.encode({
+        id: toUnsignedLong(request.id),
+        type: request.type,
+      }).finish(),
+      model.Post.decode,
+      options,
+    );
+  }
+
+  async appreciateThread(
+    request: AppreciateRequestInput,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.Thread>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/AppreciateThread`,
+      model.AppreciateRequest.encode({
+        id: toUnsignedLong(request.id),
+        amount: request.amount,
+      }).finish(),
+      model.Thread.decode,
+      options,
+    );
+  }
+
+  async appreciatePost(
+    request: AppreciateRequestInput,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.Post>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/AppreciatePost`,
+      model.AppreciateRequest.encode({
+        id: toUnsignedLong(request.id),
+        amount: request.amount,
+      }).finish(),
+      model.Post.decode,
+      options,
+    );
+  }
+
+  async setActiveIdentity(
+    identityId: Int64Input,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.User>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/SetActiveIdentity`,
+      model.IDRequest.encode({ id: toUnsignedLong(identityId) }).finish(),
+      model.User.decode,
+      options,
+    );
+  }
+
   async getAllNotifications(
     query: NotificationQueryInput = {},
     options?: ClientCallOptions,
@@ -282,6 +384,27 @@ export class TreeHoleClient {
       `${TREEHOLE_SERVICE}/GetCreateIdentityQuota`,
       emptyRequestBytes(),
       model.QuotaResponse.decode,
+      options,
+    );
+  }
+
+  async createIdentity(options?: ClientCallOptions): Promise<RpcResult<model.User>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/CreateIdentity`,
+      emptyRequestBytes(),
+      model.User.decode,
+      options,
+    );
+  }
+
+  async disableIdentity(
+    identityId: Int64Input,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.User>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/DisableIdentity`,
+      model.Identity.encode({ model: { id: toUnsignedLong(identityId) } }).finish(),
+      model.User.decode,
       options,
     );
   }

@@ -8,6 +8,14 @@ import { stdin, stdout } from 'node:process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import {
+  runAppreciationRepeatSmoke as runAppreciationRepeatChecks,
+  runIdentityMutationSmoke as runIdentityMutationChecks,
+  runInteractionSmoke as runInteractionSmokeChecks,
+  runRatingTransitionSmoke as runRatingTransitionChecks,
+  type InteractionSmokeCheck,
+} from './interaction-smoke.js';
+
 const DEFAULT_HOST = 'https://proxy.treehole.qaq.ac.cn';
 const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -47,6 +55,18 @@ async function main(): Promise<void> {
     case 'personal smoke':
     case 'personal-read':
       await runPersonalSmoke(store, options);
+      return;
+    case 'interaction smoke':
+      await runInteractionSmokeCommand(store, options);
+      return;
+    case 'interaction rating-transition':
+      await runRatingTransitionCommand(store, options);
+      return;
+    case 'interaction identity-mutation':
+      await runIdentityMutationCommand(store, options);
+      return;
+    case 'interaction appreciation-repeat':
+      await runAppreciationRepeatCommand(store, options);
       return;
     default:
       printUsage();
@@ -334,6 +354,106 @@ async function runPersonalSmoke(store: FileAuthStore, options: CliOptions): Prom
   }
 }
 
+async function runInteractionSmokeCommand(
+  store: FileAuthStore,
+  options: CliOptions,
+): Promise<void> {
+  const session = await store.loadSession();
+  if (!session) {
+    throw new Error('no saved session; complete authentication first');
+  }
+
+  const host = options.hostExplicit ? options.host : session.host;
+  const client = new TreeHoleClient(new GrpcWebTransport({ host }), { token: session.token });
+  const checks: readonly InteractionSmokeCheck[] = await runInteractionSmokeChecks(client);
+
+  printJson({
+    operation: 'interaction-smoke',
+    host,
+    authenticated: true,
+    reversibleOnly: true,
+    checks,
+  });
+  if (checks.some((check) => 'ok' in check && !check.ok)) {
+    process.exitCode = 1;
+  }
+}
+
+async function runRatingTransitionCommand(
+  store: FileAuthStore,
+  options: CliOptions,
+): Promise<void> {
+  const session = await store.loadSession();
+  if (!session) {
+    throw new Error('no saved session; complete authentication first');
+  }
+
+  const host = options.hostExplicit ? options.host : session.host;
+  const client = new TreeHoleClient(new GrpcWebTransport({ host }), { token: session.token });
+  const checks = await runRatingTransitionChecks(client);
+  printJson({
+    operation: 'interaction-rating-transition',
+    host,
+    authenticated: true,
+    reversibleOnly: true,
+    directSwitchTest: true,
+    checks,
+  });
+  if (checks.some((check) => 'ok' in check && !check.ok)) {
+    process.exitCode = 1;
+  }
+}
+
+async function runIdentityMutationCommand(
+  store: FileAuthStore,
+  options: CliOptions,
+): Promise<void> {
+  const session = await store.loadSession();
+  if (!session) {
+    throw new Error('no saved session; complete authentication first');
+  }
+
+  const host = options.hostExplicit ? options.host : session.host;
+  const client = new TreeHoleClient(new GrpcWebTransport({ host }), { token: session.token });
+  const checks = await runIdentityMutationChecks(client);
+  printJson({
+    operation: 'interaction-identity-mutation',
+    host,
+    authenticated: true,
+    reversibleOnly: false,
+    destructiveTest: true,
+    checks,
+  });
+  if (checks.some((check) => 'ok' in check && !check.ok)) {
+    process.exitCode = 1;
+  }
+}
+
+async function runAppreciationRepeatCommand(
+  store: FileAuthStore,
+  options: CliOptions,
+): Promise<void> {
+  const session = await store.loadSession();
+  if (!session) {
+    throw new Error('no saved session; complete authentication first');
+  }
+
+  const host = options.hostExplicit ? options.host : session.host;
+  const client = new TreeHoleClient(new GrpcWebTransport({ host }), { token: session.token });
+  const checks = await runAppreciationRepeatChecks(client);
+  printJson({
+    operation: 'interaction-appreciation-repeat',
+    host,
+    authenticated: true,
+    reversibleOnly: false,
+    destructiveTest: true,
+    checks,
+  });
+  if (checks.some((check) => 'ok' in check && !check.ok)) {
+    process.exitCode = 1;
+  }
+}
+
 interface CoreSmokeSuccess {
   readonly operation: string;
   readonly httpStatus: number;
@@ -556,6 +676,10 @@ function printUsage(): void {
   stdout.write(`  npm run probe -- session status\n`);
   stdout.write(`  npm run probe -- core smoke [--host <url>]\n`);
   stdout.write(`  npm run probe -- personal smoke [--host <url>]\n`);
+  stdout.write(`  npm run probe -- interaction smoke [--host <url>]\n`);
+  stdout.write(`  npm run probe -- interaction rating-transition [--host <url>]\n`);
+  stdout.write(`  npm run probe -- interaction identity-mutation [--host <url>]\n`);
+  stdout.write(`  npm run probe -- interaction appreciation-repeat [--host <url>]\n`);
 }
 
 main().catch((error: unknown) => {

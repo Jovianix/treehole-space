@@ -888,6 +888,19 @@ export namespace model {
         LOADDIRECTIONUP = 1
     }
 
+    /** RateType enum. */
+    enum RateType {
+
+        /** RATETYPENORMAL value */
+        RATETYPENORMAL = 0,
+
+        /** RATETYPEHATE value */
+        RATETYPEHATE = -1,
+
+        /** RATETYPELIKE value */
+        RATETYPELIKE = 1
+    }
+
     /** ThreadStatus enum. */
     enum ThreadStatus {
 
@@ -4745,6 +4758,492 @@ export namespace model {
     }
 
     /**
+     * Properties of a RateRequest.
+     * @deprecated Use model.RateRequest.$Properties instead.
+     */
+    interface IRateRequest extends model.RateRequest.$Properties {
+    }
+
+    /** Represents a RateRequest. */
+    class RateRequest {
+
+        /**
+         * Constructs a new RateRequest.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: model.RateRequest.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** RateRequest id. */
+        id: (number|Long);
+
+        /** RateRequest type. */
+        type: model.RateType;
+
+        /**
+         * Creates a new RateRequest instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns RateRequest instance
+         */
+        static create(properties: model.RateRequest.$Shape): model.RateRequest & model.RateRequest.$Shape;
+        static create(properties?: model.RateRequest.$Properties): model.RateRequest;
+
+        /**
+         * Encodes the specified RateRequest message. Does not implicitly {@link model.RateRequest.verify|verify} messages.
+         * @param message RateRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: model.RateRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified RateRequest message, length delimited. Does not implicitly {@link model.RateRequest.verify|verify} messages.
+         * @param message RateRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: model.RateRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a RateRequest message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {model.RateRequest & model.RateRequest.$Shape} RateRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): model.RateRequest & model.RateRequest.$Shape;
+
+        /**
+         * Decodes a RateRequest message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {model.RateRequest & model.RateRequest.$Shape} RateRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): model.RateRequest & model.RateRequest.$Shape;
+
+        /**
+         * Verifies a RateRequest message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a RateRequest message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns RateRequest
+         */
+        static fromObject(object: { [k: string]: any }): model.RateRequest;
+
+        /**
+         * Creates a plain object from a RateRequest message. Also converts values to other types if specified.
+         * @param message RateRequest
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: model.RateRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this RateRequest to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for RateRequest
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace RateRequest {
+
+        /** Properties of a RateRequest. */
+        interface $Properties {
+
+            /** RateRequest id */
+            id?: (number|Long|null);
+
+            /** RateRequest type */
+            type?: (model.RateType|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a RateRequest. */
+        type $Shape = model.RateRequest.$Properties;
+    }
+
+    /**
+     * Properties of an AppreciateRequest.
+     * @deprecated Use model.AppreciateRequest.$Properties instead.
+     */
+    interface IAppreciateRequest extends model.AppreciateRequest.$Properties {
+    }
+
+    /** Represents an AppreciateRequest. */
+    class AppreciateRequest {
+
+        /**
+         * Constructs a new AppreciateRequest.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: model.AppreciateRequest.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** AppreciateRequest id. */
+        id: (number|Long);
+
+        /** AppreciateRequest amount. */
+        amount: number;
+
+        /**
+         * Creates a new AppreciateRequest instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns AppreciateRequest instance
+         */
+        static create(properties: model.AppreciateRequest.$Shape): model.AppreciateRequest & model.AppreciateRequest.$Shape;
+        static create(properties?: model.AppreciateRequest.$Properties): model.AppreciateRequest;
+
+        /**
+         * Encodes the specified AppreciateRequest message. Does not implicitly {@link model.AppreciateRequest.verify|verify} messages.
+         * @param message AppreciateRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: model.AppreciateRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified AppreciateRequest message, length delimited. Does not implicitly {@link model.AppreciateRequest.verify|verify} messages.
+         * @param message AppreciateRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: model.AppreciateRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes an AppreciateRequest message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {model.AppreciateRequest & model.AppreciateRequest.$Shape} AppreciateRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): model.AppreciateRequest & model.AppreciateRequest.$Shape;
+
+        /**
+         * Decodes an AppreciateRequest message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {model.AppreciateRequest & model.AppreciateRequest.$Shape} AppreciateRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): model.AppreciateRequest & model.AppreciateRequest.$Shape;
+
+        /**
+         * Verifies an AppreciateRequest message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates an AppreciateRequest message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns AppreciateRequest
+         */
+        static fromObject(object: { [k: string]: any }): model.AppreciateRequest;
+
+        /**
+         * Creates a plain object from an AppreciateRequest message. Also converts values to other types if specified.
+         * @param message AppreciateRequest
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: model.AppreciateRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this AppreciateRequest to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for AppreciateRequest
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace AppreciateRequest {
+
+        /** Properties of an AppreciateRequest. */
+        interface $Properties {
+
+            /** AppreciateRequest id */
+            id?: (number|Long|null);
+
+            /** AppreciateRequest amount */
+            amount?: (number|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of an AppreciateRequest. */
+        type $Shape = model.AppreciateRequest.$Properties;
+    }
+
+    /**
+     * Properties of a FavRequest.
+     * @deprecated Use model.FavRequest.$Properties instead.
+     */
+    interface IFavRequest extends model.FavRequest.$Properties {
+    }
+
+    /** Represents a FavRequest. */
+    class FavRequest {
+
+        /**
+         * Constructs a new FavRequest.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: model.FavRequest.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** FavRequest id. */
+        id: (number|Long);
+
+        /** FavRequest isFav. */
+        isFav: boolean;
+
+        /**
+         * Creates a new FavRequest instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FavRequest instance
+         */
+        static create(properties: model.FavRequest.$Shape): model.FavRequest & model.FavRequest.$Shape;
+        static create(properties?: model.FavRequest.$Properties): model.FavRequest;
+
+        /**
+         * Encodes the specified FavRequest message. Does not implicitly {@link model.FavRequest.verify|verify} messages.
+         * @param message FavRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: model.FavRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FavRequest message, length delimited. Does not implicitly {@link model.FavRequest.verify|verify} messages.
+         * @param message FavRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: model.FavRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FavRequest message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {model.FavRequest & model.FavRequest.$Shape} FavRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): model.FavRequest & model.FavRequest.$Shape;
+
+        /**
+         * Decodes a FavRequest message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {model.FavRequest & model.FavRequest.$Shape} FavRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): model.FavRequest & model.FavRequest.$Shape;
+
+        /**
+         * Verifies a FavRequest message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FavRequest message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FavRequest
+         */
+        static fromObject(object: { [k: string]: any }): model.FavRequest;
+
+        /**
+         * Creates a plain object from a FavRequest message. Also converts values to other types if specified.
+         * @param message FavRequest
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: model.FavRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FavRequest to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for FavRequest
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace FavRequest {
+
+        /** Properties of a FavRequest. */
+        interface $Properties {
+
+            /** FavRequest id */
+            id?: (number|Long|null);
+
+            /** FavRequest isFav */
+            isFav?: (boolean|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a FavRequest. */
+        type $Shape = model.FavRequest.$Properties;
+    }
+
+    /**
+     * Properties of a IDRequest.
+     * @deprecated Use model.IDRequest.$Properties instead.
+     */
+    interface IIDRequest extends model.IDRequest.$Properties {
+    }
+
+    /** Represents a IDRequest. */
+    class IDRequest {
+
+        /**
+         * Constructs a new IDRequest.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: model.IDRequest.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** IDRequest id. */
+        id: (number|Long);
+
+        /**
+         * Creates a new IDRequest instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns IDRequest instance
+         */
+        static create(properties: model.IDRequest.$Shape): model.IDRequest & model.IDRequest.$Shape;
+        static create(properties?: model.IDRequest.$Properties): model.IDRequest;
+
+        /**
+         * Encodes the specified IDRequest message. Does not implicitly {@link model.IDRequest.verify|verify} messages.
+         * @param message IDRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: model.IDRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified IDRequest message, length delimited. Does not implicitly {@link model.IDRequest.verify|verify} messages.
+         * @param message IDRequest message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: model.IDRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a IDRequest message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {model.IDRequest & model.IDRequest.$Shape} IDRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): model.IDRequest & model.IDRequest.$Shape;
+
+        /**
+         * Decodes a IDRequest message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {model.IDRequest & model.IDRequest.$Shape} IDRequest
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): model.IDRequest & model.IDRequest.$Shape;
+
+        /**
+         * Verifies a IDRequest message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a IDRequest message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns IDRequest
+         */
+        static fromObject(object: { [k: string]: any }): model.IDRequest;
+
+        /**
+         * Creates a plain object from a IDRequest message. Also converts values to other types if specified.
+         * @param message IDRequest
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: model.IDRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this IDRequest to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for IDRequest
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace IDRequest {
+
+        /** Properties of a IDRequest. */
+        interface $Properties {
+
+            /** IDRequest id */
+            id?: (number|Long|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a IDRequest. */
+        type $Shape = model.IDRequest.$Properties;
+    }
+
+    /**
      * Properties of a CategoriesResponse.
      * @deprecated Use model.CategoriesResponse.$Properties instead.
      */
@@ -5994,6 +6493,9 @@ export namespace model {
         /** Calls GetProfile. */
         getProfile: model.TreeHole.GetProfile;
 
+        /** Calls SetActiveIdentity. */
+        setActiveIdentity: model.TreeHole.SetActiveIdentity;
+
         /** Calls GetAllCategories. */
         getAllCategories: model.TreeHole.GetAllCategories;
 
@@ -6033,6 +6535,21 @@ export namespace model {
         /** Calls GetThreadPostsEx. */
         getThreadPostsEx: model.TreeHole.GetThreadPostsEx;
 
+        /** Calls RateThread. */
+        rateThread: model.TreeHole.RateThread;
+
+        /** Calls FavThread. */
+        favThread: model.TreeHole.FavThread;
+
+        /** Calls RatePost. */
+        ratePost: model.TreeHole.RatePost;
+
+        /** Calls AppreciateThread. */
+        appreciateThread: model.TreeHole.AppreciateThread;
+
+        /** Calls AppreciatePost. */
+        appreciatePost: model.TreeHole.AppreciatePost;
+
         /** Calls GetUnreadNotificationCount. */
         getUnreadNotificationCount: model.TreeHole.GetUnreadNotificationCount;
 
@@ -6041,6 +6558,12 @@ export namespace model {
 
         /** Calls GetCreateIdentityQuota. */
         getCreateIdentityQuota: model.TreeHole.GetCreateIdentityQuota;
+
+        /** Calls CreateIdentity. */
+        createIdentity: model.TreeHole.CreateIdentity;
+
+        /** Calls DisableIdentity. */
+        disableIdentity: model.TreeHole.DisableIdentity;
 
         /** Calls GetPunishments. */
         getPunishments: model.TreeHole.GetPunishments;
@@ -6141,6 +6664,25 @@ export namespace model {
           readonly name: "GetProfile";
           readonly path: "/model.TreeHole/GetProfile";
           readonly requestType: "EmptyRequest";
+          readonly responseType: "User";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#setActiveIdentity}.
+         * @param error Error, if any
+         * @param [response] User
+         */
+        type SetActiveIdentityCallback = (error: (Error|null), response?: model.User) => void;
+
+        /** Calls SetActiveIdentity. */
+        type SetActiveIdentity = {
+          (request: model.IIDRequest, callback: model.TreeHole.SetActiveIdentityCallback): void;
+          (request: model.IIDRequest): Promise<model.User>;
+          readonly name: "SetActiveIdentity";
+          readonly path: "/model.TreeHole/SetActiveIdentity";
+          readonly requestType: "IDRequest";
           readonly responseType: "User";
           readonly requestStream: undefined;
           readonly responseStream: undefined;
@@ -6394,6 +6936,101 @@ export namespace model {
         };
 
         /**
+         * Callback as used by {@link model.TreeHole#rateThread}.
+         * @param error Error, if any
+         * @param [response] Thread
+         */
+        type RateThreadCallback = (error: (Error|null), response?: model.Thread) => void;
+
+        /** Calls RateThread. */
+        type RateThread = {
+          (request: model.IRateRequest, callback: model.TreeHole.RateThreadCallback): void;
+          (request: model.IRateRequest): Promise<model.Thread>;
+          readonly name: "RateThread";
+          readonly path: "/model.TreeHole/RateThread";
+          readonly requestType: "RateRequest";
+          readonly responseType: "Thread";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#favThread}.
+         * @param error Error, if any
+         * @param [response] Thread
+         */
+        type FavThreadCallback = (error: (Error|null), response?: model.Thread) => void;
+
+        /** Calls FavThread. */
+        type FavThread = {
+          (request: model.IFavRequest, callback: model.TreeHole.FavThreadCallback): void;
+          (request: model.IFavRequest): Promise<model.Thread>;
+          readonly name: "FavThread";
+          readonly path: "/model.TreeHole/FavThread";
+          readonly requestType: "FavRequest";
+          readonly responseType: "Thread";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#ratePost}.
+         * @param error Error, if any
+         * @param [response] Post
+         */
+        type RatePostCallback = (error: (Error|null), response?: model.Post) => void;
+
+        /** Calls RatePost. */
+        type RatePost = {
+          (request: model.IRateRequest, callback: model.TreeHole.RatePostCallback): void;
+          (request: model.IRateRequest): Promise<model.Post>;
+          readonly name: "RatePost";
+          readonly path: "/model.TreeHole/RatePost";
+          readonly requestType: "RateRequest";
+          readonly responseType: "Post";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#appreciateThread}.
+         * @param error Error, if any
+         * @param [response] Thread
+         */
+        type AppreciateThreadCallback = (error: (Error|null), response?: model.Thread) => void;
+
+        /** Calls AppreciateThread. */
+        type AppreciateThread = {
+          (request: model.IAppreciateRequest, callback: model.TreeHole.AppreciateThreadCallback): void;
+          (request: model.IAppreciateRequest): Promise<model.Thread>;
+          readonly name: "AppreciateThread";
+          readonly path: "/model.TreeHole/AppreciateThread";
+          readonly requestType: "AppreciateRequest";
+          readonly responseType: "Thread";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#appreciatePost}.
+         * @param error Error, if any
+         * @param [response] Post
+         */
+        type AppreciatePostCallback = (error: (Error|null), response?: model.Post) => void;
+
+        /** Calls AppreciatePost. */
+        type AppreciatePost = {
+          (request: model.IAppreciateRequest, callback: model.TreeHole.AppreciatePostCallback): void;
+          (request: model.IAppreciateRequest): Promise<model.Post>;
+          readonly name: "AppreciatePost";
+          readonly path: "/model.TreeHole/AppreciatePost";
+          readonly requestType: "AppreciateRequest";
+          readonly responseType: "Post";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
          * Callback as used by {@link model.TreeHole#getUnreadNotificationCount}.
          * @param error Error, if any
          * @param [response] CountReply
@@ -6446,6 +7083,44 @@ export namespace model {
           readonly path: "/model.TreeHole/GetCreateIdentityQuota";
           readonly requestType: "EmptyRequest";
           readonly responseType: "QuotaResponse";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#createIdentity}.
+         * @param error Error, if any
+         * @param [response] User
+         */
+        type CreateIdentityCallback = (error: (Error|null), response?: model.User) => void;
+
+        /** Calls CreateIdentity. */
+        type CreateIdentity = {
+          (request: model.IEmptyRequest, callback: model.TreeHole.CreateIdentityCallback): void;
+          (request: model.IEmptyRequest): Promise<model.User>;
+          readonly name: "CreateIdentity";
+          readonly path: "/model.TreeHole/CreateIdentity";
+          readonly requestType: "EmptyRequest";
+          readonly responseType: "User";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#disableIdentity}.
+         * @param error Error, if any
+         * @param [response] User
+         */
+        type DisableIdentityCallback = (error: (Error|null), response?: model.User) => void;
+
+        /** Calls DisableIdentity. */
+        type DisableIdentity = {
+          (request: model.IIdentity, callback: model.TreeHole.DisableIdentityCallback): void;
+          (request: model.IIdentity): Promise<model.User>;
+          readonly name: "DisableIdentity";
+          readonly path: "/model.TreeHole/DisableIdentity";
+          readonly requestType: "Identity";
+          readonly responseType: "User";
           readonly requestStream: undefined;
           readonly responseStream: undefined;
         };
