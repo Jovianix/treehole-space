@@ -13,6 +13,7 @@ import { PostInteractionControls, ThreadInteractionControls } from './interactio
 import type { TreeHoleClient } from '@treehole/api';
 import { PostList, ThreadList } from './features/forum/forum-components';
 import { EmptyState, LoadingState, RequestError } from './shared/ui/async-state';
+import { Button } from './shared/ui/button';
 
 interface ThreadFeedPageProps {
   readonly client: TreeHoleClient;
@@ -27,8 +28,8 @@ export function ThreadFeedPage({ client, title, mode, categoryId, tagId }: Threa
   const threads = flattenThreadPages(query.data);
 
   return (
-    <section>
-      <h2>{title}</h2>
+    <section className="space-y-5">
+      <h2 className="text-2xl font-semibold tracking-tight text-ink">{title}</h2>
       {query.isPending ? <LoadingState label="加载主题中…" /> : null}
       {query.isError ? <RequestError error={query.error} /> : null}
       {!query.isPending && !query.isError && threads.length === 0 ? (
@@ -40,13 +41,13 @@ export function ThreadFeedPage({ client, title, mode, categoryId, tagId }: Threa
         renderActions={(thread) => <ThreadInteractionControls client={client} thread={thread} />}
       />
       {query.hasNextPage ? (
-        <button
+        <Button
           type="button"
           onClick={() => void query.fetchNextPage()}
           disabled={query.isFetchingNextPage}
         >
           {query.isFetchingNextPage ? '加载中…' : '加载更多'}
-        </button>
+        </Button>
       ) : threads.length > 0 ? (
         <p>没有更多主题。</p>
       ) : null}
@@ -67,25 +68,34 @@ export function ThreadPage({
   const postItems = flattenPostPages(posts.data);
 
   return (
-    <section>
-      <p>
-        <Link to="/">返回时间线</Link>
+    <section className="space-y-5">
+      <p className="text-sm">
+        <Link className="font-medium" to="/">
+          ← 返回时间线
+        </Link>
       </p>
       {thread.isPending ? <LoadingState label="加载主题中…" /> : null}
       {thread.isError ? <RequestError error={thread.error} /> : null}
       {thread.data ? (
-        <article>
-          <h2>{thread.data.title || `主题 ${thread.data.id || threadId}`}</h2>
-          {thread.data.categoryName ? <p>版块：{thread.data.categoryName}</p> : null}
-          <p>{thread.data.content || thread.data.preview}</p>
+        <article className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+          <h2 className="text-2xl font-semibold tracking-tight text-ink">
+            {thread.data.title || `主题 ${thread.data.id || threadId}`}
+          </h2>
+          {thread.data.categoryName ? (
+            <p className="mt-2 text-xs font-medium text-brand">版块：{thread.data.categoryName}</p>
+          ) : null}
+          <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-ink-muted">
+            {thread.data.content || thread.data.preview}
+          </p>
           <ThreadInteractionControls client={client} thread={thread.data} />
         </article>
       ) : null}
 
-      <section>
-        <h3>回复</h3>
-        <label>
+      <section className="space-y-4">
+        <h3 className="text-lg font-semibold text-ink">回复</h3>
+        <label className="inline-flex items-center gap-2 text-sm text-ink-muted">
           <input
+            className="size-4 accent-brand"
             type="checkbox"
             checked={onlyAuthor}
             onChange={(event) => setOnlyAuthor(event.target.checked)}
@@ -102,17 +112,17 @@ export function ThreadPage({
           )}
         />
         {posts.hasNextPage ? (
-          <button
+          <Button
             type="button"
             onClick={() => void posts.fetchNextPage()}
             disabled={posts.isFetchingNextPage}
           >
             {posts.isFetchingNextPage ? '加载中…' : '加载更多回复'}
-          </button>
+          </Button>
         ) : postItems.length > 0 ? (
-          <p>没有更多回复。</p>
+          <p className="text-sm text-ink-muted">没有更多回复。</p>
         ) : !posts.isPending && !posts.isError ? (
-          <p>暂无回复。</p>
+          <EmptyState label="暂无回复。" />
         ) : null}
       </section>
     </section>
@@ -125,33 +135,46 @@ export function SearchPage({ client }: { readonly client: TreeHoleClient }) {
   const results = useSearchThreads(client, submitted);
 
   return (
-    <section>
-      <h2>搜索主题</h2>
+    <section className="space-y-5">
+      <h2 className="text-2xl font-semibold tracking-tight text-ink">搜索主题</h2>
       <form
+        className="flex flex-col gap-3 sm:flex-row sm:items-end"
         onSubmit={(event) => {
           event.preventDefault();
           setSubmitted(input.trim());
         }}
       >
-        <label>
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-medium text-ink">
           关键词
-          <input value={input} onChange={(event) => setInput(event.target.value)} required />
+          <input
+            className="min-h-10 rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            required
+          />
         </label>{' '}
-        <button type="submit">搜索</button>
+        <Button type="submit" variant="primary">
+          搜索
+        </Button>
       </form>
       {results.isPending && submitted ? <LoadingState label="搜索中…" /> : null}
       {results.isError ? <RequestError error={results.error} /> : null}
       {results.data ? (
         results.data.length > 0 ? (
-          <ul>
+          <ul className="m-0 space-y-2 p-0">
             {results.data.map((thread, index) => (
-              <li key={thread.id || `search-${index}`}>
-                <Link to={`/thread/${thread.id}`}>{thread.title || `主题 ${thread.id}`}</Link>
+              <li
+                key={thread.id || `search-${index}`}
+                className="list-none rounded-xl border border-line bg-surface px-4 py-3 shadow-sm"
+              >
+                <Link className="font-medium" to={`/thread/${thread.id}`}>
+                  {thread.title || `主题 ${thread.id}`}
+                </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <p>没有匹配的主题。</p>
+          <EmptyState label="没有匹配的主题。" />
         )
       ) : null}
     </section>

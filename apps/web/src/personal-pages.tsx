@@ -19,7 +19,8 @@ import { useCreateIdentity, useDisableIdentity, useSetActiveIdentity } from './f
 import type { IdentityView, NotificationView, TreeHoleClient } from '@treehole/api';
 import { model } from '@treehole/proto';
 import { PostList, ThreadList } from './features/forum/forum-components';
-import { LoadMoreButton, RequestError } from './shared/ui/async-state';
+import { EmptyState, LoadMoreButton, LoadingState, RequestError } from './shared/ui/async-state';
+import { Button } from './shared/ui/button';
 
 export function ProfilePage({ client }: { readonly client: TreeHoleClient }) {
   const profile = useProfile(client);
@@ -27,18 +28,40 @@ export function ProfilePage({ client }: { readonly client: TreeHoleClient }) {
   const detailedStats = useUserStats(client);
 
   return (
-    <section>
-      <h2>我的</h2>
-      <nav aria-label="个人中心导航">
-        <Link to="/me/threads">我的发帖</Link> <Link to="/me/posts">我的回复</Link>{' '}
-        <Link to="/me/favorites">我的收藏</Link> <Link to="/me/identities">身份</Link>
+    <section className="space-y-6">
+      <h2 className="text-2xl font-semibold tracking-tight text-ink">我的</h2>
+      <nav aria-label="个人中心导航" className="flex flex-wrap gap-2">
+        <Link
+          className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand-strong"
+          to="/me/threads"
+        >
+          我的发帖
+        </Link>
+        <Link
+          className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand-strong"
+          to="/me/posts"
+        >
+          我的回复
+        </Link>
+        <Link
+          className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand-strong"
+          to="/me/favorites"
+        >
+          我的收藏
+        </Link>
+        <Link
+          className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand-strong"
+          to="/me/identities"
+        >
+          身份
+        </Link>
       </nav>
 
-      <h3>账户</h3>
-      {profile.isPending ? <p>加载资料中…</p> : null}
+      <h3 className="border-b border-line pb-2 text-lg font-semibold text-ink">账户</h3>
+      {profile.isPending ? <LoadingState label="加载资料中…" /> : null}
       {profile.isError ? <RequestError error={profile.error} /> : null}
       {profile.data ? (
-        <dl>
+        <dl className="grid gap-3 rounded-xl border border-line bg-surface p-4 text-sm sm:grid-cols-2">
           <dt>账号</dt>
           <dd>{profile.data.account}</dd>
           <dt>注册时间</dt>
@@ -54,9 +77,9 @@ export function ProfilePage({ client }: { readonly client: TreeHoleClient }) {
         </dl>
       ) : null}
 
-      <h3>统计</h3>
+      <h3 className="border-b border-line pb-2 text-lg font-semibold text-ink">统计</h3>
       {profile.data?.profileStats ? (
-        <dl>
+        <dl className="grid gap-3 rounded-xl border border-line bg-surface p-4 text-sm sm:grid-cols-3">
           <dt>发帖</dt>
           <dd>{profile.data.profileStats.threadCount}</dd>
           <dt>获赞</dt>
@@ -65,18 +88,20 @@ export function ProfilePage({ client }: { readonly client: TreeHoleClient }) {
           <dd>{profile.data.profileStats.appreciationCount}</dd>
         </dl>
       ) : profile.data ? (
-        <p>当前资料没有提供基础统计。</p>
+        <EmptyState label="当前资料没有提供基础统计。" />
       ) : null}
-      <h3>详细统计接口</h3>
-      {detailedStats.isPending ? <p>测试详细统计接口中…</p> : null}
+      <h3 className="border-b border-line pb-2 text-lg font-semibold text-ink">详细统计接口</h3>
+      {detailedStats.isPending ? <LoadingState label="测试详细统计接口中…" /> : null}
       {detailedStats.isError ? (
         <>
           <RequestError error={detailedStats.error} />
-          <p>如果返回 gRPC 12，表示当前服务器没有实现这个可选接口。</p>
+          <p className="text-sm text-ink-muted">
+            如果返回 gRPC 12，表示当前服务器没有实现这个可选接口。
+          </p>
         </>
       ) : null}
       {detailedStats.data ? (
-        <dl>
+        <dl className="grid gap-3 rounded-xl border border-line bg-surface p-4 text-sm sm:grid-cols-3">
           <dt>主题数</dt>
           <dd>{detailedStats.data.threadCount}</dd>
           <dt>回复数</dt>
@@ -92,21 +117,28 @@ export function ProfilePage({ client }: { readonly client: TreeHoleClient }) {
         </dl>
       ) : null}
 
-      <h3>处罚记录</h3>
-      {punishments.isPending ? <p>加载处罚记录中…</p> : null}
+      <h3 className="border-b border-line pb-2 text-lg font-semibold text-ink">处罚记录</h3>
+      {punishments.isPending ? <LoadingState label="加载处罚记录中…" /> : null}
       {punishments.isError ? <RequestError error={punishments.error} /> : null}
-      {punishments.data?.length === 0 ? <p>没有处罚记录。</p> : null}
+      {punishments.data?.length === 0 ? <EmptyState label="没有处罚记录。" /> : null}
       {punishments.data ? (
-        <ul>
+        <ul className="m-0 space-y-3 p-0">
           {punishments.data.map((punishment, index) => (
-            <li key={punishment.id || `punishment-${index}`}>
-              <p>{punishment.reason || `处罚类型 ${punishment.type}`}</p>
-              <p>
+            <li
+              key={punishment.id || `punishment-${index}`}
+              className="list-none rounded-xl border border-line bg-surface p-4 text-sm"
+            >
+              <p className="font-medium text-ink">
+                {punishment.reason || `处罚类型 ${punishment.type}`}
+              </p>
+              <p className="mt-2 text-ink-muted">
                 天数 {punishment.days} · {punishment.banUser ? '账号处罚' : '身份或内容处罚'}
               </p>
-              {punishment.endAt ? <p>结束时间：{punishment.endAt}</p> : null}
+              {punishment.endAt ? (
+                <p className="mt-1 text-ink-muted">结束时间：{punishment.endAt}</p>
+              ) : null}
               {punishment.fromThreadId !== '0' ? (
-                <p>
+                <p className="mt-2">
                   <Link to={`/thread/${punishment.fromThreadId}`}>查看相关主题</Link>
                 </p>
               ) : null}
@@ -130,14 +162,18 @@ export function PersonalThreadsPage({
   const title = mode === 'threads' ? '我的发帖' : '我的收藏';
 
   return (
-    <section>
-      <h2>{title}</h2>
-      <p>
-        <Link to="/me">返回我的</Link>
+    <section className="space-y-5">
+      <h2 className="text-2xl font-semibold tracking-tight text-ink">{title}</h2>
+      <p className="text-sm">
+        <Link className="font-medium" to="/me">
+          ← 返回我的
+        </Link>
       </p>
-      {query.isPending ? <p>加载主题中…</p> : null}
+      {query.isPending ? <LoadingState label="加载主题中…" /> : null}
       {query.isError ? <RequestError error={query.error} /> : null}
-      {!query.isPending && !query.isError && threads.length === 0 ? <p>暂无主题。</p> : null}
+      {!query.isPending && !query.isError && threads.length === 0 ? (
+        <EmptyState label="暂无主题。" />
+      ) : null}
       <ThreadList threads={threads} keyPrefix={mode} />
       <LoadMoreButton
         hasNextPage={query.hasNextPage}
@@ -155,14 +191,18 @@ export function PersonalPostsPage({ client }: { readonly client: TreeHoleClient 
   const posts = flattenPostPages(query.data);
 
   return (
-    <section>
-      <h2>我的回复</h2>
-      <p>
-        <Link to="/me">返回我的</Link>
+    <section className="space-y-5">
+      <h2 className="text-2xl font-semibold tracking-tight text-ink">我的回复</h2>
+      <p className="text-sm">
+        <Link className="font-medium" to="/me">
+          ← 返回我的
+        </Link>
       </p>
-      {query.isPending ? <p>加载回复中…</p> : null}
+      {query.isPending ? <LoadingState label="加载回复中…" /> : null}
       {query.isError ? <RequestError error={query.error} /> : null}
-      {!query.isPending && !query.isError && posts.length === 0 ? <p>暂无回复。</p> : null}
+      {!query.isPending && !query.isError && posts.length === 0 ? (
+        <EmptyState label="暂无回复。" />
+      ) : null}
       <PostList posts={posts} keyPrefix="user-post" showThreadLink />
       <LoadMoreButton
         hasNextPage={query.hasNextPage}
@@ -183,23 +223,26 @@ export function IdentitiesPage({ client }: { readonly client: TreeHoleClient }) 
     quota.data !== undefined && quota.data.remain !== '0' && quota.data.monthlyRemain !== '0';
 
   return (
-    <section>
-      <h2>身份</h2>
-      <p>
-        <Link to="/me">返回我的</Link>
+    <section className="space-y-6">
+      <h2 className="text-2xl font-semibold tracking-tight text-ink">身份</h2>
+      <p className="text-sm">
+        <Link className="font-medium" to="/me">
+          ← 返回我的
+        </Link>
       </p>
-      <h3>额度</h3>
-      {quota.isPending ? <p>加载额度中…</p> : null}
+      <h3 className="border-b border-line pb-2 text-lg font-semibold text-ink">额度</h3>
+      {quota.isPending ? <LoadingState label="加载额度中…" /> : null}
       {quota.isError ? <RequestError error={quota.error} /> : null}
       {quota.data ? (
-        <dl>
+        <dl className="grid gap-3 rounded-xl border border-line bg-surface p-4 text-sm sm:grid-cols-2">
           <dt>当前可创建</dt>
           <dd>{quota.data.remain}</dd>
           <dt>本月剩余额度</dt>
           <dd>{quota.data.monthlyRemain}</dd>
         </dl>
       ) : null}
-      <button
+      <Button
+        variant="primary"
         type="button"
         disabled={!canCreate || createIdentity.isPending}
         onClick={() => {
@@ -207,13 +250,13 @@ export function IdentitiesPage({ client }: { readonly client: TreeHoleClient }) 
         }}
       >
         {createIdentity.isPending ? '创建中…' : '创建身份'}
-      </button>
+      </Button>
       {createIdentity.isError ? <RequestError error={createIdentity.error} /> : null}
 
-      <h3>身份列表</h3>
-      {profile.isPending ? <p>加载身份中…</p> : null}
+      <h3 className="border-b border-line pb-2 text-lg font-semibold text-ink">身份列表</h3>
+      {profile.isPending ? <LoadingState label="加载身份中…" /> : null}
       {profile.isError ? <RequestError error={profile.error} /> : null}
-      {profile.data?.identities.length === 0 ? <p>暂无身份。</p> : null}
+      {profile.data?.identities.length === 0 ? <EmptyState label="暂无身份。" /> : null}
       {profile.data ? <IdentityItems client={client} identities={profile.data.identities} /> : null}
     </section>
   );
@@ -226,15 +269,20 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
   const notifications = flattenNotificationPages(query.data);
 
   return (
-    <section>
-      <h2>通知</h2>
-      <p>此页面只读取通知，不会自动标记单条或全部通知为已读。</p>
-      {unreadCount.isPending ? <p>读取未读数量中…</p> : null}
+    <section className="space-y-5">
+      <h2 className="text-2xl font-semibold tracking-tight text-ink">通知</h2>
+      <p className="text-sm text-ink-muted">此页面只读取通知，不会自动标记单条或全部通知为已读。</p>
+      {unreadCount.isPending ? <LoadingState label="读取未读数量中…" /> : null}
       {unreadCount.isError ? <RequestError error={unreadCount.error} /> : null}
-      {unreadCount.data ? <p>未读通知：{unreadCount.data}</p> : null}
+      {unreadCount.data ? (
+        <p className="inline-flex rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand-strong">
+          未读通知：{unreadCount.data}
+        </p>
+      ) : null}
       <p>
-        <label>
+        <label className="inline-flex items-center gap-2 text-sm text-ink-muted">
           <input
+            className="size-4 accent-brand"
             type="checkbox"
             checked={onlyUnread}
             onChange={(event) => setOnlyUnread(event.target.checked)}
@@ -242,9 +290,11 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
           仅显示未读
         </label>
       </p>
-      {query.isPending ? <p>加载通知中…</p> : null}
+      {query.isPending ? <LoadingState label="加载通知中…" /> : null}
       {query.isError ? <RequestError error={query.error} /> : null}
-      {!query.isPending && !query.isError && notifications.length === 0 ? <p>暂无通知。</p> : null}
+      {!query.isPending && !query.isError && notifications.length === 0 ? (
+        <EmptyState label="暂无通知。" />
+      ) : null}
       <NotificationItems notifications={notifications} />
       <LoadMoreButton
         hasNextPage={query.hasNextPage}
@@ -265,7 +315,7 @@ function IdentityItems({
   readonly identities: readonly IdentityView[];
 }) {
   return (
-    <ul>
+    <ul className="m-0 space-y-3 p-0">
       {identities.map((identity, index) => (
         <IdentityItem
           client={client}
@@ -296,28 +346,35 @@ function IdentityItem({
     Boolean(identity.id);
 
   return (
-    <li>
-      <p>
+    <li className="rounded-xl border border-line bg-surface p-4 text-sm shadow-sm">
+      <p className="font-medium text-ink">
         {identity.code || `身份 ${identity.id}`}
         {identity.isActive ? '（当前身份）' : ''}
       </p>
-      <p>
+      <p className="mt-1 text-ink-muted">
         {identityStatusLabel(identity.status)} · {identityTypeLabel(identity.type)}
         {identity.isSpecial ? ' · 特殊身份' : ''}
       </p>
-      {identity.createdAt ? <p>创建时间：{identity.createdAt}</p> : null}
-      {identity.remark ? <p>备注：{identity.remark}</p> : null}
+      {identity.createdAt ? (
+        <p className="mt-1 text-xs text-ink-muted">创建时间：{identity.createdAt}</p>
+      ) : null}
+      {identity.remark ? (
+        <p className="mt-1 text-xs text-ink-muted">备注：{identity.remark}</p>
+      ) : null}
       {canSwitch ? (
-        <button
+        <Button
+          size="sm"
           type="button"
           disabled={setActive.isPending || disable.isPending}
           onClick={() => setActive.mutate(identity)}
         >
           {setActive.isPending ? '切换中…' : '切换为当前身份'}
-        </button>
+        </Button>
       ) : null}{' '}
       {canDisable ? (
-        <button
+        <Button
+          size="sm"
+          variant="danger"
           type="button"
           disabled={setActive.isPending || disable.isPending}
           onClick={() => {
@@ -327,7 +384,7 @@ function IdentityItem({
           }}
         >
           {disable.isPending ? '禁用中…' : '禁用身份'}
-        </button>
+        </Button>
       ) : null}
       {setActive.isError ? <RequestError error={setActive.error} /> : null}
       {disable.isError ? <RequestError error={disable.error} /> : null}
@@ -341,17 +398,26 @@ function NotificationItems({
   readonly notifications: readonly NotificationView[];
 }) {
   return (
-    <ul>
+    <ul className="m-0 space-y-3 p-0">
       {notifications.map((notification, index) => (
-        <li key={notification.id || `notification-${index}`}>
+        <li
+          key={notification.id || `notification-${index}`}
+          className="list-none rounded-xl border border-line bg-surface p-4 shadow-sm"
+        >
           <article>
-            <h3>
+            <h3 className="text-sm font-semibold text-ink">
               {notificationTypeLabel(notification.type)}
               {notification.hasRead ? '（已读）' : '（未读）'}
             </h3>
-            <p>{notification.message || '没有通知正文。'}</p>
-            {notification.count !== '0' ? <p>数量：{notification.count}</p> : null}
-            <p>更新时间：{notification.updatedAt || notification.lastUpdateAt}</p>
+            <p className="mt-2 text-sm leading-6 text-ink-muted">
+              {notification.message || '没有通知正文。'}
+            </p>
+            {notification.count !== '0' ? (
+              <p className="mt-2 text-xs text-ink-muted">数量：{notification.count}</p>
+            ) : null}
+            <p className="mt-1 text-xs text-ink-muted">
+              更新时间：{notification.updatedAt || notification.lastUpdateAt}
+            </p>
           </article>
         </li>
       ))}

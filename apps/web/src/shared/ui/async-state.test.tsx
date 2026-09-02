@@ -14,6 +14,7 @@ describe('async state components', () => {
   it('renders a consistent empty state', () => {
     const html = renderToStaticMarkup(<EmptyState label="暂无主题。" />);
 
-    expect(html).toBe('<p role="status">暂无主题。</p>');
+    expect(html).toContain('role="status"');
+    expect(html).toContain('暂无主题。');
   });
 });

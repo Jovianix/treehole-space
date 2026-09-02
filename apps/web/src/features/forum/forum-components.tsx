@@ -12,16 +12,22 @@ export function ThreadCard({ thread, children }: ThreadCardProps) {
   const threadLabel = thread.title || `主题 ${thread.id || '未知'}`;
 
   return (
-    <article>
-      <h3>
+    <article className="rounded-2xl border border-line bg-surface p-5 shadow-sm transition-shadow hover:shadow-md">
+      <h3 className="m-0 text-base font-semibold leading-6 text-ink sm:text-lg">
         {thread.id ? <Link to={`/thread/${thread.id}`}>{threadLabel}</Link> : threadLabel}
       </h3>
-      {thread.categoryName ? <p>版块：{thread.categoryName}</p> : null}
-      {thread.preview || thread.content ? <p>{thread.preview || thread.content}</p> : null}
-      <p>
+      {thread.categoryName ? (
+        <p className="mt-2 text-xs font-medium text-brand">版块：{thread.categoryName}</p>
+      ) : null}
+      {thread.preview || thread.content ? (
+        <p className="mt-3 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-ink-muted">
+          {thread.preview || thread.content}
+        </p>
+      ) : null}
+      <p className="mt-4 text-xs text-ink-muted">
         浏览 {thread.viewCount} · 回复 {thread.replyCount} · 点赞 {thread.likeCount}
       </p>
-      {children}
+      {children ? <div className="mt-4 border-t border-line pt-3">{children}</div> : null}
     </article>
   );
 }
@@ -34,12 +40,10 @@ interface ThreadListProps {
 
 export function ThreadList({ threads, keyPrefix, renderActions }: ThreadListProps) {
   return (
-    <ul>
+    <ul className="m-0 list-none space-y-3 p-0">
       {threads.map((thread, index) => (
         <li key={thread.id || `${keyPrefix}-${index}`}>
-          <ThreadCard thread={thread}>
-            {renderActions ? renderActions(thread) : null}
-          </ThreadCard>
+          <ThreadCard thread={thread}>{renderActions ? renderActions(thread) : null}</ThreadCard>
         </li>
       ))}
     </ul>
@@ -55,18 +59,18 @@ interface PostCardProps {
 
 export function PostCard({ post, index = 0, children, showThreadLink = false }: PostCardProps) {
   return (
-    <article>
+    <article className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
       {showThreadLink ? (
-        <h3>
-          <Link to={`/thread/${post.threadId}`}>
-            {post.threadTitle || `主题 ${post.threadId}`}
-          </Link>
+        <h3 className="m-0 text-sm font-semibold text-ink">
+          <Link to={`/thread/${post.threadId}`}>{post.threadTitle || `主题 ${post.threadId}`}</Link>
         </h3>
       ) : null}
-      <h4>第 {post.floor || index + 1} 楼</h4>
-      <p>{post.preview || post.content}</p>
-      <p>点赞 {post.likeCount}</p>
-      {children}
+      <h4 className="m-0 text-sm font-semibold text-ink">第 {post.floor || index + 1} 楼</h4>
+      <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-ink-muted">
+        {post.preview || post.content}
+      </p>
+      <p className="mt-4 text-xs text-ink-muted">点赞 {post.likeCount}</p>
+      {children ? <div className="mt-4 border-t border-line pt-3">{children}</div> : null}
     </article>
   );
 }
@@ -85,7 +89,7 @@ export function PostList({
   renderActions,
 }: PostListProps) {
   return (
-    <ol>
+    <ol className="m-0 list-none space-y-3 p-0">
       {posts.map((post, index) => (
         <li key={post.id || `${keyPrefix}-${index}`}>
           <PostCard post={post} index={index} showThreadLink={showThreadLink}>

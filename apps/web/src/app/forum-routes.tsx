@@ -3,11 +3,7 @@ import { Route, Routes, useParams } from 'react-router-dom';
 import type { TreeHoleClient } from '@treehole/api';
 
 import { useForumClient } from './forum-client-context';
-import {
-  SearchPage,
-  ThreadFeedPage,
-  ThreadPage,
-} from '../pages';
+import { SearchPage, ThreadFeedPage, ThreadPage } from '../pages';
 import {
   IdentitiesPage,
   NotificationsPage,

@@ -1,15 +1,38 @@
 import { describeRequestError } from '../../errors';
+import { Button } from './button';
 
 export function LoadingState({ label = '加载中…' }: { readonly label?: string }) {
-  return <p role="status" aria-live="polite">{label}</p>;
+  return (
+    <p
+      role="status"
+      aria-live="polite"
+      className="rounded-xl border border-line bg-surface-muted px-4 py-3 text-sm text-ink-muted"
+    >
+      {label}
+    </p>
+  );
 }
 
 export function EmptyState({ label }: { readonly label: string }) {
-  return <p role="status">{label}</p>;
+  return (
+    <p
+      role="status"
+      className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted"
+    >
+      {label}
+    </p>
+  );
 }
 
 export function RequestError({ error }: { readonly error: unknown }) {
-  return <p role="alert">{describeRequestError(error)}</p>;
+  return (
+    <p
+      role="alert"
+      className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
+    >
+      {describeRequestError(error)}
+    </p>
+  );
 }
 
 interface LoadMoreButtonProps {
@@ -29,9 +52,9 @@ export function LoadMoreButton({
 }: LoadMoreButtonProps) {
   if (hasNextPage) {
     return (
-      <button type="button" onClick={onLoadMore} disabled={isFetchingNextPage}>
+      <Button type="button" onClick={onLoadMore} disabled={isFetchingNextPage}>
         {isFetchingNextPage ? '加载中…' : label}
-      </button>
+      </Button>
     );
   }
 
