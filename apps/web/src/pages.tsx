@@ -25,6 +25,7 @@ import { Button } from './shared/ui/button';
 import { formatDateTime } from './shared/date';
 import { cn } from './shared/lib/cn';
 import { InfiniteScrollTrigger } from './shared/ui/infinite-scroll';
+import { MarkdownContent } from './shared/markdown/markdown-content';
 
 interface ThreadFeedPageProps {
   readonly client: TreeHoleClient;
@@ -111,9 +112,10 @@ export function ThreadPage({
                 {formatDateTime(thread.data.createdAt)}
               </time>
             </header>
-            <p className="mt-3 whitespace-pre-wrap text-base leading-7 text-ink">
-              {thread.data.content || thread.data.preview}
-            </p>
+            <MarkdownContent
+              className="mt-3"
+              content={thread.data.content || thread.data.preview}
+            />
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-1">
             <ThreadStats thread={thread.data} />

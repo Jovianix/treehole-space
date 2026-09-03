@@ -320,7 +320,7 @@ export function timestampToIso(value: model.Timestamp.$Properties | null | undef
   return Number.isNaN(date.getTime()) ? '' : date.toISOString();
 }
 
-export function epochTimeToIso(value: number | Long | null | undefined): string {
+export function epochTimeToIso(value: number | Long | string | null | undefined): string {
   if (value === null || value === undefined) {
     return '';
   }

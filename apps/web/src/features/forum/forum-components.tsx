@@ -2,11 +2,13 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Beer, Eye, MessageCircle, Pin, ThumbsDown, ThumbsUp } from 'lucide-react';
 
+import { epochTimeToIso } from '@treehole/api';
 import type { PostReplyView, PostView, ThreadView } from '@treehole/api';
 
 import { categoryMarkerClass } from '../../shared/category-colors';
 import { formatDateTime } from '../../shared/date';
 import { cn } from '../../shared/lib/cn';
+import { MarkdownContent } from '../../shared/markdown/markdown-content';
 
 interface ThreadListCardProps {
   readonly thread: ThreadView;
@@ -14,6 +16,10 @@ interface ThreadListCardProps {
 
 export function ThreadListCard({ thread }: ThreadListCardProps) {
   const threadLabel = thread.title || `主题 ${thread.id || '未知'}`;
+  const latestActivityAt =
+    thread.lastReplyAt && thread.lastReplyAt !== '0'
+      ? epochTimeToIso(thread.lastReplyAt) || thread.createdAt
+      : thread.createdAt;
 
   return (
     <article className="relative rounded-2xl border border-line bg-surface p-5 shadow-sm transition-shadow hover:shadow-md">
@@ -24,17 +30,25 @@ export function ThreadListCard({ thread }: ThreadListCardProps) {
           className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         />
       ) : null}
-      <h3 className="m-0 flex items-center gap-2 text-base font-semibold leading-6 text-ink sm:text-lg">
-        {thread.isTop ? (
-          <Pin
-            size={17}
-            aria-hidden="true"
-            className="shrink-0 text-ink-muted"
-            fill="currentColor"
-          />
-        ) : null}
-        <span className="min-w-0">{threadLabel}</span>
-      </h3>
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="m-0 flex min-w-0 items-center gap-2 text-base font-semibold leading-6 text-ink sm:text-lg">
+          {thread.isTop ? (
+            <Pin
+              size={17}
+              aria-hidden="true"
+              className="shrink-0 text-ink-muted"
+              fill="currentColor"
+            />
+          ) : null}
+          <span className="min-w-0">{threadLabel}</span>
+        </h3>
+        <time
+          className="shrink-0 pt-0.5 text-xs text-ink-muted"
+          dateTime={latestActivityAt || undefined}
+        >
+          {formatDateTime(latestActivityAt)}
+        </time>
+      </div>
       {thread.preview || thread.content ? (
         <p className="mt-3 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-ink-muted">
           {thread.preview || thread.content}
@@ -192,9 +206,7 @@ export function ThreadReplyList({
                 </time>
               </header>
               {post.replyTo ? <PostReplyReference replyTo={post.replyTo} /> : null}
-              <p className="mt-3 whitespace-pre-wrap text-base leading-7 text-ink">
-                {post.content || post.preview}
-              </p>
+              <MarkdownContent className="mt-3" content={post.content || post.preview} />
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-1">
                 <span className="shrink-0 text-xs text-ink-muted"># {post.floor || '—'}</span>
                 {renderActions ? renderActions(post) : <PostStats post={post} />}
@@ -244,24 +256,44 @@ function voteScore(likeCount: string, hateCount: string): string {
 interface PostCardProps {
   readonly post: PostView;
   readonly index?: number;
-  readonly children?: ReactNode;
   readonly showThreadLink?: boolean;
 }
 
-export function PostCard({ post, index = 0, children, showThreadLink = false }: PostCardProps) {
+export function PostCard({ post, index = 0, showThreadLink = false }: PostCardProps) {
+  const threadTitle = post.threadTitle || `主题 ${post.threadId}`;
+  const floor = post.floor || String(index + 1);
+  const identityName = post.identityName || '未知身份';
+
   return (
-    <article className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
-      {showThreadLink ? (
-        <h3 className="m-0 text-sm font-semibold text-ink">
-          <Link to={`/thread/${post.threadId}`}>{post.threadTitle || `主题 ${post.threadId}`}</Link>
-        </h3>
+    <article className="relative rounded-2xl border border-line bg-surface p-5 shadow-sm transition-shadow hover:shadow-md">
+      {showThreadLink && post.threadId ? (
+        <Link
+          to={`/thread/${post.threadId}`}
+          aria-label={threadTitle}
+          className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        />
       ) : null}
-      <h4 className="m-0 text-sm font-semibold text-ink">第 {post.floor || index + 1} 楼</h4>
-      <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-ink-muted">
-        {post.preview || post.content}
-      </p>
-      <p className="mt-4 text-xs text-ink-muted">点赞 {post.likeCount}</p>
-      {children ? <div className="mt-4 border-t border-line pt-3">{children}</div> : null}
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="m-0 min-w-0 text-base font-semibold leading-6 text-ink sm:text-lg">
+          {threadTitle}
+        </h3>
+        <time
+          className="shrink-0 pt-0.5 text-xs text-ink-muted"
+          dateTime={post.createdAt || undefined}
+        >
+          {formatDateTime(post.createdAt)}
+        </time>
+      </div>
+      <MarkdownContent
+        className="mt-3 text-sm leading-6 text-ink-muted"
+        content={post.content || post.preview}
+      />
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <p className="m-0 min-w-0 truncate text-xs text-ink-muted">
+          # {floor} · {identityName}
+        </p>
+        <PostStats post={post} />
+      </div>
     </article>
   );
 }
@@ -270,22 +302,14 @@ interface PostListProps {
   readonly posts: readonly PostView[];
   readonly keyPrefix: string;
   readonly showThreadLink?: boolean;
-  readonly renderActions?: (post: PostView) => ReactNode;
 }
 
-export function PostList({
-  posts,
-  keyPrefix,
-  showThreadLink = false,
-  renderActions,
-}: PostListProps) {
+export function PostList({ posts, keyPrefix, showThreadLink = false }: PostListProps) {
   return (
     <ol className="m-0 list-none space-y-3 p-0">
       {posts.map((post, index) => (
         <li key={post.id || `${keyPrefix}-${index}`}>
-          <PostCard post={post} index={index} showThreadLink={showThreadLink}>
-            {renderActions ? renderActions(post) : null}
-          </PostCard>
+          <PostCard post={post} index={index} showThreadLink={showThreadLink} />
         </li>
       ))}
     </ol>

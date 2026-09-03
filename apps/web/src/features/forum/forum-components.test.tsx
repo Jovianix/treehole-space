@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { PostView, ThreadView } from '@treehole/api';
 
-import { ThreadList, ThreadListCard, ThreadReplyList } from './forum-components';
+import { PostList, ThreadList, ThreadListCard, ThreadReplyList } from './forum-components';
 
 const thread: ThreadView = {
   id: '42',
@@ -87,6 +87,24 @@ describe('forum display components', () => {
     expect(html).toContain('>-3</span>');
   });
 
+  it('shows the latest reply time in the title row and falls back to creation time', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <ThreadListCard thread={{ ...thread, lastReplyAt: '1700000000000' }} />
+      </MemoryRouter>,
+    );
+
+    expect(html).toContain('dateTime="2023-11-14T22:13:20.000Z"');
+    expect(html).toContain('2023-11-15 06:13');
+
+    const fallbackHtml = renderToStaticMarkup(
+      <MemoryRouter>
+        <ThreadListCard thread={thread} />
+      </MemoryRouter>,
+    );
+    expect(fallbackHtml).toContain('dateTime="2026-08-30T10:20:00.000Z"');
+  });
+
   it('renders thread replies as a flat stream with identity and time metadata', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
@@ -125,5 +143,28 @@ describe('forum display components', () => {
     expect(html).toContain('回复 1 楼');
     expect(html).toContain('楼主身份');
     expect(html).toContain('被引用的内容');
+  });
+
+  it('renders personal replies with the feed-card markdown layout and thread link', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <PostList
+          posts={[{ ...post, content: '**加粗回复**' }]}
+          keyPrefix="user-post"
+          showThreadLink
+        />
+      </MemoryRouter>,
+    );
+
+    expect(html).toContain('href="/thread/42"');
+    expect(html).toContain('测试主题');
+    expect(html).toContain('2026-08-30 10:20');
+    expect(html).toContain('<strong>加粗回复</strong>');
+    expect(html).toContain('# 2 · 回复身份');
+    expect(html).toContain('title="点赞 3"');
+    expect(html).toContain('title="点踩 1"');
+    expect(html).toContain('title="感谢 0"');
+    expect(html).toContain('rounded-2xl');
+    expect(html).not.toContain('<button');
   });
 });
