@@ -1,5 +1,8 @@
 import { create } from 'zustand';
 
+import { TREEHOLE_HOST } from './config';
+import { clearSessionToken, loadSessionToken, saveSessionToken } from './session-cookie';
+
 export interface BrowserSession {
   readonly host: string;
   readonly token: string;
@@ -11,13 +14,17 @@ interface SessionState {
   clearSession: () => void;
 }
 
-/**
- * The browser client intentionally keeps the session in a Zustand store only.
- * It is cleared by a page refresh and is never written to localStorage, URLs,
- * cookies, or logs.
- */
+const persistedToken = loadSessionToken();
+
 export const useSessionStore = create<SessionState>((set) => ({
-  session: null,
-  setSession: (session) => set({ session }),
-  clearSession: () => set({ session: null }),
+  session: persistedToken ? { host: TREEHOLE_HOST, token: persistedToken } : null,
+  setSession: (session) => {
+    const token = session.token.trim();
+    saveSessionToken(token);
+    set({ session: { host: TREEHOLE_HOST, token } });
+  },
+  clearSession: () => {
+    clearSessionToken();
+    set({ session: null });
+  },
 }));

@@ -7,10 +7,8 @@ import { GrpcWebTransport } from '@treehole/transport';
 import { AuthPanel } from './auth-panel';
 import { ForumClientProvider } from './app/forum-client-context';
 import { ForumShell } from './app/forum-shell';
+import { TREEHOLE_HOST } from './config';
 import { useSessionStore } from './session-store';
-
-const DEFAULT_HOST =
-  import.meta.env.VITE_TREEHOLE_HOST?.trim() || 'https://proxy.treehole.qaq.ac.cn';
 
 function App() {
   const session = useSessionStore((state) => state.session);
@@ -20,7 +18,7 @@ function App() {
   const forumClient = useMemo(
     () =>
       session
-        ? new TreeHoleClient(new GrpcWebTransport({ host: session.host }), {
+        ? new TreeHoleClient(new GrpcWebTransport({ host: TREEHOLE_HOST }), {
             token: session.token,
           })
         : null,
@@ -28,7 +26,7 @@ function App() {
   );
 
   if (!session || !forumClient) {
-    return <AuthPanel defaultHost={DEFAULT_HOST} />;
+    return <AuthPanel />;
   }
 
   const logout = () => {

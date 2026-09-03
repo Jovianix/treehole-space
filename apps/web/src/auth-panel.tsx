@@ -1,22 +1,18 @@
 import { useState } from 'react';
-import { ArrowLeft, KeyRound, LogIn, Mail, Send, Server } from 'lucide-react';
+import { ArrowLeft, KeyRound, LogIn, Mail, Send } from 'lucide-react';
 
 import { normalizeSjtuAccount, TreeHoleClient } from '@treehole/api';
 import { GrpcWebTransport } from '@treehole/transport';
 
 import { describeRequestError } from './errors';
+import { TREEHOLE_HOST } from './config';
 import { useSessionStore } from './session-store';
 import { Button } from './shared/ui/button';
 
-interface AuthPanelProps {
-  readonly defaultHost: string;
-}
-
 type AuthStep = 'account' | 'code';
 
-export function AuthPanel({ defaultHost }: AuthPanelProps) {
+export function AuthPanel() {
   const setSession = useSessionStore((state) => state.setSession);
-  const [host, setHost] = useState(defaultHost);
   const [accountInput, setAccountInput] = useState('');
   const [accountPrefix, setAccountPrefix] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
@@ -32,11 +28,9 @@ export function AuthPanel({ defaultHost }: AuthPanelProps) {
     setError('');
     setMessage('');
     try {
-      const normalizedHost = normalizeHost(host);
       const account = normalizeSjtuAccount(accountInput);
-      const client = new TreeHoleClient(new GrpcWebTransport({ host: normalizedHost }));
+      const client = new TreeHoleClient(new GrpcWebTransport({ host: TREEHOLE_HOST }));
       const result = await client.requestEmailCode(account);
-      setHost(normalizedHost);
       setAccountPrefix(account);
       setStep('code');
       setMessage(
@@ -55,11 +49,10 @@ export function AuthPanel({ defaultHost }: AuthPanelProps) {
     setError('');
     setMessage('');
     try {
-      const normalizedHost = normalizeHost(host);
       const code = verificationCode.trim();
-      const client = new TreeHoleClient(new GrpcWebTransport({ host: normalizedHost }));
+      const client = new TreeHoleClient(new GrpcWebTransport({ host: TREEHOLE_HOST }));
       const result = await client.loginWithEmailCode(accountPrefix, code);
-      setSession({ host: normalizedHost, token: result.response.token });
+      setSession({ host: TREEHOLE_HOST, token: result.response.token });
     } catch (requestError) {
       setError(describeRequestError(requestError));
     } finally {
@@ -71,7 +64,7 @@ export function AuthPanel({ defaultHost }: AuthPanelProps) {
     event.preventDefault();
     setError('');
     try {
-      setSession({ host: normalizeHost(host), token: directToken.trim() });
+      setSession({ host: TREEHOLE_HOST, token: directToken.trim() });
     } catch (requestError) {
       setError(describeRequestError(requestError));
     }
@@ -86,7 +79,7 @@ export function AuthPanel({ defaultHost }: AuthPanelProps) {
           </div>
           <h1 className="mt-5 text-3xl font-semibold tracking-tight text-ink">亦可赛艇</h1>
           <p className="mt-2 text-sm leading-6 text-ink-muted">
-            浏览器内存会话。刷新页面后需要重新登录或重新输入令牌。
+            登录状态会保存在本站 Cookie 中，刷新页面后无需重复登录。
           </p>
         </div>
 
@@ -95,27 +88,10 @@ export function AuthPanel({ defaultHost }: AuthPanelProps) {
             <form className="space-y-5" onSubmit={requestCode}>
               <div>
                 <h2 className="text-lg font-semibold text-ink">邮箱登录</h2>
-                <p className="mt-1 text-sm text-ink-muted">使用站点绑定的 SJTU 邮箱获取验证码。</p>
+                <p className="mt-1 text-sm leading-6 text-ink-muted">
+                  使用站点绑定的 SJTU 邮箱获取验证码。服务地址固定为 {TREEHOLE_HOST}。
+                </p>
               </div>
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
-                服务地址
-                <span className="relative">
-                  <Server
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
-                    size={16}
-                    aria-hidden="true"
-                  />
-                  <input
-                    className="min-h-11 w-full rounded-lg border border-line bg-canvas pl-10 pr-3 text-sm text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
-                    name="host"
-                    type="url"
-                    value={host}
-                    onChange={(event) => setHost(event.target.value)}
-                    autoComplete="url"
-                    required
-                  />
-                </span>
-              </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
                 SJTU 邮箱或账号前缀
                 <span className="relative">
@@ -203,18 +179,9 @@ export function AuthPanel({ defaultHost }: AuthPanelProps) {
               使用已有会话令牌测试
             </summary>
             <form className="mt-4 space-y-4" onSubmit={useToken}>
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
-                服务地址
-                <input
-                  className="min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
-                  name="token-host"
-                  type="url"
-                  value={host}
-                  onChange={(event) => setHost(event.target.value)}
-                  autoComplete="url"
-                  required
-                />
-              </label>
+              <p className="m-0 text-sm leading-6 text-ink-muted">
+                服务地址固定为 {TREEHOLE_HOST}。
+              </p>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
                 会话令牌
                 <input
@@ -253,12 +220,4 @@ export function AuthPanel({ defaultHost }: AuthPanelProps) {
       </div>
     </main>
   );
-}
-
-function normalizeHost(value: string): string {
-  const host = value.trim().replace(/\/+$/, '');
-  if (!host) {
-    throw new Error('服务地址不能为空');
-  }
-  return host;
 }
