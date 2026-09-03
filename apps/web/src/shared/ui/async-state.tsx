@@ -28,7 +28,7 @@ export function RequestError({ error }: { readonly error: unknown }) {
   return (
     <p
       role="alert"
-      className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
+      className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger dark:border-red-900 dark:bg-red-950/40"
     >
       {describeRequestError(error)}
     </p>

@@ -10,7 +10,6 @@ import {
   normalizeSiteConfig,
   normalizeThread,
   normalizeUser,
-  normalizeUserStats,
 } from './normalizers.js';
 
 describe('protobuf normalizers', () => {
@@ -24,7 +23,10 @@ describe('protobuf normalizers', () => {
 
   it('converts 64-bit thread fields to stable strings', () => {
     const thread = model.Thread.create({
-      model: { id: Long.fromString('9007199254740993') },
+      model: {
+        id: Long.fromString('9007199254740993'),
+        createdAt: { seconds: Long.fromString('1700000000') },
+      },
       categoryId: Long.fromString('42'),
       viewCount: Long.fromString('100'),
       likeCount: Long.fromString('7'),
@@ -49,6 +51,8 @@ describe('protobuf normalizers', () => {
       replyCount: '3',
       lastReplyAt: '1700000000000',
       categoryName: 'General',
+      identityName: '',
+      createdAt: '2023-11-14T22:13:20.000Z',
       tags: [{ id: '9', color: '12', browsable: true }],
     });
   });
@@ -94,9 +98,22 @@ describe('protobuf normalizers', () => {
 
   it('normalizes user posts and notifications without losing identifiers', () => {
     const post = model.Post.create({
-      model: { id: Long.fromString('9007199254740994') },
+      model: {
+        id: Long.fromString('9007199254740994'),
+        createdAt: { seconds: Long.fromString('1700000000') },
+      },
       threadId: Long.fromString('88'),
       thread: { title: 'Thread title' },
+      identity: { code: 'reply-identity' },
+      replyToPostId: { value: Long.fromString('77') },
+      replyToIdentityCode: { value: 'target-identity' },
+      replyToFloor: { value: Long.fromString('1') },
+      replyToPost: {
+        model: { id: Long.fromString('77') },
+        floor: 1,
+        identity: { code: 'target-identity' },
+        preview: 'target preview',
+      },
     });
     const notification = model.Notification.create({
       model: { id: Long.fromString('9007199254740995') },
@@ -111,6 +128,14 @@ describe('protobuf normalizers', () => {
       id: '9007199254740994',
       threadId: '88',
       threadTitle: 'Thread title',
+      identityName: 'reply-identity',
+      createdAt: '2023-11-14T22:13:20.000Z',
+      replyTo: {
+        id: '77',
+        floor: '1',
+        identityName: 'target-identity',
+        preview: 'target preview',
+      },
     });
     expect(normalizeNotification(notification)).toMatchObject({
       id: '9007199254740995',
@@ -131,7 +156,7 @@ describe('protobuf normalizers', () => {
     expect(normalizeNotification(notification).updatedAt).toBe('2023-11-14T22:13:20.000Z');
   });
 
-  it('normalizes quota and user statistics as lossless strings', () => {
+  it('normalizes identity quota as lossless strings', () => {
     expect(
       normalizeIdentityQuota(
         model.QuotaResponse.create({
@@ -140,26 +165,6 @@ describe('protobuf normalizers', () => {
         }),
       ),
     ).toEqual({ monthlyRemain: '9007199254740993', remain: '4' });
-
-    expect(
-      normalizeUserStats(
-        model.UserStatsResponse.create({
-          threadCount: Long.fromString('1'),
-          postCount: Long.fromString('2'),
-          gotLikeCount: Long.fromString('3'),
-          gotHateCount: Long.fromString('4'),
-          sentLikeCount: Long.fromString('5'),
-          sentHateCount: Long.fromString('6'),
-        }),
-      ),
-    ).toEqual({
-      threadCount: '1',
-      postCount: '2',
-      gotLikeCount: '3',
-      gotHateCount: '4',
-      sentLikeCount: '5',
-      sentHateCount: '6',
-    });
   });
 
   it('normalizes punishment references and expiry information', () => {

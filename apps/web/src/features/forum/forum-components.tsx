@@ -1,33 +1,81 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { Beer, Eye, MessageCircle, Pin, ThumbsDown, ThumbsUp } from 'lucide-react';
 
-import type { PostView, ThreadView } from '@treehole/api';
+import type { PostReplyView, PostView, ThreadView } from '@treehole/api';
 
-interface ThreadCardProps {
+import { categoryMarkerClass } from '../../shared/category-colors';
+import { formatDateTime } from '../../shared/date';
+import { cn } from '../../shared/lib/cn';
+
+interface ThreadListCardProps {
   readonly thread: ThreadView;
-  readonly children?: ReactNode;
 }
 
-export function ThreadCard({ thread, children }: ThreadCardProps) {
+export function ThreadListCard({ thread }: ThreadListCardProps) {
   const threadLabel = thread.title || `主题 ${thread.id || '未知'}`;
 
   return (
-    <article className="rounded-2xl border border-line bg-surface p-5 shadow-sm transition-shadow hover:shadow-md">
-      <h3 className="m-0 text-base font-semibold leading-6 text-ink sm:text-lg">
-        {thread.id ? <Link to={`/thread/${thread.id}`}>{threadLabel}</Link> : threadLabel}
-      </h3>
-      {thread.categoryName ? (
-        <p className="mt-2 text-xs font-medium text-brand">版块：{thread.categoryName}</p>
+    <article className="relative rounded-2xl border border-line bg-surface p-5 shadow-sm transition-shadow hover:shadow-md">
+      {thread.id ? (
+        <Link
+          to={`/thread/${thread.id}`}
+          aria-label={threadLabel}
+          className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        />
       ) : null}
+      <h3 className="m-0 flex items-center gap-2 text-base font-semibold leading-6 text-ink sm:text-lg">
+        {thread.isTop ? (
+          <Pin
+            size={17}
+            aria-hidden="true"
+            className="shrink-0 text-ink-muted"
+            fill="currentColor"
+          />
+        ) : null}
+        <span className="min-w-0">{threadLabel}</span>
+      </h3>
       {thread.preview || thread.content ? (
         <p className="mt-3 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-ink-muted">
           {thread.preview || thread.content}
         </p>
       ) : null}
-      <p className="mt-4 text-xs text-ink-muted">
-        浏览 {thread.viewCount} · 回复 {thread.replyCount} · 点赞 {thread.likeCount}
-      </p>
-      {children ? <div className="mt-4 border-t border-line pt-3">{children}</div> : null}
+      <div
+        className={cn(
+          'mt-3 flex items-center gap-3 text-xs text-ink-muted',
+          thread.categoryName ? 'justify-between' : 'justify-end',
+        )}
+      >
+        {thread.categoryName ? (
+          <p className="flex min-w-0 items-center gap-2 font-medium">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'size-3 shrink-0 rounded-[3px]',
+                categoryMarkerClass(thread.categoryId),
+              )}
+            />
+            <span className="truncate">{thread.categoryName}</span>
+          </p>
+        ) : null}
+        <p className="flex shrink-0 items-center gap-3 whitespace-nowrap">
+          <span className="inline-flex items-center gap-1" title={`浏览 ${thread.viewCount}`}>
+            <Eye size={14} aria-hidden="true" />
+            <span>{thread.viewCount}</span>
+          </span>
+          <span className="inline-flex items-center gap-1" title={`回复 ${thread.replyCount}`}>
+            <MessageCircle size={14} aria-hidden="true" />
+            <span>{thread.replyCount}</span>
+          </span>
+          <span
+            className="inline-flex items-center gap-1"
+            title={`点赞 ${voteScore(thread.likeCount, thread.hateCount)}`}
+          >
+            <ThumbsUp size={14} aria-hidden="true" />
+            <span>{voteScore(thread.likeCount, thread.hateCount)}</span>
+          </span>
+        </p>
+      </div>
     </article>
   );
 }
@@ -35,19 +83,162 @@ export function ThreadCard({ thread, children }: ThreadCardProps) {
 interface ThreadListProps {
   readonly threads: readonly ThreadView[];
   readonly keyPrefix: string;
-  readonly renderActions?: (thread: ThreadView) => ReactNode;
 }
 
-export function ThreadList({ threads, keyPrefix, renderActions }: ThreadListProps) {
+export function ThreadList({ threads, keyPrefix }: ThreadListProps) {
   return (
     <ul className="m-0 list-none space-y-3 p-0">
       {threads.map((thread, index) => (
         <li key={thread.id || `${keyPrefix}-${index}`}>
-          <ThreadCard thread={thread}>{renderActions ? renderActions(thread) : null}</ThreadCard>
+          <ThreadListCard thread={thread} />
         </li>
       ))}
     </ul>
   );
+}
+
+export function ThreadCategoryLabel({
+  categoryId,
+  categoryName,
+}: {
+  readonly categoryId: string;
+  readonly categoryName: string;
+}) {
+  if (!categoryName) {
+    return null;
+  }
+
+  return (
+    <p className="flex min-w-0 items-center gap-2 text-sm font-medium text-sidebar-muted">
+      <span
+        aria-hidden="true"
+        className={cn('size-3 shrink-0 rounded-[3px]', categoryMarkerClass(categoryId))}
+      />
+      <span className="truncate">{categoryName}</span>
+    </p>
+  );
+}
+
+export function ThreadStats({ thread }: { readonly thread: ThreadView }) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+      <span className="inline-flex items-center gap-1" title={`浏览 ${thread.viewCount}`}>
+        <Eye size={14} aria-hidden="true" />
+        <span>{thread.viewCount}</span>
+      </span>
+      <span className="inline-flex items-center gap-1" title={`回复 ${thread.replyCount}`}>
+        <MessageCircle size={14} aria-hidden="true" />
+        <span>{thread.replyCount}</span>
+      </span>
+    </div>
+  );
+}
+
+export function PostStats({ post }: { readonly post: PostView }) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+      <span className="inline-flex items-center gap-1" title={`点赞 ${post.likeCount}`}>
+        <ThumbsUp size={14} aria-hidden="true" />
+        <span>{post.likeCount}</span>
+      </span>
+      <span className="inline-flex items-center gap-1" title={`点踩 ${post.hateCount}`}>
+        <ThumbsDown size={14} aria-hidden="true" />
+        <span>{post.hateCount}</span>
+      </span>
+      <span className="inline-flex items-center gap-1" title={`感谢 ${post.appreciationCount}`}>
+        <Beer size={14} aria-hidden="true" />
+        <span>{post.appreciationCount}</span>
+      </span>
+    </div>
+  );
+}
+
+interface ThreadReplyListProps {
+  readonly posts: readonly PostView[];
+  readonly keyPrefix: string;
+  readonly authorIdentityName?: string;
+  readonly renderActions?: (post: PostView) => ReactNode;
+}
+
+/** A flat reply stream used on the thread page, separate from personal post cards. */
+export function ThreadReplyList({
+  posts,
+  keyPrefix,
+  authorIdentityName,
+  renderActions,
+}: ThreadReplyListProps) {
+  return (
+    <ol className="m-0 list-none divide-y divide-line p-0">
+      {posts.map((post, index) => {
+        const isAuthor = Boolean(
+          authorIdentityName && post.identityName && post.identityName === authorIdentityName,
+        );
+
+        return (
+          <li key={post.id || `${keyPrefix}-${index}`} className="pt-5 first:pt-0">
+            <article className="pb-5">
+              <header className="flex items-center justify-between gap-3 text-sm">
+                <p className="m-0 flex min-w-0 items-center gap-2 text-ink">
+                  <span className="truncate text-base font-semibold">
+                    {post.identityName || '未知身份'}
+                  </span>
+                  {isAuthor ? <AuthorBadge /> : null}
+                </p>
+                <time
+                  className="shrink-0 text-xs text-ink-muted"
+                  dateTime={post.createdAt || undefined}
+                >
+                  {formatDateTime(post.createdAt)}
+                </time>
+              </header>
+              {post.replyTo ? <PostReplyReference replyTo={post.replyTo} /> : null}
+              <p className="mt-3 whitespace-pre-wrap text-base leading-7 text-ink">
+                {post.content || post.preview}
+              </p>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-1">
+                <span className="shrink-0 text-xs text-ink-muted"># {post.floor || '—'}</span>
+                {renderActions ? renderActions(post) : <PostStats post={post} />}
+              </div>
+            </article>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function PostReplyReference({ replyTo }: { readonly replyTo: PostReplyView }) {
+  const floorLabel = replyTo.floor !== '0' ? `${replyTo.floor} 楼` : '某条回复';
+
+  return (
+    <div className="mt-2 mb-3 border-l-4 border-line py-1.5 pl-3 pr-2 text-xs text-ink-muted">
+      <p className="m-0">
+        回复 {floorLabel}
+        {replyTo.identityName ? ` · ${replyTo.identityName}` : ''}
+      </p>
+      {replyTo.preview ? (
+        <p className="mt-1 line-clamp-2 whitespace-pre-wrap">{replyTo.preview}</p>
+      ) : null}
+    </div>
+  );
+}
+
+export function AuthorBadge() {
+  return (
+    <span className="shrink-0 rounded-md bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-ink-muted shadow-sm">
+      楼主
+    </span>
+  );
+}
+
+function voteScore(likeCount: string, hateCount: string): string {
+  try {
+    return (BigInt(likeCount || '0') - BigInt(hateCount || '0')).toString();
+  } catch {
+    const like = Number.parseInt(likeCount, 10);
+    const hate = Number.parseInt(hateCount, 10);
+    return String((Number.isFinite(like) ? like : 0) - (Number.isFinite(hate) ? hate : 0));
+  }
 }
 
 interface PostCardProps {

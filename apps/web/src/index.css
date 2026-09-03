@@ -1,16 +1,20 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @theme {
   --font-sans: 'Inter', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
-  --color-canvas: #f5f7fb;
+  --color-canvas: #eeeeee;
   --color-surface: #ffffff;
-  --color-surface-muted: #eef2f7;
+  --color-surface-muted: #f2f2f2;
   --color-ink: #172033;
   --color-ink-muted: #667085;
   --color-line: #dfe5ee;
   --color-brand: #3867d6;
   --color-brand-strong: #244ca8;
   --color-brand-soft: #e8efff;
+  --color-sidebar-ink: #344054;
+  --color-sidebar-muted: #667085;
+  --color-sidebar-line: #e4e7ec;
   --color-like: #c2416a;
   --color-hate: #7553b8;
   --color-appreciate: #b7791f;
@@ -26,6 +30,26 @@
   text-rendering: optimizeLegibility;
 }
 
+:root[data-theme='dark'] {
+  --color-canvas: #141414;
+  --color-surface: #1e1e1e;
+  --color-surface-muted: #292929;
+  --color-ink: #eeeeee;
+  --color-ink-muted: #a6a6a6;
+  --color-line: #3a3a3a;
+  --color-brand: #82a7ff;
+  --color-brand-strong: #b3c9ff;
+  --color-brand-soft: #343434;
+  --color-sidebar-ink: #dddddd;
+  --color-sidebar-muted: #a4a4a4;
+  --color-sidebar-line: #343434;
+  --color-like: #f08aab;
+  --color-hate: #b7a0f3;
+  --color-appreciate: #f2c46d;
+  --color-danger: #ff948a;
+  --color-success: #74d3a9;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -39,8 +63,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  background:
-    radial-gradient(circle at 15% -10%, #e9efff 0, transparent 30rem), var(--color-canvas);
+  background: var(--color-canvas);
 }
 
 button,
@@ -61,8 +84,16 @@ a {
   text-decoration: none;
 }
 
-a:hover {
-  text-decoration: underline;
+#forum-sidebar a {
+  color: var(--color-sidebar-muted);
+}
+
+#forum-sidebar a[aria-current='page'] {
+  color: var(--color-brand-strong);
+}
+
+#forum-sidebar a:not([aria-current='page']):hover {
+  color: var(--color-sidebar-ink);
 }
 
 ::selection {

@@ -3,10 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Treehole 论坛兼容客户端" />
+    <meta name="description" content="亦可赛艇论坛兼容客户端" />
     <meta name="theme-color" content="#3867d6" />
-    <meta name="color-scheme" content="light" />
-    <title>Treehole · 论坛</title>
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icons/treehole-48.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/treehole-192.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/icons/treehole-192.png" />
+    <script>
+      (() => {
+        let mode = 'system';
+        try {
+          mode = localStorage.getItem('treehole-theme-mode') || 'system';
+        } catch {}
+        const dark =
+          mode === 'dark' ||
+          (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      })();
+    </script>
+    <title>亦可赛艇</title>
   </head>
   <body>
     <div id="root"></div>

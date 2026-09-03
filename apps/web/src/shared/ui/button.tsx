@@ -16,10 +16,12 @@ const variantClasses: Record<ButtonVariant, string> = {
   secondary: 'border border-line bg-surface text-ink hover:border-brand hover:text-brand',
   ghost:
     'border border-transparent bg-transparent text-ink-muted hover:bg-surface-muted hover:text-ink',
-  danger: 'border border-red-200 bg-white text-danger hover:bg-red-50',
-  like: 'border border-rose-200 bg-rose-50 text-like hover:bg-rose-100',
-  hate: 'border border-violet-200 bg-violet-50 text-hate hover:bg-violet-100',
-  appreciate: 'border border-amber-200 bg-amber-50 text-appreciate hover:bg-amber-100',
+  danger:
+    'border border-red-200 bg-white text-danger hover:bg-red-50 dark:border-red-900 dark:bg-surface dark:hover:bg-red-950/40',
+  like: 'border border-rose-200 bg-rose-50 text-like hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:hover:bg-rose-900/40',
+  hate: 'border border-violet-200 bg-violet-50 text-hate hover:bg-violet-100 dark:border-violet-900 dark:bg-violet-950/40 dark:hover:bg-violet-900/40',
+  appreciate:
+    'border border-amber-200 bg-amber-50 text-appreciate hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/40 dark:hover:bg-amber-900/40',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -31,7 +33,7 @@ export function Button({ className, variant = 'secondary', size = 'md', ...props
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-50',
         variantClasses[variant],
         sizeClasses[size],
         className,

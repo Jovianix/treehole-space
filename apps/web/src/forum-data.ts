@@ -10,7 +10,6 @@ import {
   normalizeTag,
   normalizeThread,
   normalizeUser,
-  normalizeUserStats,
   type CategoryView,
   type IdentityQuotaView,
   type NotificationView,
@@ -21,7 +20,6 @@ import {
   type ThreadView,
   type TreeHoleClient,
   type UserView,
-  type UserStatsView,
 } from '@treehole/api';
 
 import { forumKeys } from './forum-keys';
@@ -224,15 +222,6 @@ export function usePunishments(client: TreeHoleClient | null) {
   });
 }
 
-export function useUserStats(client: TreeHoleClient | null) {
-  return useQuery<UserStatsView>({
-    queryKey: forumKeys.userStats,
-    enabled: client !== null,
-    queryFn: async ({ signal }) =>
-      normalizeUserStats((await requireClient(client).getUserStats({ signal })).response),
-  });
-}
-
 export function useThreadFeed(client: TreeHoleClient | null, options: ThreadFeedOptions) {
   const { mode, categoryId, tagId } = options;
   return useInfiniteQuery<
@@ -296,6 +285,7 @@ export function useThreadPosts(
   client: TreeHoleClient | null,
   threadId: string,
   onlyAuthor: boolean,
+  sort: model.Sort = model.Sort.SORTASC,
 ) {
   return useInfiniteQuery<
     PostsPage,
@@ -304,7 +294,7 @@ export function useThreadPosts(
     readonly unknown[],
     string
   >({
-    queryKey: forumKeys.threadPostFeed(threadId, onlyAuthor),
+    queryKey: forumKeys.threadPostFeed(threadId, onlyAuthor, sort),
     enabled: client !== null && threadId.length > 0,
     initialPageParam: '0',
     queryFn: async ({ pageParam, signal }) => {
@@ -314,7 +304,7 @@ export function useThreadPosts(
           top: 0,
           last: pageParam,
           size: 15,
-          sort: model.Sort.SORTASC,
+          sort,
           onlyAuthor,
           direction: model.LoadDirection.LOADDIRECTIONDOWN,
         },

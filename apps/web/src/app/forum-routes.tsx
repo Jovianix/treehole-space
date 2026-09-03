@@ -1,18 +1,18 @@
-import { Route, Routes, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 
 import type { TreeHoleClient } from '@treehole/api';
 
+import { useBrowsableTags, useCategories } from '../forum-data';
 import { useForumClient } from './forum-client-context';
 import { SearchPage, ThreadFeedPage, ThreadPage } from '../pages';
 import {
-  IdentitiesPage,
   NotificationsPage,
   PersonalPostsPage,
   PersonalThreadsPage,
   ProfilePage,
 } from '../personal-pages';
 
-export function ForumRoutes() {
+export function ForumRoutes({ onLogout }: { readonly onLogout: () => void }) {
   const client = useForumClient();
 
   return (
@@ -24,14 +24,14 @@ export function ForumRoutes() {
       />
       <Route path="/search" element={<SearchPage client={client} />} />
       <Route path="/notifications" element={<NotificationsPage client={client} />} />
-      <Route path="/me" element={<ProfilePage client={client} />} />
+      <Route path="/me" element={<ProfilePage client={client} onLogout={onLogout} />} />
       <Route path="/me/threads" element={<PersonalThreadsPage client={client} mode="threads" />} />
       <Route path="/me/posts" element={<PersonalPostsPage client={client} />} />
       <Route
         path="/me/favorites"
         element={<PersonalThreadsPage client={client} mode="favorites" />}
       />
-      <Route path="/me/identities" element={<IdentitiesPage client={client} />} />
+      <Route path="/me/identities" element={<Navigate replace to="/me" />} />
       <Route path="/category/:id" element={<CategoryRoute client={client} />} />
       <Route path="/tag/:id" element={<TagRoute client={client} />} />
       <Route path="/thread/:id" element={<ThreadRoute client={client} />} />
@@ -42,12 +42,16 @@ export function ForumRoutes() {
 
 function CategoryRoute({ client }: { readonly client: TreeHoleClient }) {
   const { id = '' } = useParams();
-  return <ThreadFeedPage client={client} title={`版块 ${id}`} mode="latest" categoryId={id} />;
+  const categories = useCategories(client);
+  const categoryName = categories.data?.find((category) => category.id === id)?.name || id;
+  return <ThreadFeedPage client={client} title={categoryName} mode="latest" categoryId={id} />;
 }
 
 function TagRoute({ client }: { readonly client: TreeHoleClient }) {
   const { id = '' } = useParams();
-  return <ThreadFeedPage client={client} title={`标签 ${id}`} mode="latest" tagId={id} />;
+  const tags = useBrowsableTags(client);
+  const tagName = tags.data?.find((tag) => tag.id === id)?.name || id;
+  return <ThreadFeedPage client={client} title={tagName} mode="latest" tagId={id} />;
 }
 
 function ThreadRoute({ client }: { readonly client: TreeHoleClient }) {

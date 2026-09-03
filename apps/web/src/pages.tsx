@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Pin } from 'lucide-react';
+import { model } from '@treehole/proto';
 
 import {
   flattenPostPages,
@@ -11,9 +13,18 @@ import {
 } from './forum-data';
 import { PostInteractionControls, ThreadInteractionControls } from './interaction-controls';
 import type { TreeHoleClient } from '@treehole/api';
-import { PostList, ThreadList } from './features/forum/forum-components';
+import {
+  AuthorBadge,
+  ThreadCategoryLabel,
+  ThreadList,
+  ThreadReplyList,
+  ThreadStats,
+} from './features/forum/forum-components';
 import { EmptyState, LoadingState, RequestError } from './shared/ui/async-state';
 import { Button } from './shared/ui/button';
+import { formatDateTime } from './shared/date';
+import { cn } from './shared/lib/cn';
+import { InfiniteScrollTrigger } from './shared/ui/infinite-scroll';
 
 interface ThreadFeedPageProps {
   readonly client: TreeHoleClient;
@@ -35,22 +46,14 @@ export function ThreadFeedPage({ client, title, mode, categoryId, tagId }: Threa
       {!query.isPending && !query.isError && threads.length === 0 ? (
         <EmptyState label="暂无主题。" />
       ) : null}
-      <ThreadList
-        threads={threads}
-        keyPrefix={mode}
-        renderActions={(thread) => <ThreadInteractionControls client={client} thread={thread} />}
+      <ThreadList threads={threads} keyPrefix={mode} />
+      <InfiniteScrollTrigger
+        hasMore={query.isPending || query.isError ? undefined : query.hasNextPage}
+        isLoading={query.isFetchingNextPage}
+        showEnd={threads.length > 0}
+        endLabel="没有更多主题"
+        onLoadMore={() => void query.fetchNextPage()}
       />
-      {query.hasNextPage ? (
-        <Button
-          type="button"
-          onClick={() => void query.fetchNextPage()}
-          disabled={query.isFetchingNextPage}
-        >
-          {query.isFetchingNextPage ? '加载中…' : '加载更多'}
-        </Button>
-      ) : threads.length > 0 ? (
-        <p>没有更多主题。</p>
-      ) : null}
     </section>
   );
 }
@@ -63,67 +66,126 @@ export function ThreadPage({
   readonly threadId: string;
 }) {
   const [onlyAuthor, setOnlyAuthor] = useState(false);
+  const [postSort, setPostSort] = useState(model.Sort.SORTASC);
   const thread = useThread(client, threadId);
-  const posts = useThreadPosts(client, threadId, onlyAuthor);
+  const posts = useThreadPosts(client, threadId, onlyAuthor, postSort);
   const postItems = flattenPostPages(posts.data);
 
   return (
-    <section className="space-y-5">
-      <p className="text-sm">
-        <Link className="font-medium" to="/">
-          ← 返回时间线
-        </Link>
-      </p>
+    <section className="space-y-6">
       {thread.isPending ? <LoadingState label="加载主题中…" /> : null}
       {thread.isError ? <RequestError error={thread.error} /> : null}
       {thread.data ? (
-        <article className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
-          <h2 className="text-2xl font-semibold tracking-tight text-ink">
-            {thread.data.title || `主题 ${thread.data.id || threadId}`}
-          </h2>
-          {thread.data.categoryName ? (
-            <p className="mt-2 text-xs font-medium text-brand">版块：{thread.data.categoryName}</p>
-          ) : null}
-          <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-ink-muted">
-            {thread.data.content || thread.data.preview}
-          </p>
-          <ThreadInteractionControls client={client} thread={thread.data} />
+        <article className="space-y-0">
+          <header className="space-y-3 border-b border-line pb-4">
+            <h2 className="m-0 flex items-center gap-2 text-3xl font-semibold tracking-tight text-ink">
+              {thread.data.isTop ? (
+                <Pin
+                  size={21}
+                  aria-hidden="true"
+                  className="shrink-0 text-ink-muted"
+                  fill="currentColor"
+                />
+              ) : null}
+              <span className="min-w-0">
+                {thread.data.title || `主题 ${thread.data.id || threadId}`}
+              </span>
+            </h2>
+            <ThreadCategoryLabel
+              categoryId={thread.data.categoryId}
+              categoryName={thread.data.categoryName}
+            />
+          </header>
+          <div className="pt-4">
+            <header className="flex items-center justify-between gap-3 text-sm">
+              <p className="m-0 flex min-w-0 items-center gap-2 text-ink">
+                <span className="truncate text-base font-semibold">
+                  {thread.data.identityName || '未知身份'}
+                </span>
+                <AuthorBadge />
+              </p>
+              <time
+                className="shrink-0 text-xs text-ink-muted"
+                dateTime={thread.data.createdAt || undefined}
+              >
+                {formatDateTime(thread.data.createdAt)}
+              </time>
+            </header>
+            <p className="mt-3 whitespace-pre-wrap text-base leading-7 text-ink">
+              {thread.data.content || thread.data.preview}
+            </p>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-1">
+            <ThreadStats thread={thread.data} />
+            <ThreadInteractionControls client={client} thread={thread.data} />
+          </div>
         </article>
       ) : null}
+      {thread.data ? <div role="separator" aria-hidden="true" className="h-px bg-line" /> : null}
 
       <section className="space-y-4">
-        <h3 className="text-lg font-semibold text-ink">回复</h3>
-        <label className="inline-flex items-center gap-2 text-sm text-ink-muted">
-          <input
-            className="size-4 accent-brand"
-            type="checkbox"
-            checked={onlyAuthor}
-            onChange={(event) => setOnlyAuthor(event.target.checked)}
-          />{' '}
-          只看楼主
-        </label>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="m-0 text-xl font-semibold text-ink">回复</h3>
+          <div className="flex items-center gap-3 text-xs">
+            <button
+              type="button"
+              aria-pressed={onlyAuthor}
+              className={cn(
+                'border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+                onlyAuthor ? 'font-semibold text-ink' : 'text-ink-muted hover:text-ink',
+              )}
+              onClick={() => setOnlyAuthor((value) => !value)}
+            >
+              只看楼主
+            </button>
+            <button
+              type="button"
+              aria-pressed={postSort === model.Sort.SORTASC}
+              className={cn(
+                'border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+                postSort === model.Sort.SORTASC
+                  ? 'font-semibold text-ink'
+                  : 'text-ink-muted hover:text-ink',
+              )}
+              onClick={() => setPostSort(model.Sort.SORTASC)}
+            >
+              最早
+            </button>
+            <button
+              type="button"
+              aria-pressed={postSort === model.Sort.SORTDESC}
+              className={cn(
+                'border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+                postSort === model.Sort.SORTDESC
+                  ? 'font-semibold text-ink'
+                  : 'text-ink-muted hover:text-ink',
+              )}
+              onClick={() => setPostSort(model.Sort.SORTDESC)}
+            >
+              最新
+            </button>
+          </div>
+        </div>
         {posts.isPending ? <LoadingState label="加载回复中…" /> : null}
         {posts.isError ? <RequestError error={posts.error} /> : null}
-        <PostList
+        <ThreadReplyList
           posts={postItems}
           keyPrefix={threadId}
+          authorIdentityName={thread.data?.identityName}
           renderActions={(post) => (
             <PostInteractionControls client={client} threadId={threadId} post={post} />
           )}
         />
-        {posts.hasNextPage ? (
-          <Button
-            type="button"
-            onClick={() => void posts.fetchNextPage()}
-            disabled={posts.isFetchingNextPage}
-          >
-            {posts.isFetchingNextPage ? '加载中…' : '加载更多回复'}
-          </Button>
-        ) : postItems.length > 0 ? (
-          <p className="text-sm text-ink-muted">没有更多回复。</p>
-        ) : !posts.isPending && !posts.isError ? (
+        {!posts.isPending && !posts.isError && postItems.length === 0 ? (
           <EmptyState label="暂无回复。" />
         ) : null}
+        <InfiniteScrollTrigger
+          hasMore={posts.isPending || posts.isError ? undefined : posts.hasNextPage}
+          isLoading={posts.isFetchingNextPage}
+          showEnd={postItems.length > 0}
+          endLabel="没有更多回复"
+          onLoadMore={() => void posts.fetchNextPage()}
+        />
       </section>
     </section>
   );

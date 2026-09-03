@@ -51,6 +51,8 @@ export interface ThreadView {
   readonly title: string;
   readonly content: string;
   readonly preview: string;
+  readonly identityName: string;
+  readonly createdAt: string;
   readonly categoryId: string;
   readonly categoryName: string;
   readonly tags: readonly TagView[];
@@ -75,6 +77,8 @@ export interface PostView {
   readonly floor: string;
   readonly content: string;
   readonly preview: string;
+  readonly identityName: string;
+  readonly createdAt: string;
   readonly likeCount: string;
   readonly hateCount: string;
   readonly appreciationCount: string;
@@ -82,6 +86,14 @@ export interface PostView {
   readonly isHate: boolean;
   readonly isAppreciated: boolean;
   readonly disableHate: boolean;
+  readonly replyTo: PostReplyView | null;
+}
+
+export interface PostReplyView {
+  readonly id: string;
+  readonly floor: string;
+  readonly identityName: string;
+  readonly preview: string;
 }
 
 export interface NotificationView {
@@ -99,15 +111,6 @@ export interface NotificationView {
 export interface IdentityQuotaView {
   readonly monthlyRemain: string;
   readonly remain: string;
-}
-
-export interface UserStatsView {
-  readonly threadCount: string;
-  readonly postCount: string;
-  readonly gotLikeCount: string;
-  readonly gotHateCount: string;
-  readonly sentLikeCount: string;
-  readonly sentHateCount: string;
 }
 
 export interface PunishmentView {
@@ -192,6 +195,8 @@ export function normalizeThread(thread: model.Thread.$Properties): ThreadView {
     title: thread.title ?? '',
     content: thread.content ?? '',
     preview: thread.preview ?? '',
+    identityName: thread.identity?.code || thread.identityCode || '',
+    createdAt: timestampToIso(thread.model?.createdAt),
     categoryId: int64ToString(thread.categoryId),
     categoryName: thread.category?.name ?? '',
     tags: (thread.tags ?? []).map(normalizeTag),
@@ -211,6 +216,8 @@ export function normalizeThread(thread: model.Thread.$Properties): ThreadView {
 }
 
 export function normalizePost(post: model.Post.$Properties): PostView {
+  const replyTo = normalizePostReply(post);
+
   return {
     id: int64ToString(post.model?.id),
     threadId: int64ToString(post.threadId),
@@ -218,6 +225,8 @@ export function normalizePost(post: model.Post.$Properties): PostView {
     floor: int64ToString(post.floor),
     content: post.content ?? '',
     preview: post.preview ?? '',
+    identityName: post.identity?.code || post.identityCode || '',
+    createdAt: timestampToIso(post.model?.createdAt),
     likeCount: int64ToString(post.likeCount),
     hateCount: int64ToString(post.hateCount),
     appreciationCount: int64ToString(post.appreciationCount),
@@ -225,6 +234,31 @@ export function normalizePost(post: model.Post.$Properties): PostView {
     isHate: post.isHate ?? false,
     isAppreciated: post.isAppreciated ?? false,
     disableHate: post.disableHate?.value ?? false,
+    replyTo,
+  };
+}
+
+function normalizePostReply(post: model.Post.$Properties): PostReplyView | null {
+  const replyToPost = post.replyToPost;
+  const id = int64ToString(replyToPost?.model?.id ?? post.replyToPostId?.value);
+  const floor = int64ToString(replyToPost?.floor ?? post.replyToFloor?.value);
+  const identityName =
+    replyToPost?.identity?.code ||
+    replyToPost?.identityCode ||
+    post.replyToIdentityCode?.value ||
+    '';
+  const preview = replyToPost?.preview || replyToPost?.content || '';
+  const hasReplyTarget = replyToPost !== null && replyToPost !== undefined;
+
+  if (!hasReplyTarget && id === '0' && floor === '0' && identityName === '') {
+    return null;
+  }
+
+  return {
+    id,
+    floor,
+    identityName,
+    preview,
   };
 }
 
@@ -248,17 +282,6 @@ export function normalizeIdentityQuota(quota: model.QuotaResponse.$Properties): 
   return {
     monthlyRemain: int64ToString(quota.monthlyRemain),
     remain: int64ToString(quota.remain),
-  };
-}
-
-export function normalizeUserStats(stats: model.UserStatsResponse.$Properties): UserStatsView {
-  return {
-    threadCount: int64ToString(stats.threadCount),
-    postCount: int64ToString(stats.postCount),
-    gotLikeCount: int64ToString(stats.gotLikeCount),
-    gotHateCount: int64ToString(stats.gotHateCount),
-    sentLikeCount: int64ToString(stats.sentLikeCount),
-    sentHateCount: int64ToString(stats.sentHateCount),
   };
 }
 

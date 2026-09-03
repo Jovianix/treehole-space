@@ -84,7 +84,7 @@ export function AuthPanel({ defaultHost }: AuthPanelProps) {
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-brand text-white shadow-lg shadow-brand/20">
             <Mail size={28} aria-hidden="true" />
           </div>
-          <h1 className="mt-5 text-3xl font-semibold tracking-tight text-ink">Treehole</h1>
+          <h1 className="mt-5 text-3xl font-semibold tracking-tight text-ink">亦可赛艇</h1>
           <p className="mt-2 text-sm leading-6 text-ink-muted">
             浏览器内存会话。刷新页面后需要重新登录或重新输入令牌。
           </p>
@@ -237,7 +237,7 @@ export function AuthPanel({ defaultHost }: AuthPanelProps) {
         {message ? (
           <p
             role="status"
-            className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-success"
+            className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-success dark:border-green-900 dark:bg-green-950/40"
           >
             {message}
           </p>
@@ -245,7 +245,7 @@ export function AuthPanel({ defaultHost }: AuthPanelProps) {
         {error ? (
           <p
             role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger dark:border-red-900 dark:bg-red-950/40"
           >
             {error}
           </p>
