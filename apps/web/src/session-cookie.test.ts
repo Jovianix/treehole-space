@@ -17,7 +17,7 @@ describe('session cookie helpers', () => {
 
   it('builds persistent same-site cookies and a matching clearing cookie', () => {
     expect(buildSessionCookie('raw-token', true)).toBe(
-      'treehole_session=raw-token; Path=/; Max-Age=2592000; SameSite=Lax; Secure',
+      'treehole_session=raw-token; Path=/; Max-Age=2147483647; SameSite=Lax; Secure',
     );
     expect(buildClearingCookie(true)).toBe(
       'treehole_session=; Path=/; Max-Age=0; SameSite=Lax; Secure',

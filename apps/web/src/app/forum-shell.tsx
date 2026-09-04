@@ -52,7 +52,7 @@ export function ForumShell({ onLogout }: ForumShellProps) {
               src="/icons/treehole-96.png"
               alt=""
               aria-hidden="true"
-              className="size-10 shrink-0 rounded-xl object-contain shadow-sm"
+              className="size-10 shrink-0 object-contain"
             />
             <h1 className="truncate text-xl font-semibold tracking-tight text-ink">亦可赛艇</h1>
           </Link>

@@ -1,5 +1,7 @@
 const SESSION_COOKIE_NAME = 'treehole_session';
-const SESSION_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+// Cookies have no literal "never expires" value. Use the largest broadly
+// supported signed 32-bit Max-Age; browsers may still apply a shorter cap.
+const SESSION_COOKIE_MAX_AGE_SECONDS = 2_147_483_647;
 
 /** Read the token from the browser-owned, JavaScript-readable session cookie. */
 export function loadSessionToken(): string | null {
