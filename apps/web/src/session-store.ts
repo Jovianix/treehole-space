@@ -14,10 +14,12 @@ interface SessionState {
   clearSession: () => void;
 }
 
+const developmentToken = import.meta.env.DEV ? __TREEHOLE_DEV_TOKEN__.trim() : '';
 const persistedToken = loadSessionToken();
+const initialToken = developmentToken || persistedToken;
 
 export const useSessionStore = create<SessionState>((set) => ({
-  session: persistedToken ? { host: TREEHOLE_HOST, token: persistedToken } : null,
+  session: initialToken ? { host: TREEHOLE_HOST, token: initialToken } : null,
   setSession: (session) => {
     const token = session.token.trim();
     saveSessionToken(token);

@@ -1,12 +1,10 @@
-import { FileAuthStore } from '@treehole/auth';
 import { model } from '@treehole/proto';
 import { TreeHoleClient, normalizeSjtuAccount, type Int64Input } from '@treehole/api';
+import { requireTreeHoleToken, readTreeHoleToken, TREEHOLE_TOKEN_ENV } from '@treehole/auth';
 import { GrpcWebError, GrpcWebTransport } from '@treehole/transport';
 import { emitKeypressEvents } from 'node:readline';
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import {
   runAppreciationRepeatSmoke as runAppreciationRepeatChecks,
@@ -17,56 +15,50 @@ import {
 } from './interaction-smoke.js';
 
 const DEFAULT_HOST = 'https://proxy.treehole.qaq.ac.cn';
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 interface CliOptions {
   readonly command: string[];
-  readonly host: string;
-  readonly hostExplicit: boolean;
   readonly loginSource: model.LoginSource;
 }
 
 async function main(): Promise<void> {
   const options = parseArguments(process.argv.slice(2));
-  const transport = new GrpcWebTransport({ host: options.host });
+  const transport = new GrpcWebTransport({ host: DEFAULT_HOST });
   const client = new TreeHoleClient(transport);
-  const store = new FileAuthStore(
-    process.env.TREEHOLE_SESSION_DIR?.trim() || resolve(PROJECT_ROOT, '.treehole'),
-  );
   const command = options.command.join(' ');
 
   switch (command) {
     case 'ping':
-      await runPing(client, options.host);
+      await runPing(client);
       return;
     case 'auth request-code':
-      await requestEmailCode(client, store, options);
+      await requestEmailCode(client, options);
       return;
     case 'auth login':
-      await loginWithEmailCode(store);
+      await loginWithEmailCode(client, options);
       return;
     case 'session status':
-      await printSessionStatus(store);
+      await printSessionStatus();
       return;
     case 'core smoke':
     case 'core-read':
-      await runCoreSmoke(store, options);
+      await runCoreSmoke();
       return;
     case 'personal smoke':
     case 'personal-read':
-      await runPersonalSmoke(store, options);
+      await runPersonalSmoke();
       return;
     case 'interaction smoke':
-      await runInteractionSmokeCommand(store, options);
+      await runInteractionSmokeCommand();
       return;
     case 'interaction rating-transition':
-      await runRatingTransitionCommand(store, options);
+      await runRatingTransitionCommand();
       return;
     case 'interaction identity-mutation':
-      await runIdentityMutationCommand(store, options);
+      await runIdentityMutationCommand();
       return;
     case 'interaction appreciation-repeat':
-      await runAppreciationRepeatCommand(store, options);
+      await runAppreciationRepeatCommand();
       return;
     default:
       printUsage();
@@ -74,35 +66,21 @@ async function main(): Promise<void> {
   }
 }
 
-async function runPing(client: TreeHoleClient, host: string): Promise<void> {
+async function runPing(client: TreeHoleClient): Promise<void> {
   const startedAt = performance.now();
   const result = await client.ping();
   printJson({
     operation: 'Ping',
-    host,
+    host: DEFAULT_HOST,
     httpStatus: result.transport.httpStatus,
     grpcStatus: result.transport.grpcStatus,
     elapsedMs: Math.round(performance.now() - startedAt),
   });
 }
 
-async function requestEmailCode(
-  client: TreeHoleClient,
-  store: FileAuthStore,
-  options: CliOptions,
-): Promise<void> {
+async function requestEmailCode(client: TreeHoleClient, options: CliOptions): Promise<void> {
   const account = normalizeSjtuAccount(await promptLine('SJTU email or account prefix: '));
-  const webSource = model.WebSource.WEBSOURCEPRODSERVER;
   const result = await client.requestEmailCode(account, { loginSource: options.loginSource });
-
-  await store.savePendingEmailAuth({
-    version: 1,
-    host: options.host,
-    account,
-    loginSource: options.loginSource,
-    webSource,
-    requestedAt: new Date().toISOString(),
-  });
 
   printJson({
     operation: 'GetOAuthConfig',
@@ -111,65 +89,55 @@ async function requestEmailCode(
     verificationRequested: true,
     authorizeUrlReturned: result.response.authorizeUrl.length > 0,
     scopeCount: result.response.scopes.length,
-    pendingStatePath: store.pendingPath,
   });
 }
 
-async function loginWithEmailCode(store: FileAuthStore): Promise<void> {
-  const pending = await store.loadPendingEmailAuth();
-  if (!pending) {
-    throw new Error('no pending email authentication; run "auth request-code" first');
-  }
-
+async function loginWithEmailCode(client: TreeHoleClient, options: CliOptions): Promise<void> {
+  const account = normalizeSjtuAccount(await promptLine('SJTU email or account prefix: '));
   const code = await promptSecret('Six-digit verification code: ');
-  const pendingClient = new TreeHoleClient(new GrpcWebTransport({ host: pending.host }));
-  const result = await pendingClient.loginWithEmailCode(pending.account, code, {
-    loginSource: pending.loginSource,
-    webSource: pending.webSource,
+  const result = await client.loginWithEmailCode(account, code, {
+    loginSource: options.loginSource,
+    webSource: model.WebSource.WEBSOURCEPRODSERVER,
   });
-
-  await store.saveSession({
-    version: 1,
-    host: pending.host,
-    token: result.response.token,
-    createdAt: new Date().toISOString(),
-  });
-  await store.clearPendingEmailAuth();
+  const token = result.response.token.trim();
+  if (!token) {
+    throw new Error('OAuthLogin returned an empty token');
+  }
 
   printJson({
     operation: 'OAuthLogin',
     httpStatus: result.transport.httpStatus,
     grpcStatus: result.transport.grpcStatus,
     authenticated: true,
-    sessionPath: store.sessionPath,
+    token,
+    environmentVariable: TREEHOLE_TOKEN_ENV,
   });
 }
 
-async function printSessionStatus(store: FileAuthStore): Promise<void> {
-  const session = await store.loadSession();
+async function printSessionStatus(): Promise<void> {
+  const token = readTreeHoleToken();
   printJson(
-    session
+    token
       ? {
           authenticated: true,
-          host: session.host,
-          createdAt: session.createdAt,
-          sessionPath: store.sessionPath,
+          host: DEFAULT_HOST,
+          tokenEnvironmentVariable: TREEHOLE_TOKEN_ENV,
         }
       : {
           authenticated: false,
-          sessionPath: store.sessionPath,
+          host: DEFAULT_HOST,
+          tokenEnvironmentVariable: TREEHOLE_TOKEN_ENV,
         },
   );
 }
 
-async function runCoreSmoke(store: FileAuthStore, options: CliOptions): Promise<void> {
-  const session = await store.loadSession();
-  if (!session) {
-    throw new Error('no saved session; complete authentication first');
-  }
+function createAuthenticatedClient(): TreeHoleClient {
+  const token = requireTreeHoleToken();
+  return new TreeHoleClient(new GrpcWebTransport({ host: DEFAULT_HOST }), { token });
+}
 
-  const host = options.hostExplicit ? options.host : session.host;
-  const client = new TreeHoleClient(new GrpcWebTransport({ host }), { token: session.token });
+async function runCoreSmoke(): Promise<void> {
+  const client = createAuthenticatedClient();
   const checks: CoreSmokeCheck[] = [];
 
   await collectSmokeCheck(
@@ -265,7 +233,7 @@ async function runCoreSmoke(store: FileAuthStore, options: CliOptions): Promise<
 
   printJson({
     operation: 'core-smoke',
-    host,
+    host: DEFAULT_HOST,
     authenticated: true,
     checks,
   });
@@ -274,14 +242,8 @@ async function runCoreSmoke(store: FileAuthStore, options: CliOptions): Promise<
   }
 }
 
-async function runPersonalSmoke(store: FileAuthStore, options: CliOptions): Promise<void> {
-  const session = await store.loadSession();
-  if (!session) {
-    throw new Error('no saved session; complete authentication first');
-  }
-
-  const host = options.hostExplicit ? options.host : session.host;
-  const client = new TreeHoleClient(new GrpcWebTransport({ host }), { token: session.token });
+async function runPersonalSmoke(): Promise<void> {
+  const client = createAuthenticatedClient();
   const checks: CoreSmokeCheck[] = [];
 
   await collectSmokeCheck(
@@ -345,7 +307,7 @@ async function runPersonalSmoke(store: FileAuthStore, options: CliOptions): Prom
 
   printJson({
     operation: 'personal-smoke',
-    host,
+    host: DEFAULT_HOST,
     authenticated: true,
     checks,
   });
@@ -354,22 +316,13 @@ async function runPersonalSmoke(store: FileAuthStore, options: CliOptions): Prom
   }
 }
 
-async function runInteractionSmokeCommand(
-  store: FileAuthStore,
-  options: CliOptions,
-): Promise<void> {
-  const session = await store.loadSession();
-  if (!session) {
-    throw new Error('no saved session; complete authentication first');
-  }
-
-  const host = options.hostExplicit ? options.host : session.host;
-  const client = new TreeHoleClient(new GrpcWebTransport({ host }), { token: session.token });
+async function runInteractionSmokeCommand(): Promise<void> {
+  const client = createAuthenticatedClient();
   const checks: readonly InteractionSmokeCheck[] = await runInteractionSmokeChecks(client);
 
   printJson({
     operation: 'interaction-smoke',
-    host,
+    host: DEFAULT_HOST,
     authenticated: true,
     reversibleOnly: true,
     checks,
@@ -379,21 +332,12 @@ async function runInteractionSmokeCommand(
   }
 }
 
-async function runRatingTransitionCommand(
-  store: FileAuthStore,
-  options: CliOptions,
-): Promise<void> {
-  const session = await store.loadSession();
-  if (!session) {
-    throw new Error('no saved session; complete authentication first');
-  }
-
-  const host = options.hostExplicit ? options.host : session.host;
-  const client = new TreeHoleClient(new GrpcWebTransport({ host }), { token: session.token });
+async function runRatingTransitionCommand(): Promise<void> {
+  const client = createAuthenticatedClient();
   const checks = await runRatingTransitionChecks(client);
   printJson({
     operation: 'interaction-rating-transition',
-    host,
+    host: DEFAULT_HOST,
     authenticated: true,
     reversibleOnly: true,
     directSwitchTest: true,
@@ -404,21 +348,12 @@ async function runRatingTransitionCommand(
   }
 }
 
-async function runIdentityMutationCommand(
-  store: FileAuthStore,
-  options: CliOptions,
-): Promise<void> {
-  const session = await store.loadSession();
-  if (!session) {
-    throw new Error('no saved session; complete authentication first');
-  }
-
-  const host = options.hostExplicit ? options.host : session.host;
-  const client = new TreeHoleClient(new GrpcWebTransport({ host }), { token: session.token });
+async function runIdentityMutationCommand(): Promise<void> {
+  const client = createAuthenticatedClient();
   const checks = await runIdentityMutationChecks(client);
   printJson({
     operation: 'interaction-identity-mutation',
-    host,
+    host: DEFAULT_HOST,
     authenticated: true,
     reversibleOnly: false,
     destructiveTest: true,
@@ -429,21 +364,12 @@ async function runIdentityMutationCommand(
   }
 }
 
-async function runAppreciationRepeatCommand(
-  store: FileAuthStore,
-  options: CliOptions,
-): Promise<void> {
-  const session = await store.loadSession();
-  if (!session) {
-    throw new Error('no saved session; complete authentication first');
-  }
-
-  const host = options.hostExplicit ? options.host : session.host;
-  const client = new TreeHoleClient(new GrpcWebTransport({ host }), { token: session.token });
+async function runAppreciationRepeatCommand(): Promise<void> {
+  const client = createAuthenticatedClient();
   const checks = await runAppreciationRepeatChecks(client);
   printJson({
     operation: 'interaction-appreciation-repeat',
-    host,
+    host: DEFAULT_HOST,
     authenticated: true,
     reversibleOnly: false,
     destructiveTest: true,
@@ -573,15 +499,13 @@ function valueToSafeString(value: unknown): string {
 
 function parseArguments(arguments_: string[]): CliOptions {
   const command: string[] = [];
-  let host = process.env.TREEHOLE_HOST?.trim() || DEFAULT_HOST;
-  let hostExplicit = false;
   let loginSource = model.LoginSource.LOGINSOURCEWEB;
 
   for (let index = 0; index < arguments_.length; index += 1) {
     const argument = arguments_[index];
     if (argument === '--host') {
-      host = requireOptionValue(arguments_, ++index, '--host');
-      hostExplicit = true;
+      requireOptionValue(arguments_, index + 1, '--host');
+      throw new Error(`host is fixed at ${DEFAULT_HOST}; --host is not supported`);
     } else if (argument === '--login-source') {
       const source = requireOptionValue(arguments_, ++index, '--login-source');
       loginSource = parseLoginSource(source);
@@ -590,7 +514,7 @@ function parseArguments(arguments_: string[]): CliOptions {
     }
   }
 
-  return { command, host, hostExplicit, loginSource };
+  return { command, loginSource };
 }
 
 function parseLoginSource(value: string): model.LoginSource {
@@ -668,18 +592,16 @@ function printJson(value: unknown): void {
 
 function printUsage(): void {
   stdout.write(`Usage:\n`);
-  stdout.write(`  npm run probe -- ping [--host <url>]\n`);
-  stdout.write(
-    `  npm run probe -- auth request-code [--host <url>] [--login-source web|android|ios]\n`,
-  );
-  stdout.write(`  npm run probe -- auth login\n`);
+  stdout.write(`  npm run probe -- ping\n`);
+  stdout.write(`  npm run probe -- auth request-code [--login-source web|android|ios]\n`);
+  stdout.write(`  npm run probe -- auth login [--login-source web|android|ios]\n`);
   stdout.write(`  npm run probe -- session status\n`);
-  stdout.write(`  npm run probe -- core smoke [--host <url>]\n`);
-  stdout.write(`  npm run probe -- personal smoke [--host <url>]\n`);
-  stdout.write(`  npm run probe -- interaction smoke [--host <url>]\n`);
-  stdout.write(`  npm run probe -- interaction rating-transition [--host <url>]\n`);
-  stdout.write(`  npm run probe -- interaction identity-mutation [--host <url>]\n`);
-  stdout.write(`  npm run probe -- interaction appreciation-repeat [--host <url>]\n`);
+  stdout.write(`  TREEHOLE_TOKEN=<token> npm run probe -- core smoke\n`);
+  stdout.write(`  TREEHOLE_TOKEN=<token> npm run probe -- personal smoke\n`);
+  stdout.write(`  TREEHOLE_TOKEN=<token> npm run probe -- interaction smoke\n`);
+  stdout.write(`  TREEHOLE_TOKEN=<token> npm run probe -- interaction rating-transition\n`);
+  stdout.write(`  TREEHOLE_TOKEN=<token> npm run probe -- interaction identity-mutation\n`);
+  stdout.write(`  TREEHOLE_TOKEN=<token> npm run probe -- interaction appreciation-repeat\n`);
 }
 
 main().catch((error: unknown) => {

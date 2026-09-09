@@ -1,1 +1,1 @@
-export * from './file-auth-store.js';
+export * from './env-token.js';
