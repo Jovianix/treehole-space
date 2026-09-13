@@ -3299,6 +3299,123 @@ export namespace model {
     }
 
     /**
+     * Properties of a FishResponse.
+     * @deprecated Use model.FishResponse.$Properties instead.
+     */
+    interface IFishResponse extends model.FishResponse.$Properties {
+    }
+
+    /** Represents a FishResponse. */
+    class FishResponse {
+
+        /**
+         * Constructs a new FishResponse.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: model.FishResponse.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** FishResponse fishCount. */
+        fishCount: number;
+
+        /**
+         * Creates a new FishResponse instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns FishResponse instance
+         */
+        static create(properties: model.FishResponse.$Shape): model.FishResponse & model.FishResponse.$Shape;
+        static create(properties?: model.FishResponse.$Properties): model.FishResponse;
+
+        /**
+         * Encodes the specified FishResponse message. Does not implicitly {@link model.FishResponse.verify|verify} messages.
+         * @param message FishResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: model.FishResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified FishResponse message, length delimited. Does not implicitly {@link model.FishResponse.verify|verify} messages.
+         * @param message FishResponse message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: model.FishResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a FishResponse message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {model.FishResponse & model.FishResponse.$Shape} FishResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): model.FishResponse & model.FishResponse.$Shape;
+
+        /**
+         * Decodes a FishResponse message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {model.FishResponse & model.FishResponse.$Shape} FishResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): model.FishResponse & model.FishResponse.$Shape;
+
+        /**
+         * Verifies a FishResponse message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a FishResponse message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns FishResponse
+         */
+        static fromObject(object: { [k: string]: any }): model.FishResponse;
+
+        /**
+         * Creates a plain object from a FishResponse message. Also converts values to other types if specified.
+         * @param message FishResponse
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: model.FishResponse, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this FishResponse to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for FishResponse
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace FishResponse {
+
+        /** Properties of a FishResponse. */
+        interface $Properties {
+
+            /** FishResponse fishCount */
+            fishCount?: (number|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a FishResponse. */
+        type $Shape = model.FishResponse.$Properties;
+    }
+
+    /**
      * Properties of a UserStat.
      * @deprecated Use model.UserStat.$Properties instead.
      */
@@ -6990,6 +7107,12 @@ export namespace model {
         /** Calls GetProfile. */
         getProfile: model.TreeHole.GetProfile;
 
+        /** Calls UpdateSetting. */
+        updateSetting: model.TreeHole.UpdateSetting;
+
+        /** Calls CheckIn. */
+        checkIn: model.TreeHole.CheckIn;
+
         /** Calls SetActiveIdentity. */
         setActiveIdentity: model.TreeHole.SetActiveIdentity;
 
@@ -7192,6 +7315,44 @@ export namespace model {
           readonly path: "/model.TreeHole/GetProfile";
           readonly requestType: "EmptyRequest";
           readonly responseType: "User";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#updateSetting}.
+         * @param error Error, if any
+         * @param [response] Setting
+         */
+        type UpdateSettingCallback = (error: (Error|null), response?: model.Setting) => void;
+
+        /** Calls UpdateSetting. */
+        type UpdateSetting = {
+          (request: model.ISetting, callback: model.TreeHole.UpdateSettingCallback): void;
+          (request: model.ISetting): Promise<model.Setting>;
+          readonly name: "UpdateSetting";
+          readonly path: "/model.TreeHole/UpdateSetting";
+          readonly requestType: "Setting";
+          readonly responseType: "Setting";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#checkIn}.
+         * @param error Error, if any
+         * @param [response] FishResponse
+         */
+        type CheckInCallback = (error: (Error|null), response?: model.FishResponse) => void;
+
+        /** Calls CheckIn. */
+        type CheckIn = {
+          (request: model.IEmptyRequest, callback: model.TreeHole.CheckInCallback): void;
+          (request: model.IEmptyRequest): Promise<model.FishResponse>;
+          readonly name: "CheckIn";
+          readonly path: "/model.TreeHole/CheckIn";
+          readonly requestType: "EmptyRequest";
+          readonly responseType: "FishResponse";
           readonly requestStream: undefined;
           readonly responseStream: undefined;
         };

@@ -287,6 +287,10 @@ message UserFish {
   double fish_count = 3;
 }
 
+message FishResponse {
+  double fish_count = 1;
+}
+
 message UserStat {
   uint64 user_id = 1;
   int64 liked_count = 2;
@@ -485,6 +489,8 @@ service TreeHole {
 
   rpc GetSiteConfig(EmptyRequest) returns (SiteConfig);
   rpc GetProfile(EmptyRequest) returns (User);
+  rpc UpdateSetting(Setting) returns (Setting);
+  rpc CheckIn(EmptyRequest) returns (FishResponse);
   rpc SetActiveIdentity(IDRequest) returns (User);
   rpc GetAllCategories(EmptyRequest) returns (CategoriesResponse);
   rpc GetAllTags(TagsRequest) returns (TagsResponse);

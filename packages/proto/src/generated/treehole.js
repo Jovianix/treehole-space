@@ -9768,6 +9768,281 @@ export const model = $root.model = (() => {
         return UserFish;
     })();
 
+    model.FishResponse = (function() {
+
+        /**
+         * Properties of a FishResponse.
+         * @typedef {Object} model.FishResponse.$Properties
+         * @property {number|null} [fishCount] FishResponse fishCount
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a FishResponse.
+         * @memberof model
+         * @interface IFishResponse
+         * @augments model.FishResponse.$Properties
+         * @deprecated Use model.FishResponse.$Properties instead.
+         */
+
+        /**
+         * Shape of a FishResponse.
+         * @typedef {model.FishResponse.$Properties} model.FishResponse.$Shape
+         */
+
+        /**
+         * Constructs a new FishResponse.
+         * @memberof model
+         * @classdesc Represents a FishResponse.
+         * @constructor
+         * @param {model.FishResponse.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        const FishResponse = function (properties) {
+            if (properties)
+                for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * FishResponse fishCount.
+         * @member {number} fishCount
+         * @memberof model.FishResponse
+         * @instance
+         */
+        FishResponse.prototype.fishCount = 0;
+
+        /**
+         * Creates a new FishResponse instance using the specified properties.
+         * @function create
+         * @memberof model.FishResponse
+         * @static
+         * @param {model.FishResponse.$Properties=} [properties] Properties to set
+         * @returns {model.FishResponse} FishResponse instance
+         * @type {{
+         *   (properties: model.FishResponse.$Shape): model.FishResponse & model.FishResponse.$Shape;
+         *   (properties?: model.FishResponse.$Properties): model.FishResponse;
+         * }}
+         */
+        FishResponse.create = function(properties) {
+            return new FishResponse(properties);
+        };
+
+        /**
+         * Encodes the specified FishResponse message. Does not implicitly {@link model.FishResponse.verify|verify} messages.
+         * @function encode
+         * @memberof model.FishResponse
+         * @static
+         * @param {model.FishResponse.$Properties} message FishResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        FishResponse.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.fishCount != null && $Object.hasOwnProperty.call(message, "fishCount") && !$Object.is(message.fishCount, 0))
+                writer.uint32(/* id 1, wireType 1 =*/9).double(message.fishCount);
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (let i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified FishResponse message, length delimited. Does not implicitly {@link model.FishResponse.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof model.FishResponse
+         * @static
+         * @param {model.FishResponse.$Properties} message FishResponse message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        FishResponse.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a FishResponse message from the specified reader or buffer.
+         * @function decode
+         * @memberof model.FishResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {model.FishResponse & model.FishResponse.$Shape} FishResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        FishResponse.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            let end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.model.FishResponse();
+            while (reader.pos < end) {
+                let start = reader.pos;
+                let tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                let wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 1)
+                            break;
+                        if (!$Object.is(value = reader.double(), 0))
+                            message.fishCount = value;
+                        else
+                            delete message.fishCount;
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a FishResponse message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof model.FishResponse
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {model.FishResponse & model.FishResponse.$Shape} FishResponse
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        FishResponse.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a FishResponse message.
+         * @function verify
+         * @memberof model.FishResponse
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        FishResponse.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.fishCount != null && $Object.hasOwnProperty.call(message, "fishCount"))
+                if (typeof message.fishCount !== "number")
+                    return "fishCount: number expected";
+            return null;
+        };
+
+        /**
+         * Creates a FishResponse message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof model.FishResponse
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {model.FishResponse} FishResponse
+         */
+        FishResponse.fromObject = function (object, _depth) {
+            if (object instanceof $root.model.FishResponse)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".model.FishResponse: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            let message = new $root.model.FishResponse();
+            if (object.fishCount != null)
+                if (!$Object.is($Number(object.fishCount), 0))
+                    message.fishCount = $Number(object.fishCount);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a FishResponse message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof model.FishResponse
+         * @static
+         * @param {model.FishResponse} message FishResponse
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        FishResponse.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            let object = {};
+            if (options.defaults)
+                object.fishCount = 0;
+            if (message.fishCount != null && $Object.hasOwnProperty.call(message, "fishCount"))
+                object.fishCount = options.json && !$isFinite(message.fishCount) ? $String(message.fishCount) : message.fishCount;
+            return object;
+        };
+
+        /**
+         * Converts this FishResponse to JSON.
+         * @function toJSON
+         * @memberof model.FishResponse
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        FishResponse.prototype.toJSON = function() {
+            return FishResponse.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for FishResponse
+         * @function getTypeUrl
+         * @memberof model.FishResponse
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        FishResponse.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/model.FishResponse";
+        };
+
+        return FishResponse;
+    })();
+
     model.UserStat = (function() {
 
         /**
@@ -20744,6 +21019,88 @@ export const model = $root.model = (() => {
             path: { value: "/model.TreeHole/GetProfile" },
             requestType: { value: "EmptyRequest" },
             responseType: { value: "User" },
+            requestStream: { value: $undefined },
+            responseStream: { value: $undefined }
+        });
+
+        /**
+         * Callback as used by {@link model.TreeHole#updateSetting}.
+         * @memberof model.TreeHole
+         * @typedef UpdateSettingCallback
+         * @type {function}
+         * @param {Error|null} error Error, if any
+         * @param {model.Setting} [response] Setting
+         */
+
+        /**
+         * Calls UpdateSetting.
+         * @memberof model.TreeHole
+         * @typedef UpdateSetting
+         * @type {{
+         *   (request: model.ISetting, callback: model.TreeHole.UpdateSettingCallback): void;
+         *   (request: model.ISetting): Promise<model.Setting>;
+         *   readonly name: "UpdateSetting";
+         *   readonly path: "/model.TreeHole/UpdateSetting";
+         *   readonly requestType: "Setting";
+         *   readonly responseType: "Setting";
+         *   readonly requestStream: undefined;
+         *   readonly responseStream: undefined;
+         * }}
+         */
+
+        /**
+         * Calls UpdateSetting.
+         * @name model.TreeHole#updateSetting
+         * @type {model.TreeHole.UpdateSetting}
+         */
+        $Object.defineProperties(TreeHole.prototype.updateSetting = function(request, callback) {
+            return $protobuf.rpc.Service.prototype.rpcCall.call(this, TreeHole.prototype.updateSetting, $root.model.Setting, $root.model.Setting, request, callback);
+        }, {
+            name: { value: "UpdateSetting" },
+            path: { value: "/model.TreeHole/UpdateSetting" },
+            requestType: { value: "Setting" },
+            responseType: { value: "Setting" },
+            requestStream: { value: $undefined },
+            responseStream: { value: $undefined }
+        });
+
+        /**
+         * Callback as used by {@link model.TreeHole#checkIn}.
+         * @memberof model.TreeHole
+         * @typedef CheckInCallback
+         * @type {function}
+         * @param {Error|null} error Error, if any
+         * @param {model.FishResponse} [response] FishResponse
+         */
+
+        /**
+         * Calls CheckIn.
+         * @memberof model.TreeHole
+         * @typedef CheckIn
+         * @type {{
+         *   (request: model.IEmptyRequest, callback: model.TreeHole.CheckInCallback): void;
+         *   (request: model.IEmptyRequest): Promise<model.FishResponse>;
+         *   readonly name: "CheckIn";
+         *   readonly path: "/model.TreeHole/CheckIn";
+         *   readonly requestType: "EmptyRequest";
+         *   readonly responseType: "FishResponse";
+         *   readonly requestStream: undefined;
+         *   readonly responseStream: undefined;
+         * }}
+         */
+
+        /**
+         * Calls CheckIn.
+         * @name model.TreeHole#checkIn
+         * @type {model.TreeHole.CheckIn}
+         */
+        $Object.defineProperties(TreeHole.prototype.checkIn = function(request, callback) {
+            return $protobuf.rpc.Service.prototype.rpcCall.call(this, TreeHole.prototype.checkIn, $root.model.EmptyRequest, $root.model.FishResponse, request, callback);
+        }, {
+            name: { value: "CheckIn" },
+            path: { value: "/model.TreeHole/CheckIn" },
+            requestType: { value: "EmptyRequest" },
+            responseType: { value: "FishResponse" },
             requestStream: { value: $undefined },
             responseStream: { value: $undefined }
         });

@@ -19,6 +19,7 @@ import { Button } from './shared/ui/button';
 import { formatDateOnly, formatDateTime } from './shared/date';
 import { InfiniteScrollTrigger } from './shared/ui/infinite-scroll';
 import { ThemeSwitcher } from './shared/ui/theme-switcher';
+import { CheckInPanel } from './features/settings/check-in-panel';
 
 export { NotificationsPage } from './features/notifications/notifications-page';
 
@@ -73,6 +74,12 @@ export function ProfilePage({
       <nav aria-label="个人中心导航" className="flex flex-wrap gap-2">
         <Link
           className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand-strong"
+          to="/me/settings"
+        >
+          个人设置
+        </Link>
+        <Link
+          className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand-strong"
           to="/me/threads"
         >
           我的发帖
@@ -93,6 +100,7 @@ export function ProfilePage({
         </Link>
       </nav>
 
+      <CheckInPanel client={client} />
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h3 className="text-lg font-semibold text-ink">
           身份管理{identitySummary(profile.data?.identityCount, quota.data?.remain)}

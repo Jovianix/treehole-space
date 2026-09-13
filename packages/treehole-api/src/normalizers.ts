@@ -2,6 +2,7 @@ import { model } from '@treehole/proto';
 import Long from 'long';
 
 export interface UserView {
+  readonly setting?: model.Setting.$Properties | null;
   readonly account: string;
   readonly createdAt: string;
   readonly identityCount: number;
@@ -34,6 +35,7 @@ export interface SiteConfigView {
 }
 
 export interface CategoryView {
+  readonly hideInTimeline?: boolean;
   readonly id: string;
   readonly name: string;
   readonly rank: number;
@@ -172,6 +174,7 @@ export interface ThreadPageView {
 export function normalizeUser(user: model.User.$Properties): UserView {
   const identities = (user.identities ?? []).map(normalizeIdentity);
   return {
+    setting: user.setting ?? null,
     account: user.account ?? '',
     createdAt: timestampToIso(user.model?.createdAt),
     identityCount: identities.length,
@@ -210,6 +213,7 @@ export function normalizeSiteConfig(config: model.SiteConfig.$Properties): SiteC
 
 export function normalizeCategory(category: model.Category.$Properties): CategoryView {
   return {
+    hideInTimeline: category.hideInTimeline?.value ?? false,
     id: int64ToString(category.model?.id),
     name: category.name ?? '',
     rank: category.rank ?? 0,

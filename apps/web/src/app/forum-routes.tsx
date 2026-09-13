@@ -6,6 +6,7 @@ import { useBrowsableTags, useCategories } from '../forum-data';
 import { useForumClient } from './forum-client-context';
 import { SearchPage, ThreadFeedPage, ThreadPage } from '../pages';
 import { NewThreadPage } from '../features/compose/composers';
+import { SettingsPage } from '../features/settings/settings-page';
 import {
   NotificationsPage,
   PersonalPostsPage,
@@ -27,6 +28,7 @@ export function ForumRoutes({ onLogout }: { readonly onLogout: () => void }) {
       <Route path="/new" element={<NewThreadPage client={client} />} />
       <Route path="/notifications" element={<NotificationsPage client={client} />} />
       <Route path="/me" element={<ProfilePage client={client} onLogout={onLogout} />} />
+      <Route path="/me/settings" element={<SettingsPage client={client} />} />
       <Route path="/me/threads" element={<PersonalThreadsPage client={client} mode="threads" />} />
       <Route path="/me/posts" element={<PersonalPostsPage client={client} />} />
       <Route

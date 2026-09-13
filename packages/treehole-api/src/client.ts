@@ -496,6 +496,36 @@ export class TreeHoleClient {
     );
   }
 
+  async updateSetting(
+    setting: model.Setting.$Properties,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.Setting>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/UpdateSetting`,
+      model.Setting.encode({
+        filteredWords: setting.filteredWords,
+        filteredTagIds: setting.filteredTagIds,
+        inactiveRead: setting.inactiveRead,
+        hideBadPosts: setting.hideBadPosts,
+        hideBadThreads: setting.hideBadThreads,
+        enablePushNotifications: setting.enablePushNotifications,
+        enableUtilities: setting.enableUtilities,
+        filteredCategoryIds: setting.filteredCategoryIds,
+      }).finish(),
+      model.Setting.decode,
+      options,
+    );
+  }
+
+  async checkIn(options?: ClientCallOptions): Promise<RpcResult<model.FishResponse>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/CheckIn`,
+      emptyRequestBytes(),
+      model.FishResponse.decode,
+      options,
+    );
+  }
+
   async putNotificationRead(
     notification: model.Notification.$Properties,
     options?: ClientCallOptions,
