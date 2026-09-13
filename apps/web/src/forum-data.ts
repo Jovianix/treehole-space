@@ -50,7 +50,7 @@ export interface PostsPage {
   readonly total: string;
 }
 
-interface NotificationsPage {
+export interface NotificationsPage {
   readonly items: readonly NotificationView[];
   readonly nextCursor: string;
 }
@@ -287,23 +287,27 @@ export function useThreadPosts(
   onlyAuthor: boolean,
   sort: model.Sort = model.Sort.SORTASC,
   enabled = true,
+  initialFloor = '0',
 ) {
   return useInfiniteQuery<
     PostsPage,
     Error,
-    InfiniteData<PostsPage, string>,
+    InfiniteData<PostsPage, { top: string; last: string }>,
     readonly unknown[],
-    string
+    { top: string; last: string }
   >({
-    queryKey: forumKeys.threadPostFeed(threadId, onlyAuthor, sort),
+    queryKey: forumKeys.threadPostFeed(threadId, onlyAuthor, sort, initialFloor),
     enabled: enabled && client !== null && threadId.length > 0,
-    initialPageParam: '0',
+    initialPageParam: {
+      top: BigInt(initialFloor) > 7n ? String(BigInt(initialFloor) - 7n) : '0',
+      last: '0',
+    },
     queryFn: async ({ pageParam, signal }) => {
       const response = await requireClient(client).getThreadPostsEx(
         {
           threadId,
-          top: 0,
-          last: pageParam,
+          top: pageParam.top,
+          last: pageParam.last,
           size: 15,
           sort,
           onlyAuthor,
@@ -326,7 +330,7 @@ export function useThreadPosts(
       if (previousPage?.nextCursor === lastPage.nextCursor) {
         return undefined;
       }
-      return lastPage.nextCursor;
+      return { top: allPages[0]?.items[0]?.floor ?? '0', last: lastPage.nextCursor };
     },
   });
 }

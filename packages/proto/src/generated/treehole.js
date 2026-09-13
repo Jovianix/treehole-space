@@ -17775,6 +17775,1038 @@ export const model = $root.model = (() => {
         return NotificationResponse;
     })();
 
+    model.SystemMessage = (function() {
+
+        /**
+         * Properties of a SystemMessage.
+         * @typedef {Object} model.SystemMessage.$Properties
+         * @property {model.Model.$Properties|null} [model] SystemMessage model
+         * @property {string|null} [title] SystemMessage title
+         * @property {string|null} [body] SystemMessage body
+         * @property {model.BoolValue.$Properties|null} [canRebuttal] SystemMessage canRebuttal
+         * @property {model.BoolValue.$Properties|null} [hasRebuttal] SystemMessage hasRebuttal
+         * @property {model.BoolValue.$Properties|null} [rebuttalRejected] SystemMessage rebuttalRejected
+         * @property {model.UInt64Value.$Properties|null} [fromThreadId] SystemMessage fromThreadId
+         * @property {model.UInt64Value.$Properties|null} [fromPostId] SystemMessage fromPostId
+         * @property {model.Thread.$Properties|null} [fromThread] SystemMessage fromThread
+         * @property {model.Post.$Properties|null} [fromPost] SystemMessage fromPost
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a SystemMessage.
+         * @memberof model
+         * @interface ISystemMessage
+         * @augments model.SystemMessage.$Properties
+         * @deprecated Use model.SystemMessage.$Properties instead.
+         */
+
+        /**
+         * Shape of a SystemMessage.
+         * @typedef {model.SystemMessage.$Properties} model.SystemMessage.$Shape
+         */
+
+        /**
+         * Constructs a new SystemMessage.
+         * @memberof model
+         * @classdesc Represents a SystemMessage.
+         * @constructor
+         * @param {model.SystemMessage.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        const SystemMessage = function (properties) {
+            if (properties)
+                for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * SystemMessage model.
+         * @member {model.Model.$Properties|null|undefined} model
+         * @memberof model.SystemMessage
+         * @instance
+         */
+        SystemMessage.prototype.model = null;
+
+        /**
+         * SystemMessage title.
+         * @member {string} title
+         * @memberof model.SystemMessage
+         * @instance
+         */
+        SystemMessage.prototype.title = "";
+
+        /**
+         * SystemMessage body.
+         * @member {string} body
+         * @memberof model.SystemMessage
+         * @instance
+         */
+        SystemMessage.prototype.body = "";
+
+        /**
+         * SystemMessage canRebuttal.
+         * @member {model.BoolValue.$Properties|null|undefined} canRebuttal
+         * @memberof model.SystemMessage
+         * @instance
+         */
+        SystemMessage.prototype.canRebuttal = null;
+
+        /**
+         * SystemMessage hasRebuttal.
+         * @member {model.BoolValue.$Properties|null|undefined} hasRebuttal
+         * @memberof model.SystemMessage
+         * @instance
+         */
+        SystemMessage.prototype.hasRebuttal = null;
+
+        /**
+         * SystemMessage rebuttalRejected.
+         * @member {model.BoolValue.$Properties|null|undefined} rebuttalRejected
+         * @memberof model.SystemMessage
+         * @instance
+         */
+        SystemMessage.prototype.rebuttalRejected = null;
+
+        /**
+         * SystemMessage fromThreadId.
+         * @member {model.UInt64Value.$Properties|null|undefined} fromThreadId
+         * @memberof model.SystemMessage
+         * @instance
+         */
+        SystemMessage.prototype.fromThreadId = null;
+
+        /**
+         * SystemMessage fromPostId.
+         * @member {model.UInt64Value.$Properties|null|undefined} fromPostId
+         * @memberof model.SystemMessage
+         * @instance
+         */
+        SystemMessage.prototype.fromPostId = null;
+
+        /**
+         * SystemMessage fromThread.
+         * @member {model.Thread.$Properties|null|undefined} fromThread
+         * @memberof model.SystemMessage
+         * @instance
+         */
+        SystemMessage.prototype.fromThread = null;
+
+        /**
+         * SystemMessage fromPost.
+         * @member {model.Post.$Properties|null|undefined} fromPost
+         * @memberof model.SystemMessage
+         * @instance
+         */
+        SystemMessage.prototype.fromPost = null;
+
+        /**
+         * Creates a new SystemMessage instance using the specified properties.
+         * @function create
+         * @memberof model.SystemMessage
+         * @static
+         * @param {model.SystemMessage.$Properties=} [properties] Properties to set
+         * @returns {model.SystemMessage} SystemMessage instance
+         * @type {{
+         *   (properties: model.SystemMessage.$Shape): model.SystemMessage & model.SystemMessage.$Shape;
+         *   (properties?: model.SystemMessage.$Properties): model.SystemMessage;
+         * }}
+         */
+        SystemMessage.create = function(properties) {
+            return new SystemMessage(properties);
+        };
+
+        /**
+         * Encodes the specified SystemMessage message. Does not implicitly {@link model.SystemMessage.verify|verify} messages.
+         * @function encode
+         * @memberof model.SystemMessage
+         * @static
+         * @param {model.SystemMessage.$Properties} message SystemMessage message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        SystemMessage.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.model != null && $Object.hasOwnProperty.call(message, "model"))
+                $root.model.Model.encode(message.model, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.title != null && $Object.hasOwnProperty.call(message, "title") && message.title !== "")
+                writer.uint32(/* id 2, wireType 2 =*/18).string(message.title);
+            if (message.body != null && $Object.hasOwnProperty.call(message, "body") && message.body !== "")
+                writer.uint32(/* id 3, wireType 2 =*/26).string(message.body);
+            if (message.canRebuttal != null && $Object.hasOwnProperty.call(message, "canRebuttal"))
+                $root.model.BoolValue.encode(message.canRebuttal, writer.uint32(/* id 4, wireType 2 =*/34).fork(), _depth + 1).ldelim();
+            if (message.hasRebuttal != null && $Object.hasOwnProperty.call(message, "hasRebuttal"))
+                $root.model.BoolValue.encode(message.hasRebuttal, writer.uint32(/* id 5, wireType 2 =*/42).fork(), _depth + 1).ldelim();
+            if (message.rebuttalRejected != null && $Object.hasOwnProperty.call(message, "rebuttalRejected"))
+                $root.model.BoolValue.encode(message.rebuttalRejected, writer.uint32(/* id 6, wireType 2 =*/50).fork(), _depth + 1).ldelim();
+            if (message.fromThreadId != null && $Object.hasOwnProperty.call(message, "fromThreadId"))
+                $root.model.UInt64Value.encode(message.fromThreadId, writer.uint32(/* id 7, wireType 2 =*/58).fork(), _depth + 1).ldelim();
+            if (message.fromPostId != null && $Object.hasOwnProperty.call(message, "fromPostId"))
+                $root.model.UInt64Value.encode(message.fromPostId, writer.uint32(/* id 8, wireType 2 =*/66).fork(), _depth + 1).ldelim();
+            if (message.fromThread != null && $Object.hasOwnProperty.call(message, "fromThread"))
+                $root.model.Thread.encode(message.fromThread, writer.uint32(/* id 9, wireType 2 =*/74).fork(), _depth + 1).ldelim();
+            if (message.fromPost != null && $Object.hasOwnProperty.call(message, "fromPost"))
+                $root.model.Post.encode(message.fromPost, writer.uint32(/* id 10, wireType 2 =*/82).fork(), _depth + 1).ldelim();
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (let i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified SystemMessage message, length delimited. Does not implicitly {@link model.SystemMessage.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof model.SystemMessage
+         * @static
+         * @param {model.SystemMessage.$Properties} message SystemMessage message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        SystemMessage.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a SystemMessage message from the specified reader or buffer.
+         * @function decode
+         * @memberof model.SystemMessage
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {model.SystemMessage & model.SystemMessage.$Shape} SystemMessage
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        SystemMessage.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            let end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.model.SystemMessage();
+            while (reader.pos < end) {
+                let start = reader.pos;
+                let tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                let wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.model = $root.model.Model.decode(reader, reader.uint32(), $undefined, _depth + 1, message.model);
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.title = value;
+                        else
+                            delete message.title;
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        if ((value = reader.stringVerify()).length)
+                            message.body = value;
+                        else
+                            delete message.body;
+                        continue;
+                    }
+                case 4: {
+                        if (wireType !== 2)
+                            break;
+                        message.canRebuttal = $root.model.BoolValue.decode(reader, reader.uint32(), $undefined, _depth + 1, message.canRebuttal);
+                        continue;
+                    }
+                case 5: {
+                        if (wireType !== 2)
+                            break;
+                        message.hasRebuttal = $root.model.BoolValue.decode(reader, reader.uint32(), $undefined, _depth + 1, message.hasRebuttal);
+                        continue;
+                    }
+                case 6: {
+                        if (wireType !== 2)
+                            break;
+                        message.rebuttalRejected = $root.model.BoolValue.decode(reader, reader.uint32(), $undefined, _depth + 1, message.rebuttalRejected);
+                        continue;
+                    }
+                case 7: {
+                        if (wireType !== 2)
+                            break;
+                        message.fromThreadId = $root.model.UInt64Value.decode(reader, reader.uint32(), $undefined, _depth + 1, message.fromThreadId);
+                        continue;
+                    }
+                case 8: {
+                        if (wireType !== 2)
+                            break;
+                        message.fromPostId = $root.model.UInt64Value.decode(reader, reader.uint32(), $undefined, _depth + 1, message.fromPostId);
+                        continue;
+                    }
+                case 9: {
+                        if (wireType !== 2)
+                            break;
+                        message.fromThread = $root.model.Thread.decode(reader, reader.uint32(), $undefined, _depth + 1, message.fromThread);
+                        continue;
+                    }
+                case 10: {
+                        if (wireType !== 2)
+                            break;
+                        message.fromPost = $root.model.Post.decode(reader, reader.uint32(), $undefined, _depth + 1, message.fromPost);
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a SystemMessage message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof model.SystemMessage
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {model.SystemMessage & model.SystemMessage.$Shape} SystemMessage
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        SystemMessage.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a SystemMessage message.
+         * @function verify
+         * @memberof model.SystemMessage
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        SystemMessage.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.model != null && $Object.hasOwnProperty.call(message, "model")) {
+                let error = $root.model.Model.verify(message.model, _depth + 1);
+                if (error)
+                    return "model." + error;
+            }
+            if (message.title != null && $Object.hasOwnProperty.call(message, "title"))
+                if (!$util.isString(message.title))
+                    return "title: string expected";
+            if (message.body != null && $Object.hasOwnProperty.call(message, "body"))
+                if (!$util.isString(message.body))
+                    return "body: string expected";
+            if (message.canRebuttal != null && $Object.hasOwnProperty.call(message, "canRebuttal")) {
+                let error = $root.model.BoolValue.verify(message.canRebuttal, _depth + 1);
+                if (error)
+                    return "canRebuttal." + error;
+            }
+            if (message.hasRebuttal != null && $Object.hasOwnProperty.call(message, "hasRebuttal")) {
+                let error = $root.model.BoolValue.verify(message.hasRebuttal, _depth + 1);
+                if (error)
+                    return "hasRebuttal." + error;
+            }
+            if (message.rebuttalRejected != null && $Object.hasOwnProperty.call(message, "rebuttalRejected")) {
+                let error = $root.model.BoolValue.verify(message.rebuttalRejected, _depth + 1);
+                if (error)
+                    return "rebuttalRejected." + error;
+            }
+            if (message.fromThreadId != null && $Object.hasOwnProperty.call(message, "fromThreadId")) {
+                let error = $root.model.UInt64Value.verify(message.fromThreadId, _depth + 1);
+                if (error)
+                    return "fromThreadId." + error;
+            }
+            if (message.fromPostId != null && $Object.hasOwnProperty.call(message, "fromPostId")) {
+                let error = $root.model.UInt64Value.verify(message.fromPostId, _depth + 1);
+                if (error)
+                    return "fromPostId." + error;
+            }
+            if (message.fromThread != null && $Object.hasOwnProperty.call(message, "fromThread")) {
+                let error = $root.model.Thread.verify(message.fromThread, _depth + 1);
+                if (error)
+                    return "fromThread." + error;
+            }
+            if (message.fromPost != null && $Object.hasOwnProperty.call(message, "fromPost")) {
+                let error = $root.model.Post.verify(message.fromPost, _depth + 1);
+                if (error)
+                    return "fromPost." + error;
+            }
+            return null;
+        };
+
+        /**
+         * Creates a SystemMessage message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof model.SystemMessage
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {model.SystemMessage} SystemMessage
+         */
+        SystemMessage.fromObject = function (object, _depth) {
+            if (object instanceof $root.model.SystemMessage)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".model.SystemMessage: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            let message = new $root.model.SystemMessage();
+            if (object.model != null) {
+                if (!$util.isObject(object.model))
+                    throw $TypeError(".model.SystemMessage.model: object expected");
+                message.model = $root.model.Model.fromObject(object.model, _depth + 1);
+            }
+            if (object.title != null)
+                if (typeof object.title !== "string" || object.title.length)
+                    message.title = $String(object.title);
+            if (object.body != null)
+                if (typeof object.body !== "string" || object.body.length)
+                    message.body = $String(object.body);
+            if (object.canRebuttal != null) {
+                if (!$util.isObject(object.canRebuttal))
+                    throw $TypeError(".model.SystemMessage.canRebuttal: object expected");
+                message.canRebuttal = $root.model.BoolValue.fromObject(object.canRebuttal, _depth + 1);
+            }
+            if (object.hasRebuttal != null) {
+                if (!$util.isObject(object.hasRebuttal))
+                    throw $TypeError(".model.SystemMessage.hasRebuttal: object expected");
+                message.hasRebuttal = $root.model.BoolValue.fromObject(object.hasRebuttal, _depth + 1);
+            }
+            if (object.rebuttalRejected != null) {
+                if (!$util.isObject(object.rebuttalRejected))
+                    throw $TypeError(".model.SystemMessage.rebuttalRejected: object expected");
+                message.rebuttalRejected = $root.model.BoolValue.fromObject(object.rebuttalRejected, _depth + 1);
+            }
+            if (object.fromThreadId != null) {
+                if (!$util.isObject(object.fromThreadId))
+                    throw $TypeError(".model.SystemMessage.fromThreadId: object expected");
+                message.fromThreadId = $root.model.UInt64Value.fromObject(object.fromThreadId, _depth + 1);
+            }
+            if (object.fromPostId != null) {
+                if (!$util.isObject(object.fromPostId))
+                    throw $TypeError(".model.SystemMessage.fromPostId: object expected");
+                message.fromPostId = $root.model.UInt64Value.fromObject(object.fromPostId, _depth + 1);
+            }
+            if (object.fromThread != null) {
+                if (!$util.isObject(object.fromThread))
+                    throw $TypeError(".model.SystemMessage.fromThread: object expected");
+                message.fromThread = $root.model.Thread.fromObject(object.fromThread, _depth + 1);
+            }
+            if (object.fromPost != null) {
+                if (!$util.isObject(object.fromPost))
+                    throw $TypeError(".model.SystemMessage.fromPost: object expected");
+                message.fromPost = $root.model.Post.fromObject(object.fromPost, _depth + 1);
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a SystemMessage message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof model.SystemMessage
+         * @static
+         * @param {model.SystemMessage} message SystemMessage
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        SystemMessage.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.model = null;
+                object.title = "";
+                object.body = "";
+                object.canRebuttal = null;
+                object.hasRebuttal = null;
+                object.rebuttalRejected = null;
+                object.fromThreadId = null;
+                object.fromPostId = null;
+                object.fromThread = null;
+                object.fromPost = null;
+            }
+            if (message.model != null && $Object.hasOwnProperty.call(message, "model"))
+                object.model = $root.model.Model.toObject(message.model, options, _depth + 1);
+            if (message.title != null && $Object.hasOwnProperty.call(message, "title"))
+                object.title = message.title;
+            if (message.body != null && $Object.hasOwnProperty.call(message, "body"))
+                object.body = message.body;
+            if (message.canRebuttal != null && $Object.hasOwnProperty.call(message, "canRebuttal"))
+                object.canRebuttal = $root.model.BoolValue.toObject(message.canRebuttal, options, _depth + 1);
+            if (message.hasRebuttal != null && $Object.hasOwnProperty.call(message, "hasRebuttal"))
+                object.hasRebuttal = $root.model.BoolValue.toObject(message.hasRebuttal, options, _depth + 1);
+            if (message.rebuttalRejected != null && $Object.hasOwnProperty.call(message, "rebuttalRejected"))
+                object.rebuttalRejected = $root.model.BoolValue.toObject(message.rebuttalRejected, options, _depth + 1);
+            if (message.fromThreadId != null && $Object.hasOwnProperty.call(message, "fromThreadId"))
+                object.fromThreadId = $root.model.UInt64Value.toObject(message.fromThreadId, options, _depth + 1);
+            if (message.fromPostId != null && $Object.hasOwnProperty.call(message, "fromPostId"))
+                object.fromPostId = $root.model.UInt64Value.toObject(message.fromPostId, options, _depth + 1);
+            if (message.fromThread != null && $Object.hasOwnProperty.call(message, "fromThread"))
+                object.fromThread = $root.model.Thread.toObject(message.fromThread, options, _depth + 1);
+            if (message.fromPost != null && $Object.hasOwnProperty.call(message, "fromPost"))
+                object.fromPost = $root.model.Post.toObject(message.fromPost, options, _depth + 1);
+            return object;
+        };
+
+        /**
+         * Converts this SystemMessage to JSON.
+         * @function toJSON
+         * @memberof model.SystemMessage
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        SystemMessage.prototype.toJSON = function() {
+            return SystemMessage.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for SystemMessage
+         * @function getTypeUrl
+         * @memberof model.SystemMessage
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        SystemMessage.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/model.SystemMessage";
+        };
+
+        return SystemMessage;
+    })();
+
+    model.Subscribe = (function() {
+
+        /**
+         * Properties of a Subscribe.
+         * @typedef {Object} model.Subscribe.$Properties
+         * @property {model.Model.$Properties|null} [model] Subscribe model
+         * @property {number|Long|null} [userId] Subscribe userId
+         * @property {model.BoolValue.$Properties|null} [subscribeMention] Subscribe subscribeMention
+         * @property {model.BoolValue.$Properties|null} [subscribePost] Subscribe subscribePost
+         * @property {number|Long|null} [threadId] Subscribe threadId
+         * @property {model.User.$Properties|null} [user] Subscribe user
+         * @property {model.Thread.$Properties|null} [thread] Subscribe thread
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a Subscribe.
+         * @memberof model
+         * @interface ISubscribe
+         * @augments model.Subscribe.$Properties
+         * @deprecated Use model.Subscribe.$Properties instead.
+         */
+
+        /**
+         * Shape of a Subscribe.
+         * @typedef {model.Subscribe.$Properties} model.Subscribe.$Shape
+         */
+
+        /**
+         * Constructs a new Subscribe.
+         * @memberof model
+         * @classdesc Represents a Subscribe.
+         * @constructor
+         * @param {model.Subscribe.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        const Subscribe = function (properties) {
+            if (properties)
+                for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * Subscribe model.
+         * @member {model.Model.$Properties|null|undefined} model
+         * @memberof model.Subscribe
+         * @instance
+         */
+        Subscribe.prototype.model = null;
+
+        /**
+         * Subscribe userId.
+         * @member {number|Long} userId
+         * @memberof model.Subscribe
+         * @instance
+         */
+        Subscribe.prototype.userId = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+
+        /**
+         * Subscribe subscribeMention.
+         * @member {model.BoolValue.$Properties|null|undefined} subscribeMention
+         * @memberof model.Subscribe
+         * @instance
+         */
+        Subscribe.prototype.subscribeMention = null;
+
+        /**
+         * Subscribe subscribePost.
+         * @member {model.BoolValue.$Properties|null|undefined} subscribePost
+         * @memberof model.Subscribe
+         * @instance
+         */
+        Subscribe.prototype.subscribePost = null;
+
+        /**
+         * Subscribe threadId.
+         * @member {number|Long} threadId
+         * @memberof model.Subscribe
+         * @instance
+         */
+        Subscribe.prototype.threadId = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+
+        /**
+         * Subscribe user.
+         * @member {model.User.$Properties|null|undefined} user
+         * @memberof model.Subscribe
+         * @instance
+         */
+        Subscribe.prototype.user = null;
+
+        /**
+         * Subscribe thread.
+         * @member {model.Thread.$Properties|null|undefined} thread
+         * @memberof model.Subscribe
+         * @instance
+         */
+        Subscribe.prototype.thread = null;
+
+        /**
+         * Creates a new Subscribe instance using the specified properties.
+         * @function create
+         * @memberof model.Subscribe
+         * @static
+         * @param {model.Subscribe.$Properties=} [properties] Properties to set
+         * @returns {model.Subscribe} Subscribe instance
+         * @type {{
+         *   (properties: model.Subscribe.$Shape): model.Subscribe & model.Subscribe.$Shape;
+         *   (properties?: model.Subscribe.$Properties): model.Subscribe;
+         * }}
+         */
+        Subscribe.create = function(properties) {
+            return new Subscribe(properties);
+        };
+
+        /**
+         * Encodes the specified Subscribe message. Does not implicitly {@link model.Subscribe.verify|verify} messages.
+         * @function encode
+         * @memberof model.Subscribe
+         * @static
+         * @param {model.Subscribe.$Properties} message Subscribe message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        Subscribe.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.model != null && $Object.hasOwnProperty.call(message, "model"))
+                $root.model.Model.encode(message.model, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.userId != null && $Object.hasOwnProperty.call(message, "userId") && (typeof message.userId === "object" ? message.userId.low || message.userId.high : message.userId !== 0))
+                writer.uint32(/* id 2, wireType 0 =*/16).uint64(message.userId);
+            if (message.subscribeMention != null && $Object.hasOwnProperty.call(message, "subscribeMention"))
+                $root.model.BoolValue.encode(message.subscribeMention, writer.uint32(/* id 3, wireType 2 =*/26).fork(), _depth + 1).ldelim();
+            if (message.subscribePost != null && $Object.hasOwnProperty.call(message, "subscribePost"))
+                $root.model.BoolValue.encode(message.subscribePost, writer.uint32(/* id 4, wireType 2 =*/34).fork(), _depth + 1).ldelim();
+            if (message.threadId != null && $Object.hasOwnProperty.call(message, "threadId") && (typeof message.threadId === "object" ? message.threadId.low || message.threadId.high : message.threadId !== 0))
+                writer.uint32(/* id 5, wireType 0 =*/40).uint64(message.threadId);
+            if (message.user != null && $Object.hasOwnProperty.call(message, "user"))
+                $root.model.User.encode(message.user, writer.uint32(/* id 6, wireType 2 =*/50).fork(), _depth + 1).ldelim();
+            if (message.thread != null && $Object.hasOwnProperty.call(message, "thread"))
+                $root.model.Thread.encode(message.thread, writer.uint32(/* id 7, wireType 2 =*/58).fork(), _depth + 1).ldelim();
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (let i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified Subscribe message, length delimited. Does not implicitly {@link model.Subscribe.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof model.Subscribe
+         * @static
+         * @param {model.Subscribe.$Properties} message Subscribe message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        Subscribe.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a Subscribe message from the specified reader or buffer.
+         * @function decode
+         * @memberof model.Subscribe
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {model.Subscribe & model.Subscribe.$Shape} Subscribe
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        Subscribe.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            let end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.model.Subscribe();
+            while (reader.pos < end) {
+                let start = reader.pos;
+                let tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                let wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.model = $root.model.Model.decode(reader, reader.uint32(), $undefined, _depth + 1, message.model);
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 0)
+                            break;
+                        if (typeof (value = reader.uint64()) === "object" ? value.low || value.high : value !== 0)
+                            message.userId = value;
+                        else
+                            delete message.userId;
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 2)
+                            break;
+                        message.subscribeMention = $root.model.BoolValue.decode(reader, reader.uint32(), $undefined, _depth + 1, message.subscribeMention);
+                        continue;
+                    }
+                case 4: {
+                        if (wireType !== 2)
+                            break;
+                        message.subscribePost = $root.model.BoolValue.decode(reader, reader.uint32(), $undefined, _depth + 1, message.subscribePost);
+                        continue;
+                    }
+                case 5: {
+                        if (wireType !== 0)
+                            break;
+                        if (typeof (value = reader.uint64()) === "object" ? value.low || value.high : value !== 0)
+                            message.threadId = value;
+                        else
+                            delete message.threadId;
+                        continue;
+                    }
+                case 6: {
+                        if (wireType !== 2)
+                            break;
+                        message.user = $root.model.User.decode(reader, reader.uint32(), $undefined, _depth + 1, message.user);
+                        continue;
+                    }
+                case 7: {
+                        if (wireType !== 2)
+                            break;
+                        message.thread = $root.model.Thread.decode(reader, reader.uint32(), $undefined, _depth + 1, message.thread);
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a Subscribe message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof model.Subscribe
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {model.Subscribe & model.Subscribe.$Shape} Subscribe
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        Subscribe.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a Subscribe message.
+         * @function verify
+         * @memberof model.Subscribe
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        Subscribe.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.model != null && $Object.hasOwnProperty.call(message, "model")) {
+                let error = $root.model.Model.verify(message.model, _depth + 1);
+                if (error)
+                    return "model." + error;
+            }
+            if (message.userId != null && $Object.hasOwnProperty.call(message, "userId"))
+                if (!$util.isInteger(message.userId) && !(message.userId && $util.isInteger(message.userId.low) && $util.isInteger(message.userId.high)))
+                    return "userId: integer|Long expected";
+            if (message.subscribeMention != null && $Object.hasOwnProperty.call(message, "subscribeMention")) {
+                let error = $root.model.BoolValue.verify(message.subscribeMention, _depth + 1);
+                if (error)
+                    return "subscribeMention." + error;
+            }
+            if (message.subscribePost != null && $Object.hasOwnProperty.call(message, "subscribePost")) {
+                let error = $root.model.BoolValue.verify(message.subscribePost, _depth + 1);
+                if (error)
+                    return "subscribePost." + error;
+            }
+            if (message.threadId != null && $Object.hasOwnProperty.call(message, "threadId"))
+                if (!$util.isInteger(message.threadId) && !(message.threadId && $util.isInteger(message.threadId.low) && $util.isInteger(message.threadId.high)))
+                    return "threadId: integer|Long expected";
+            if (message.user != null && $Object.hasOwnProperty.call(message, "user")) {
+                let error = $root.model.User.verify(message.user, _depth + 1);
+                if (error)
+                    return "user." + error;
+            }
+            if (message.thread != null && $Object.hasOwnProperty.call(message, "thread")) {
+                let error = $root.model.Thread.verify(message.thread, _depth + 1);
+                if (error)
+                    return "thread." + error;
+            }
+            return null;
+        };
+
+        /**
+         * Creates a Subscribe message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof model.Subscribe
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {model.Subscribe} Subscribe
+         */
+        Subscribe.fromObject = function (object, _depth) {
+            if (object instanceof $root.model.Subscribe)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".model.Subscribe: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            let message = new $root.model.Subscribe();
+            if (object.model != null) {
+                if (!$util.isObject(object.model))
+                    throw $TypeError(".model.Subscribe.model: object expected");
+                message.model = $root.model.Model.fromObject(object.model, _depth + 1);
+            }
+            if (object.userId != null)
+                if (typeof object.userId === "object" ? object.userId.low || object.userId.high : $Number(object.userId) !== 0)
+                    if ($util.Long)
+                        message.userId = $util.Long.fromValue(object.userId, true);
+                    else if (typeof object.userId === "string")
+                        message.userId = $parseInt(object.userId, 10);
+                    else if (typeof object.userId === "number")
+                        message.userId = object.userId;
+                    else if (typeof object.userId === "object")
+                        message.userId = new $util.LongBits(object.userId.low >>> 0, object.userId.high >>> 0).toNumber(true);
+            if (object.subscribeMention != null) {
+                if (!$util.isObject(object.subscribeMention))
+                    throw $TypeError(".model.Subscribe.subscribeMention: object expected");
+                message.subscribeMention = $root.model.BoolValue.fromObject(object.subscribeMention, _depth + 1);
+            }
+            if (object.subscribePost != null) {
+                if (!$util.isObject(object.subscribePost))
+                    throw $TypeError(".model.Subscribe.subscribePost: object expected");
+                message.subscribePost = $root.model.BoolValue.fromObject(object.subscribePost, _depth + 1);
+            }
+            if (object.threadId != null)
+                if (typeof object.threadId === "object" ? object.threadId.low || object.threadId.high : $Number(object.threadId) !== 0)
+                    if ($util.Long)
+                        message.threadId = $util.Long.fromValue(object.threadId, true);
+                    else if (typeof object.threadId === "string")
+                        message.threadId = $parseInt(object.threadId, 10);
+                    else if (typeof object.threadId === "number")
+                        message.threadId = object.threadId;
+                    else if (typeof object.threadId === "object")
+                        message.threadId = new $util.LongBits(object.threadId.low >>> 0, object.threadId.high >>> 0).toNumber(true);
+            if (object.user != null) {
+                if (!$util.isObject(object.user))
+                    throw $TypeError(".model.Subscribe.user: object expected");
+                message.user = $root.model.User.fromObject(object.user, _depth + 1);
+            }
+            if (object.thread != null) {
+                if (!$util.isObject(object.thread))
+                    throw $TypeError(".model.Subscribe.thread: object expected");
+                message.thread = $root.model.Thread.fromObject(object.thread, _depth + 1);
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a Subscribe message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof model.Subscribe
+         * @static
+         * @param {model.Subscribe} message Subscribe
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        Subscribe.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.model = null;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, true);
+                    object.userId = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                } else
+                    object.userId = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+                object.subscribeMention = null;
+                object.subscribePost = null;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, true);
+                    object.threadId = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                } else
+                    object.threadId = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+                object.user = null;
+                object.thread = null;
+            }
+            if (message.model != null && $Object.hasOwnProperty.call(message, "model"))
+                object.model = $root.model.Model.toObject(message.model, options, _depth + 1);
+            if (message.userId != null && $Object.hasOwnProperty.call(message, "userId"))
+                if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                    object.userId = typeof message.userId === "number" ? $BigInt(message.userId) : $util.Long.fromBits(message.userId.low >>> 0, message.userId.high >>> 0, true).toBigInt();
+                else if (typeof message.userId === "number")
+                    object.userId = options.longs === $String ? $String(message.userId) : message.userId;
+                else
+                    object.userId = options.longs === $String ? $util.Long.prototype.toString.call(message.userId) : options.longs === $Number ? new $util.LongBits(message.userId.low >>> 0, message.userId.high >>> 0).toNumber(true) : message.userId;
+            if (message.subscribeMention != null && $Object.hasOwnProperty.call(message, "subscribeMention"))
+                object.subscribeMention = $root.model.BoolValue.toObject(message.subscribeMention, options, _depth + 1);
+            if (message.subscribePost != null && $Object.hasOwnProperty.call(message, "subscribePost"))
+                object.subscribePost = $root.model.BoolValue.toObject(message.subscribePost, options, _depth + 1);
+            if (message.threadId != null && $Object.hasOwnProperty.call(message, "threadId"))
+                if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                    object.threadId = typeof message.threadId === "number" ? $BigInt(message.threadId) : $util.Long.fromBits(message.threadId.low >>> 0, message.threadId.high >>> 0, true).toBigInt();
+                else if (typeof message.threadId === "number")
+                    object.threadId = options.longs === $String ? $String(message.threadId) : message.threadId;
+                else
+                    object.threadId = options.longs === $String ? $util.Long.prototype.toString.call(message.threadId) : options.longs === $Number ? new $util.LongBits(message.threadId.low >>> 0, message.threadId.high >>> 0).toNumber(true) : message.threadId;
+            if (message.user != null && $Object.hasOwnProperty.call(message, "user"))
+                object.user = $root.model.User.toObject(message.user, options, _depth + 1);
+            if (message.thread != null && $Object.hasOwnProperty.call(message, "thread"))
+                object.thread = $root.model.Thread.toObject(message.thread, options, _depth + 1);
+            return object;
+        };
+
+        /**
+         * Converts this Subscribe to JSON.
+         * @function toJSON
+         * @memberof model.Subscribe
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        Subscribe.prototype.toJSON = function() {
+            return Subscribe.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for Subscribe
+         * @function getTypeUrl
+         * @memberof model.Subscribe
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        Subscribe.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/model.Subscribe";
+        };
+
+        return Subscribe;
+    })();
+
     model.CountReply = (function() {
 
         /**
@@ -20819,6 +21851,170 @@ export const model = $root.model = (() => {
             path: { value: "/model.TreeHole/GetAllNotifications" },
             requestType: { value: "NotificationQueryRequest" },
             responseType: { value: "NotificationResponse" },
+            requestStream: { value: $undefined },
+            responseStream: { value: $undefined }
+        });
+
+        /**
+         * Callback as used by {@link model.TreeHole#putNotificationRead}.
+         * @memberof model.TreeHole
+         * @typedef PutNotificationReadCallback
+         * @type {function}
+         * @param {Error|null} error Error, if any
+         * @param {model.EmptyRequest} [response] EmptyRequest
+         */
+
+        /**
+         * Calls PutNotificationRead.
+         * @memberof model.TreeHole
+         * @typedef PutNotificationRead
+         * @type {{
+         *   (request: model.INotification, callback: model.TreeHole.PutNotificationReadCallback): void;
+         *   (request: model.INotification): Promise<model.EmptyRequest>;
+         *   readonly name: "PutNotificationRead";
+         *   readonly path: "/model.TreeHole/PutNotificationRead";
+         *   readonly requestType: "Notification";
+         *   readonly responseType: "EmptyRequest";
+         *   readonly requestStream: undefined;
+         *   readonly responseStream: undefined;
+         * }}
+         */
+
+        /**
+         * Calls PutNotificationRead.
+         * @name model.TreeHole#putNotificationRead
+         * @type {model.TreeHole.PutNotificationRead}
+         */
+        $Object.defineProperties(TreeHole.prototype.putNotificationRead = function(request, callback) {
+            return $protobuf.rpc.Service.prototype.rpcCall.call(this, TreeHole.prototype.putNotificationRead, $root.model.Notification, $root.model.EmptyRequest, request, callback);
+        }, {
+            name: { value: "PutNotificationRead" },
+            path: { value: "/model.TreeHole/PutNotificationRead" },
+            requestType: { value: "Notification" },
+            responseType: { value: "EmptyRequest" },
+            requestStream: { value: $undefined },
+            responseStream: { value: $undefined }
+        });
+
+        /**
+         * Callback as used by {@link model.TreeHole#putAllNotificationRead}.
+         * @memberof model.TreeHole
+         * @typedef PutAllNotificationReadCallback
+         * @type {function}
+         * @param {Error|null} error Error, if any
+         * @param {model.EmptyRequest} [response] EmptyRequest
+         */
+
+        /**
+         * Calls PutAllNotificationRead.
+         * @memberof model.TreeHole
+         * @typedef PutAllNotificationRead
+         * @type {{
+         *   (request: model.IEmptyRequest, callback: model.TreeHole.PutAllNotificationReadCallback): void;
+         *   (request: model.IEmptyRequest): Promise<model.EmptyRequest>;
+         *   readonly name: "PutAllNotificationRead";
+         *   readonly path: "/model.TreeHole/PutAllNotificationRead";
+         *   readonly requestType: "EmptyRequest";
+         *   readonly responseType: "EmptyRequest";
+         *   readonly requestStream: undefined;
+         *   readonly responseStream: undefined;
+         * }}
+         */
+
+        /**
+         * Calls PutAllNotificationRead.
+         * @name model.TreeHole#putAllNotificationRead
+         * @type {model.TreeHole.PutAllNotificationRead}
+         */
+        $Object.defineProperties(TreeHole.prototype.putAllNotificationRead = function(request, callback) {
+            return $protobuf.rpc.Service.prototype.rpcCall.call(this, TreeHole.prototype.putAllNotificationRead, $root.model.EmptyRequest, $root.model.EmptyRequest, request, callback);
+        }, {
+            name: { value: "PutAllNotificationRead" },
+            path: { value: "/model.TreeHole/PutAllNotificationRead" },
+            requestType: { value: "EmptyRequest" },
+            responseType: { value: "EmptyRequest" },
+            requestStream: { value: $undefined },
+            responseStream: { value: $undefined }
+        });
+
+        /**
+         * Callback as used by {@link model.TreeHole#getSubscribe}.
+         * @memberof model.TreeHole
+         * @typedef GetSubscribeCallback
+         * @type {function}
+         * @param {Error|null} error Error, if any
+         * @param {model.Subscribe} [response] Subscribe
+         */
+
+        /**
+         * Calls GetSubscribe.
+         * @memberof model.TreeHole
+         * @typedef GetSubscribe
+         * @type {{
+         *   (request: model.ISubscribe, callback: model.TreeHole.GetSubscribeCallback): void;
+         *   (request: model.ISubscribe): Promise<model.Subscribe>;
+         *   readonly name: "GetSubscribe";
+         *   readonly path: "/model.TreeHole/GetSubscribe";
+         *   readonly requestType: "Subscribe";
+         *   readonly responseType: "Subscribe";
+         *   readonly requestStream: undefined;
+         *   readonly responseStream: undefined;
+         * }}
+         */
+
+        /**
+         * Calls GetSubscribe.
+         * @name model.TreeHole#getSubscribe
+         * @type {model.TreeHole.GetSubscribe}
+         */
+        $Object.defineProperties(TreeHole.prototype.getSubscribe = function(request, callback) {
+            return $protobuf.rpc.Service.prototype.rpcCall.call(this, TreeHole.prototype.getSubscribe, $root.model.Subscribe, $root.model.Subscribe, request, callback);
+        }, {
+            name: { value: "GetSubscribe" },
+            path: { value: "/model.TreeHole/GetSubscribe" },
+            requestType: { value: "Subscribe" },
+            responseType: { value: "Subscribe" },
+            requestStream: { value: $undefined },
+            responseStream: { value: $undefined }
+        });
+
+        /**
+         * Callback as used by {@link model.TreeHole#putSubscribe}.
+         * @memberof model.TreeHole
+         * @typedef PutSubscribeCallback
+         * @type {function}
+         * @param {Error|null} error Error, if any
+         * @param {model.Subscribe} [response] Subscribe
+         */
+
+        /**
+         * Calls PutSubscribe.
+         * @memberof model.TreeHole
+         * @typedef PutSubscribe
+         * @type {{
+         *   (request: model.ISubscribe, callback: model.TreeHole.PutSubscribeCallback): void;
+         *   (request: model.ISubscribe): Promise<model.Subscribe>;
+         *   readonly name: "PutSubscribe";
+         *   readonly path: "/model.TreeHole/PutSubscribe";
+         *   readonly requestType: "Subscribe";
+         *   readonly responseType: "Subscribe";
+         *   readonly requestStream: undefined;
+         *   readonly responseStream: undefined;
+         * }}
+         */
+
+        /**
+         * Calls PutSubscribe.
+         * @name model.TreeHole#putSubscribe
+         * @type {model.TreeHole.PutSubscribe}
+         */
+        $Object.defineProperties(TreeHole.prototype.putSubscribe = function(request, callback) {
+            return $protobuf.rpc.Service.prototype.rpcCall.call(this, TreeHole.prototype.putSubscribe, $root.model.Subscribe, $root.model.Subscribe, request, callback);
+        }, {
+            name: { value: "PutSubscribe" },
+            path: { value: "/model.TreeHole/PutSubscribe" },
+            requestType: { value: "Subscribe" },
+            responseType: { value: "Subscribe" },
             requestStream: { value: $undefined },
             responseStream: { value: $undefined }
         });

@@ -74,7 +74,7 @@ export function useDeletePost(client: TreeHoleClient, threadId: string) {
         return post;
       };
       for (const queryKey of queryKeys) {
-        queryClient.setQueriesData<InfiniteData<PostsPage, string>>(
+        queryClient.setQueriesData<InfiniteData<PostsPage, unknown>>(
           { queryKey },
           (data) =>
             data && {

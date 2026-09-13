@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useIsMutating } from '@tanstack/react-query';
 import { Pin } from 'lucide-react';
@@ -14,6 +14,7 @@ import {
 } from './forum-data';
 import { PostInteractionControls, ThreadInteractionControls } from './interaction-controls';
 import type { PostView, TreeHoleClient } from '@treehole/api';
+import { SubscriptionPanel } from './features/notifications/subscription-panel';
 import { ReplyComposer } from './features/compose/composers';
 import { isThreadNotFound } from './errors';
 import {
@@ -81,10 +82,16 @@ export function ThreadFeedPage({ client, title, mode, categoryId, tagId }: Threa
 export function ThreadPage({
   client,
   threadId,
+  initialFloor = '0',
 }: {
   readonly client: TreeHoleClient;
   readonly threadId: string;
+  readonly initialFloor?: string;
 }) {
+  const [targetFloor, setTargetFloor] = useState(initialFloor);
+  const scrolledFloor = useRef<string | null>(null);
+  const [subscriptionOpen, setSubscriptionOpen] = useState(false);
+  const subscriptionPending = useIsMutating({ mutationKey: ['subscription-write', threadId] }) > 0;
   const [onlyAuthor, setOnlyAuthor] = useState(false);
   const [postSort, setPostSort] = useState(model.Sort.SORTASC);
   const [replyTarget, setReplyTarget] = useState<PostView | null | undefined>(undefined);
@@ -93,7 +100,7 @@ export function ThreadPage({
   const moderationPending = useIsMutating({ mutationKey: ['moderation', threadId] }) > 0;
   const thread = useThread(client, threadId);
   const missing = isThreadNotFound(thread.error);
-  const posts = useThreadPosts(client, threadId, onlyAuthor, postSort, !missing);
+  const posts = useThreadPosts(client, threadId, onlyAuthor, postSort, !missing, targetFloor);
   const postItems = flattenPostPages(posts.data);
   const currentReplyTarget = replyTarget
     ? (postItems.find((post) => post.id === replyTarget.id) ?? replyTarget)
@@ -104,6 +111,15 @@ export function ThreadPage({
       document.getElementById('reply-composer')?.scrollIntoView({ block: 'start' });
     }
   }, [replyTarget]);
+
+  useEffect(() => {
+    if (targetFloor === '0' || scrolledFloor.current === targetFloor) return;
+    const element = document.getElementById('post-floor-' + targetFloor);
+    if (element) {
+      element.scrollIntoView({ block: 'start' });
+      scrolledFloor.current = targetFloor;
+    }
+  }, [targetFloor, posts.data]);
 
   if (missing) {
     return (
@@ -164,23 +180,40 @@ export function ThreadPage({
             <ThreadInteractionControls
               client={client}
               thread={thread.data}
-              disabled={replyPending || moderationPending}
+              disabled={replyPending || moderationPending || subscriptionPending}
             />
           </div>
           <div className="mt-4 flex items-center gap-3">
             <span className="text-sm text-ink-muted">主题 #{thread.data.id}</span>
             <Button
               type="button"
-              disabled={thread.data.isReadOnly || replyPending || moderationPending}
+              disabled={
+                thread.data.isReadOnly || replyPending || moderationPending || subscriptionPending
+              }
               onClick={() => setReplyTarget(null)}
             >
               {thread.data.isReadOnly ? '本主题帖禁止回复' : '回复主题'}
+            </Button>
+            <Button
+              type="button"
+              disabled={replyPending || moderationPending || subscriptionPending}
+              onClick={() => setSubscriptionOpen((value) => !value)}
+            >
+              订阅设置
             </Button>
           </div>
         </article>
       ) : null}
       {thread.data ? <div role="separator" aria-hidden="true" className="h-px bg-line" /> : null}
 
+      {thread.data && subscriptionOpen ? (
+        <SubscriptionPanel
+          client={client}
+          threadId={threadId}
+          disabled={replyPending || moderationPending}
+          onClose={() => setSubscriptionOpen(false)}
+        />
+      ) : null}
       {thread.data && replyTarget !== undefined ? (
         <ReplyComposer
           client={client}
@@ -190,11 +223,12 @@ export function ThreadPage({
               ? null
               : currentReplyTarget
           }
-          disabled={moderationPending}
+          disabled={moderationPending || subscriptionPending}
           onSelectReply={setReplyTarget}
           onPendingChange={setReplyPending}
           onClose={() => setReplyTarget(undefined)}
           onSent={(post) => {
+            setTargetFloor('0');
             setSentPost(post);
             setReplyTarget(undefined);
             setOnlyAuthor(false);
@@ -215,7 +249,9 @@ export function ThreadPage({
             <Button
               type="button"
               size="sm"
-              disabled={posts.isFetching || replyPending || moderationPending}
+              disabled={
+                posts.isFetching || replyPending || moderationPending || subscriptionPending
+              }
               onClick={() => void posts.refetch()}
             >
               {posts.isFetching ? '读取中…' : '刷新回复'}
@@ -227,7 +263,10 @@ export function ThreadPage({
                 'border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
                 onlyAuthor ? 'font-semibold text-ink' : 'text-ink-muted hover:text-ink',
               )}
-              onClick={() => setOnlyAuthor((value) => !value)}
+              onClick={() => {
+                setTargetFloor('0');
+                setOnlyAuthor((value) => !value);
+              }}
             >
               只看楼主
             </button>
@@ -240,7 +279,10 @@ export function ThreadPage({
                   ? 'font-semibold text-ink'
                   : 'text-ink-muted hover:text-ink',
               )}
-              onClick={() => setPostSort(model.Sort.SORTASC)}
+              onClick={() => {
+                setTargetFloor('0');
+                setPostSort(model.Sort.SORTASC);
+              }}
             >
               最早
             </button>
@@ -253,12 +295,30 @@ export function ThreadPage({
                   ? 'font-semibold text-ink'
                   : 'text-ink-muted hover:text-ink',
               )}
-              onClick={() => setPostSort(model.Sort.SORTDESC)}
+              onClick={() => {
+                setTargetFloor('0');
+                setPostSort(model.Sort.SORTDESC);
+              }}
             >
               最新
             </button>
           </div>
         </div>
+        {targetFloor !== '0' ? (
+          <div className="flex flex-wrap items-center gap-3 text-sm text-ink-muted">
+            <span>
+              通知目标：第 {targetFloor} 楼。
+              {!posts.isFetching &&
+              !posts.isError &&
+              !postItems.some((post) => post.floor === targetFloor)
+                ? '当前读取范围内未找到目标楼层。'
+                : ''}
+            </span>
+            <Button type="button" size="sm" onClick={() => setTargetFloor('0')}>
+              从第 1 楼查看
+            </Button>
+          </div>
+        ) : null}
         {posts.isPending ? <LoadingState label="加载回复中…" /> : null}
         {posts.isError ? <RequestError error={posts.error} /> : null}
         <ThreadReplyList
@@ -271,7 +331,11 @@ export function ThreadPage({
                 type="button"
                 size="sm"
                 disabled={
-                  !thread.data || thread.data.isReadOnly || replyPending || moderationPending
+                  !thread.data ||
+                  thread.data.isReadOnly ||
+                  replyPending ||
+                  moderationPending ||
+                  subscriptionPending
                 }
                 onClick={() => setReplyTarget(post)}
               >
@@ -281,7 +345,7 @@ export function ThreadPage({
                 client={client}
                 threadId={threadId}
                 post={post}
-                disabled={replyPending || moderationPending}
+                disabled={replyPending || moderationPending || subscriptionPending}
               />
             </div>
           )}

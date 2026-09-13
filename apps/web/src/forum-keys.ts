@@ -15,12 +15,19 @@ export const forumKeys = {
   userPosts: ['user-posts'] as const,
   unreadNotificationCount: ['unread-notification-count'] as const,
   notifications: ['notifications'] as const,
+  subscription: (threadId: string) => ['subscription', threadId] as const,
   notificationFeed: (onlyUnread: boolean) => ['notifications', onlyUnread] as const,
   identityQuota: ['identity-quota'] as const,
   punishments: ['punishments'] as const,
   thread: (threadId: string) => ['thread', threadId] as const,
   threadPosts: ['thread-posts'] as const,
-  threadPostFeed: (threadId: string, onlyAuthor: boolean, sort = 0) =>
-    ['thread-posts', threadId, onlyAuthor, sort] as const,
+  threadPostFeed: (threadId: string, onlyAuthor: boolean, sort = 0, initialFloor = '0') =>
+    [
+      'thread-posts',
+      threadId,
+      onlyAuthor,
+      sort,
+      ...(initialFloor === '0' ? [] : [initialFloor]),
+    ] as const,
   searchThreads: (keyword: string) => ['search-threads', keyword] as const,
 } as const;

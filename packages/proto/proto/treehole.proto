@@ -422,6 +422,29 @@ message NotificationResponse {
   repeated Notification notifications = 1;
 }
 
+message SystemMessage {
+  Model model = 1;
+  string title = 2;
+  string body = 3;
+  BoolValue can_rebuttal = 4;
+  BoolValue has_rebuttal = 5;
+  BoolValue rebuttal_rejected = 6;
+  UInt64Value from_thread_id = 7;
+  UInt64Value from_post_id = 8;
+  Thread from_thread = 9;
+  Post from_post = 10;
+}
+
+message Subscribe {
+  Model model = 1;
+  uint64 user_id = 2;
+  BoolValue subscribe_mention = 3;
+  BoolValue subscribe_post = 4;
+  uint64 thread_id = 5;
+  User user = 6;
+  Thread thread = 7;
+}
+
 message CountReply {
   uint64 count = 1;
 }
@@ -492,6 +515,10 @@ service TreeHole {
 
   rpc GetUnreadNotificationCount(EmptyRequest) returns (CountReply);
   rpc GetAllNotifications(NotificationQueryRequest) returns (NotificationResponse);
+  rpc PutNotificationRead(Notification) returns (EmptyRequest);
+  rpc PutAllNotificationRead(EmptyRequest) returns (EmptyRequest);
+  rpc GetSubscribe(Subscribe) returns (Subscribe);
+  rpc PutSubscribe(Subscribe) returns (Subscribe);
   rpc GetCreateIdentityQuota(EmptyRequest) returns (QuotaResponse);
   rpc CreateIdentity(EmptyRequest) returns (User);
   rpc DisableIdentity(Identity) returns (User);

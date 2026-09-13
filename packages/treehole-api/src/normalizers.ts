@@ -104,6 +104,8 @@ export interface PostReplyView {
 }
 
 export interface NotificationView {
+  readonly raw?: model.Notification.$Properties;
+  readonly source?: NotificationSourceView;
   readonly id: string;
   readonly type: model.NotificationType;
   readonly message: string;
@@ -113,6 +115,33 @@ export interface NotificationView {
   readonly targetId: string;
   readonly lastUpdateAt: string;
   readonly updatedAt: string;
+}
+
+export type NotificationSourceView =
+  | { readonly kind: 'thread'; readonly thread: ThreadView }
+  | { readonly kind: 'post'; readonly post: PostView }
+  | { readonly kind: 'system'; readonly message: SystemMessageView }
+  | { readonly kind: 'unknown'; readonly typeUrl: string; readonly reason: string };
+
+export interface SystemMessageView {
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+  readonly createdAt: string;
+  readonly fromThread: ThreadView | null;
+  readonly fromPost: PostView | null;
+}
+
+export interface SubscribeView {
+  readonly subscribeMention: boolean | null;
+  readonly subscribePost: boolean | null;
+}
+
+export function normalizeSubscribe(value: model.Subscribe.$Properties): SubscribeView {
+  return {
+    subscribeMention: value.subscribeMention ? (value.subscribeMention.value ?? false) : null,
+    subscribePost: value.subscribePost ? (value.subscribePost.value ?? false) : null,
+  };
 }
 
 export interface IdentityQuotaView {
@@ -283,6 +312,8 @@ export function normalizeNotification(
   notification: model.Notification.$Properties,
 ): NotificationView {
   return {
+    raw: notification,
+    source: normalizeNotificationSource(notification),
     id: int64ToString(notification.model?.id),
     type: notification.type ?? model.NotificationType.THREADREPLIED,
     message: notification.message ?? '',
@@ -293,6 +324,46 @@ export function normalizeNotification(
     lastUpdateAt: int64ToString(notification.lastUpdateAt),
     updatedAt: epochTimeToIso(notification.lastUpdateAt),
   };
+}
+
+function normalizeNotificationSource(
+  notification: model.Notification.$Properties,
+): NotificationSourceView {
+  const source = notification.source;
+  const typeUrl = source?.typeUrl ?? '';
+  const messageType = typeUrl.split('/').at(-1);
+  if (!source?.value) return { kind: 'unknown', typeUrl, reason: '通知没有来源内容。' };
+  try {
+    switch (notification.type ?? model.NotificationType.THREADREPLIED) {
+      case model.NotificationType.THREADREPLIED:
+        if (messageType === 'model.Thread')
+          return { kind: 'thread', thread: normalizeThread(model.Thread.decode(source.value)) };
+        break;
+      case model.NotificationType.POSTREPLIED:
+        if (messageType === 'model.Post')
+          return { kind: 'post', post: normalizePost(model.Post.decode(source.value)) };
+        break;
+      case model.NotificationType.SYSTEM:
+        if (messageType === 'model.SystemMessage') {
+          const message = model.SystemMessage.decode(source.value);
+          return {
+            kind: 'system',
+            message: {
+              id: int64ToString(message.model?.id),
+              title: message.title,
+              body: message.body,
+              createdAt: timestampToIso(message.model?.createdAt),
+              fromThread: message.fromThread ? normalizeThread(message.fromThread) : null,
+              fromPost: message.fromPost ? normalizePost(message.fromPost) : null,
+            },
+          };
+        }
+        break;
+    }
+    return { kind: 'unknown', typeUrl, reason: '暂不支持此通知来源类型。' };
+  } catch {
+    return { kind: 'unknown', typeUrl, reason: '通知来源内容无法解析。' };
+  }
 }
 
 export function normalizeIdentityQuota(quota: model.QuotaResponse.$Properties): IdentityQuotaView {

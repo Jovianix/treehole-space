@@ -1,28 +1,26 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRightLeft, Trash2 } from 'lucide-react';
 
 import {
-  flattenNotificationPages,
   flattenPostPages,
   flattenThreadPages,
   useIdentityQuota,
-  useNotifications,
   usePersonalThreadFeed,
   useProfile,
-  useUnreadNotificationCount,
   useUserPosts,
   type PersonalThreadFeedMode,
 } from './forum-data';
 import { useCreateIdentity, useDisableIdentity, useSetActiveIdentity } from './forum-mutations';
-import type { IdentityView, NotificationView, TreeHoleClient } from '@treehole/api';
+import type { IdentityView, TreeHoleClient } from '@treehole/api';
 import { model } from '@treehole/proto';
 import { PostList, ThreadList } from './features/forum/forum-components';
-import { EmptyState, LoadMoreButton, LoadingState, RequestError } from './shared/ui/async-state';
+import { EmptyState, LoadingState, RequestError } from './shared/ui/async-state';
 import { Button } from './shared/ui/button';
 import { formatDateOnly, formatDateTime } from './shared/date';
 import { InfiniteScrollTrigger } from './shared/ui/infinite-scroll';
 import { ThemeSwitcher } from './shared/ui/theme-switcher';
+
+export { NotificationsPage } from './features/notifications/notifications-page';
 
 export function ProfilePage({
   client,
@@ -205,51 +203,6 @@ export function PersonalPostsPage({ client }: { readonly client: TreeHoleClient 
   );
 }
 
-export function NotificationsPage({ client }: { readonly client: TreeHoleClient }) {
-  const [onlyUnread, setOnlyUnread] = useState(false);
-  const unreadCount = useUnreadNotificationCount(client);
-  const query = useNotifications(client, onlyUnread);
-  const notifications = flattenNotificationPages(query.data);
-
-  return (
-    <section className="space-y-5">
-      <h2 className="text-2xl font-semibold tracking-tight text-ink">通知</h2>
-      <p className="text-sm text-ink-muted">此页面只读取通知，不会自动标记单条或全部通知为已读。</p>
-      {unreadCount.isPending ? <LoadingState label="读取未读数量中…" /> : null}
-      {unreadCount.isError ? <RequestError error={unreadCount.error} /> : null}
-      {unreadCount.data ? (
-        <p className="inline-flex rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand-strong">
-          未读通知：{unreadCount.data}
-        </p>
-      ) : null}
-      <p>
-        <label className="inline-flex items-center gap-2 text-sm text-ink-muted">
-          <input
-            className="size-4 accent-brand"
-            type="checkbox"
-            checked={onlyUnread}
-            onChange={(event) => setOnlyUnread(event.target.checked)}
-          />{' '}
-          仅显示未读
-        </label>
-      </p>
-      {query.isPending ? <LoadingState label="加载通知中…" /> : null}
-      {query.isError ? <RequestError error={query.error} /> : null}
-      {!query.isPending && !query.isError && notifications.length === 0 ? (
-        <EmptyState label="暂无通知。" />
-      ) : null}
-      <NotificationItems notifications={notifications} />
-      <LoadMoreButton
-        hasNextPage={query.hasNextPage}
-        isFetchingNextPage={query.isFetchingNextPage}
-        hasItems={notifications.length > 0}
-        label="加载更多通知"
-        onLoadMore={() => void query.fetchNextPage()}
-      />
-    </section>
-  );
-}
-
 function IdentityItems({
   client,
   identities,
@@ -357,49 +310,10 @@ function compareIdentityCreatedAt(left: IdentityView, right: IdentityView): numb
   return leftValid && rightValid ? rightTime - leftTime : 0;
 }
 
-function NotificationItems({
-  notifications,
-}: {
-  readonly notifications: readonly NotificationView[];
-}) {
-  return (
-    <ul className="m-0 space-y-3 p-0">
-      {notifications.map((notification, index) => (
-        <li
-          key={notification.id || `notification-${index}`}
-          className="list-none rounded-xl border border-line bg-surface p-4 shadow-sm"
-        >
-          <article>
-            <h3 className="text-sm font-semibold text-ink">
-              {notificationTypeLabel(notification.type)}
-              {notification.hasRead ? '（已读）' : '（未读）'}
-            </h3>
-            <p className="mt-2 text-sm leading-6 text-ink-muted">
-              {notification.message || '没有通知正文。'}
-            </p>
-            {notification.count !== '0' ? (
-              <p className="mt-2 text-xs text-ink-muted">数量：{notification.count}</p>
-            ) : null}
-            <p className="mt-1 text-xs text-ink-muted">
-              更新时间：{notification.updatedAt || notification.lastUpdateAt}
-            </p>
-          </article>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function identityStatusLabel(status: model.IdentityStatus): string {
   if (status === model.IdentityStatus.IDENTITYSTATUSDELETED) return '已删除';
   if (status === model.IdentityStatus.IDENTITYSTATUSBANNED) return '已封禁';
   return '正常';
-}
-
-function notificationTypeLabel(type: model.NotificationType): string {
-  if (type === model.NotificationType.POSTREPLIED) return '回复被回应';
-  if (type === model.NotificationType.SYSTEM) return '系统通知';
-  return '主题有新回复';
 }
 
 function identitySummary(identityCount: number | undefined, remain: string | undefined): string {

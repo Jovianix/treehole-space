@@ -110,6 +110,12 @@ export interface PutReportInput {
   readonly type?: model.ReportType;
 }
 
+export interface PutSubscribeInput {
+  readonly threadId: Int64Input;
+  readonly subscribeMention: boolean;
+  readonly subscribePost: boolean;
+}
+
 export class TreeHoleClient {
   constructor(
     private readonly transport: UnaryTransport,
@@ -486,6 +492,57 @@ export class TreeHoleClient {
       `${TREEHOLE_SERVICE}/GetAllNotifications`,
       requestBytes,
       model.NotificationResponse.decode,
+      options,
+    );
+  }
+
+  async putNotificationRead(
+    notification: model.Notification.$Properties,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.EmptyRequest>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/PutNotificationRead`,
+      model.Notification.encode({ ...notification, hasRead: true }).finish(),
+      model.EmptyRequest.decode,
+      options,
+    );
+  }
+
+  async putAllNotificationRead(
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.EmptyRequest>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/PutAllNotificationRead`,
+      emptyRequestBytes(),
+      model.EmptyRequest.decode,
+      options,
+    );
+  }
+
+  async getSubscribe(
+    threadId: Int64Input,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.Subscribe>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetSubscribe`,
+      model.Subscribe.encode({ threadId: toUnsignedLong(threadId) }).finish(),
+      model.Subscribe.decode,
+      options,
+    );
+  }
+
+  async putSubscribe(
+    input: PutSubscribeInput,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.Subscribe>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/PutSubscribe`,
+      model.Subscribe.encode({
+        threadId: toUnsignedLong(input.threadId),
+        subscribeMention: input.subscribeMention ? { value: true } : {},
+        subscribePost: input.subscribePost ? { value: true } : {},
+      }).finish(),
+      model.Subscribe.decode,
       options,
     );
   }

@@ -187,7 +187,11 @@ export function ThreadReplyList({
       {posts.map((post, index) => {
         if (post.status === model.PostStatus.POSTSTATUSKILLED) {
           return (
-            <li key={post.id || `${keyPrefix}-${index}`} className="py-5 text-sm text-ink-muted">
+            <li
+              id={`post-floor-${post.floor}`}
+              key={post.id || `${keyPrefix}-${index}`}
+              className="scroll-mt-20 py-5 text-sm text-ink-muted"
+            >
               <p>此楼已被删除。</p>
               <p className="mt-2 text-xs"># {post.floor}</p>
             </li>
@@ -198,7 +202,11 @@ export function ThreadReplyList({
         );
 
         return (
-          <li key={post.id || `${keyPrefix}-${index}`} className="pt-5 first:pt-0">
+          <li
+            id={`post-floor-${post.floor}`}
+            key={post.id || `${keyPrefix}-${index}`}
+            className="scroll-mt-20 pt-5 first:pt-0"
+          >
             <article className="pb-5">
               <header className="flex items-center justify-between gap-3 text-sm">
                 <p className="m-0 flex min-w-0 items-center gap-2 text-ink">

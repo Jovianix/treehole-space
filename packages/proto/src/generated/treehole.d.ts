@@ -6062,6 +6062,330 @@ export namespace model {
     }
 
     /**
+     * Properties of a SystemMessage.
+     * @deprecated Use model.SystemMessage.$Properties instead.
+     */
+    interface ISystemMessage extends model.SystemMessage.$Properties {
+    }
+
+    /** Represents a SystemMessage. */
+    class SystemMessage {
+
+        /**
+         * Constructs a new SystemMessage.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: model.SystemMessage.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** SystemMessage model. */
+        model?: (model.Model.$Properties|null);
+
+        /** SystemMessage title. */
+        title: string;
+
+        /** SystemMessage body. */
+        body: string;
+
+        /** SystemMessage canRebuttal. */
+        canRebuttal?: (model.BoolValue.$Properties|null);
+
+        /** SystemMessage hasRebuttal. */
+        hasRebuttal?: (model.BoolValue.$Properties|null);
+
+        /** SystemMessage rebuttalRejected. */
+        rebuttalRejected?: (model.BoolValue.$Properties|null);
+
+        /** SystemMessage fromThreadId. */
+        fromThreadId?: (model.UInt64Value.$Properties|null);
+
+        /** SystemMessage fromPostId. */
+        fromPostId?: (model.UInt64Value.$Properties|null);
+
+        /** SystemMessage fromThread. */
+        fromThread?: (model.Thread.$Properties|null);
+
+        /** SystemMessage fromPost. */
+        fromPost?: (model.Post.$Properties|null);
+
+        /**
+         * Creates a new SystemMessage instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns SystemMessage instance
+         */
+        static create(properties: model.SystemMessage.$Shape): model.SystemMessage & model.SystemMessage.$Shape;
+        static create(properties?: model.SystemMessage.$Properties): model.SystemMessage;
+
+        /**
+         * Encodes the specified SystemMessage message. Does not implicitly {@link model.SystemMessage.verify|verify} messages.
+         * @param message SystemMessage message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: model.SystemMessage.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified SystemMessage message, length delimited. Does not implicitly {@link model.SystemMessage.verify|verify} messages.
+         * @param message SystemMessage message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: model.SystemMessage.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a SystemMessage message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {model.SystemMessage & model.SystemMessage.$Shape} SystemMessage
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): model.SystemMessage & model.SystemMessage.$Shape;
+
+        /**
+         * Decodes a SystemMessage message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {model.SystemMessage & model.SystemMessage.$Shape} SystemMessage
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): model.SystemMessage & model.SystemMessage.$Shape;
+
+        /**
+         * Verifies a SystemMessage message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a SystemMessage message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns SystemMessage
+         */
+        static fromObject(object: { [k: string]: any }): model.SystemMessage;
+
+        /**
+         * Creates a plain object from a SystemMessage message. Also converts values to other types if specified.
+         * @param message SystemMessage
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: model.SystemMessage, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this SystemMessage to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for SystemMessage
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace SystemMessage {
+
+        /** Properties of a SystemMessage. */
+        interface $Properties {
+
+            /** SystemMessage model */
+            model?: (model.Model.$Properties|null);
+
+            /** SystemMessage title */
+            title?: (string|null);
+
+            /** SystemMessage body */
+            body?: (string|null);
+
+            /** SystemMessage canRebuttal */
+            canRebuttal?: (model.BoolValue.$Properties|null);
+
+            /** SystemMessage hasRebuttal */
+            hasRebuttal?: (model.BoolValue.$Properties|null);
+
+            /** SystemMessage rebuttalRejected */
+            rebuttalRejected?: (model.BoolValue.$Properties|null);
+
+            /** SystemMessage fromThreadId */
+            fromThreadId?: (model.UInt64Value.$Properties|null);
+
+            /** SystemMessage fromPostId */
+            fromPostId?: (model.UInt64Value.$Properties|null);
+
+            /** SystemMessage fromThread */
+            fromThread?: (model.Thread.$Properties|null);
+
+            /** SystemMessage fromPost */
+            fromPost?: (model.Post.$Properties|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a SystemMessage. */
+        type $Shape = model.SystemMessage.$Properties;
+    }
+
+    /**
+     * Properties of a Subscribe.
+     * @deprecated Use model.Subscribe.$Properties instead.
+     */
+    interface ISubscribe extends model.Subscribe.$Properties {
+    }
+
+    /** Represents a Subscribe. */
+    class Subscribe {
+
+        /**
+         * Constructs a new Subscribe.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: model.Subscribe.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** Subscribe model. */
+        model?: (model.Model.$Properties|null);
+
+        /** Subscribe userId. */
+        userId: (number|Long);
+
+        /** Subscribe subscribeMention. */
+        subscribeMention?: (model.BoolValue.$Properties|null);
+
+        /** Subscribe subscribePost. */
+        subscribePost?: (model.BoolValue.$Properties|null);
+
+        /** Subscribe threadId. */
+        threadId: (number|Long);
+
+        /** Subscribe user. */
+        user?: (model.User.$Properties|null);
+
+        /** Subscribe thread. */
+        thread?: (model.Thread.$Properties|null);
+
+        /**
+         * Creates a new Subscribe instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns Subscribe instance
+         */
+        static create(properties: model.Subscribe.$Shape): model.Subscribe & model.Subscribe.$Shape;
+        static create(properties?: model.Subscribe.$Properties): model.Subscribe;
+
+        /**
+         * Encodes the specified Subscribe message. Does not implicitly {@link model.Subscribe.verify|verify} messages.
+         * @param message Subscribe message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: model.Subscribe.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified Subscribe message, length delimited. Does not implicitly {@link model.Subscribe.verify|verify} messages.
+         * @param message Subscribe message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: model.Subscribe.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a Subscribe message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {model.Subscribe & model.Subscribe.$Shape} Subscribe
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): model.Subscribe & model.Subscribe.$Shape;
+
+        /**
+         * Decodes a Subscribe message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {model.Subscribe & model.Subscribe.$Shape} Subscribe
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): model.Subscribe & model.Subscribe.$Shape;
+
+        /**
+         * Verifies a Subscribe message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a Subscribe message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns Subscribe
+         */
+        static fromObject(object: { [k: string]: any }): model.Subscribe;
+
+        /**
+         * Creates a plain object from a Subscribe message. Also converts values to other types if specified.
+         * @param message Subscribe
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: model.Subscribe, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this Subscribe to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for Subscribe
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace Subscribe {
+
+        /** Properties of a Subscribe. */
+        interface $Properties {
+
+            /** Subscribe model */
+            model?: (model.Model.$Properties|null);
+
+            /** Subscribe userId */
+            userId?: (number|Long|null);
+
+            /** Subscribe subscribeMention */
+            subscribeMention?: (model.BoolValue.$Properties|null);
+
+            /** Subscribe subscribePost */
+            subscribePost?: (model.BoolValue.$Properties|null);
+
+            /** Subscribe threadId */
+            threadId?: (number|Long|null);
+
+            /** Subscribe user */
+            user?: (model.User.$Properties|null);
+
+            /** Subscribe thread */
+            thread?: (model.Thread.$Properties|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a Subscribe. */
+        type $Shape = model.Subscribe.$Properties;
+    }
+
+    /**
      * Properties of a CountReply.
      * @deprecated Use model.CountReply.$Properties instead.
      */
@@ -6747,6 +7071,18 @@ export namespace model {
         /** Calls GetAllNotifications. */
         getAllNotifications: model.TreeHole.GetAllNotifications;
 
+        /** Calls PutNotificationRead. */
+        putNotificationRead: model.TreeHole.PutNotificationRead;
+
+        /** Calls PutAllNotificationRead. */
+        putAllNotificationRead: model.TreeHole.PutAllNotificationRead;
+
+        /** Calls GetSubscribe. */
+        getSubscribe: model.TreeHole.GetSubscribe;
+
+        /** Calls PutSubscribe. */
+        putSubscribe: model.TreeHole.PutSubscribe;
+
         /** Calls GetCreateIdentityQuota. */
         getCreateIdentityQuota: model.TreeHole.GetCreateIdentityQuota;
 
@@ -7369,6 +7705,82 @@ export namespace model {
           readonly path: "/model.TreeHole/GetAllNotifications";
           readonly requestType: "NotificationQueryRequest";
           readonly responseType: "NotificationResponse";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#putNotificationRead}.
+         * @param error Error, if any
+         * @param [response] EmptyRequest
+         */
+        type PutNotificationReadCallback = (error: (Error|null), response?: model.EmptyRequest) => void;
+
+        /** Calls PutNotificationRead. */
+        type PutNotificationRead = {
+          (request: model.INotification, callback: model.TreeHole.PutNotificationReadCallback): void;
+          (request: model.INotification): Promise<model.EmptyRequest>;
+          readonly name: "PutNotificationRead";
+          readonly path: "/model.TreeHole/PutNotificationRead";
+          readonly requestType: "Notification";
+          readonly responseType: "EmptyRequest";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#putAllNotificationRead}.
+         * @param error Error, if any
+         * @param [response] EmptyRequest
+         */
+        type PutAllNotificationReadCallback = (error: (Error|null), response?: model.EmptyRequest) => void;
+
+        /** Calls PutAllNotificationRead. */
+        type PutAllNotificationRead = {
+          (request: model.IEmptyRequest, callback: model.TreeHole.PutAllNotificationReadCallback): void;
+          (request: model.IEmptyRequest): Promise<model.EmptyRequest>;
+          readonly name: "PutAllNotificationRead";
+          readonly path: "/model.TreeHole/PutAllNotificationRead";
+          readonly requestType: "EmptyRequest";
+          readonly responseType: "EmptyRequest";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#getSubscribe}.
+         * @param error Error, if any
+         * @param [response] Subscribe
+         */
+        type GetSubscribeCallback = (error: (Error|null), response?: model.Subscribe) => void;
+
+        /** Calls GetSubscribe. */
+        type GetSubscribe = {
+          (request: model.ISubscribe, callback: model.TreeHole.GetSubscribeCallback): void;
+          (request: model.ISubscribe): Promise<model.Subscribe>;
+          readonly name: "GetSubscribe";
+          readonly path: "/model.TreeHole/GetSubscribe";
+          readonly requestType: "Subscribe";
+          readonly responseType: "Subscribe";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#putSubscribe}.
+         * @param error Error, if any
+         * @param [response] Subscribe
+         */
+        type PutSubscribeCallback = (error: (Error|null), response?: model.Subscribe) => void;
+
+        /** Calls PutSubscribe. */
+        type PutSubscribe = {
+          (request: model.ISubscribe, callback: model.TreeHole.PutSubscribeCallback): void;
+          (request: model.ISubscribe): Promise<model.Subscribe>;
+          readonly name: "PutSubscribe";
+          readonly path: "/model.TreeHole/PutSubscribe";
+          readonly requestType: "Subscribe";
+          readonly responseType: "Subscribe";
           readonly requestStream: undefined;
           readonly responseStream: undefined;
         };
