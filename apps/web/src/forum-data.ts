@@ -1,4 +1,9 @@
-import { useInfiniteQuery, useQuery, type InfiniteData } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useIsMutating,
+  useQuery,
+  type InfiniteData,
+} from '@tanstack/react-query';
 import { model } from '@treehole/proto';
 import {
   normalizeCategory,
@@ -56,6 +61,17 @@ export interface NotificationsPage {
 }
 
 export type PersonalThreadFeedMode = 'threads' | 'favorites';
+
+export function useProfileWritePending() {
+  return (
+    useIsMutating({
+      predicate: (mutation) =>
+        ['identity-write', 'settings-write', 'check-in'].includes(
+          String(mutation.options.mutationKey?.[0]),
+        ),
+    }) > 0
+  );
+}
 
 export function useProfile(client: TreeHoleClient | null) {
   return useQuery<UserView>({

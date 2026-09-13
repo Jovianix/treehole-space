@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useIsMutating } from '@tanstack/react-query';
-import { Pin } from 'lucide-react';
+import { Bell, MessageCircle, Pin, Plus } from 'lucide-react';
 import { model } from '@treehole/proto';
 
 import {
@@ -50,9 +50,10 @@ export function ThreadFeedPage({ client, title, mode, categoryId, tagId }: Threa
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-2xl font-semibold tracking-tight text-ink">{title}</h2>
         <Link
-          className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-white"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-strong dark:text-canvas"
           to={categoryId ? `/new?category=${encodeURIComponent(categoryId)}` : '/new'}
         >
+          <Plus size={16} aria-hidden="true" />
           新建主题
         </Link>
       </div>
@@ -97,6 +98,8 @@ export function ThreadPage({
   const [replyTarget, setReplyTarget] = useState<PostView | null | undefined>(undefined);
   const [sentPost, setSentPost] = useState<PostView | null>(null);
   const [replyPending, setReplyPending] = useState(false);
+  const interactionPending = useIsMutating({ mutationKey: ['thread-interaction', threadId] }) > 0;
+  const creationPending = useIsMutating({ mutationKey: ['create-post', threadId] }) > 0;
   const moderationPending = useIsMutating({ mutationKey: ['moderation', threadId] }) > 0;
   const thread = useThread(client, threadId);
   const missing = isThreadNotFound(thread.error);
@@ -180,27 +183,56 @@ export function ThreadPage({
             <ThreadInteractionControls
               client={client}
               thread={thread.data}
-              disabled={replyPending || moderationPending || subscriptionPending}
+              disabled={
+                replyPending ||
+                creationPending ||
+                interactionPending ||
+                moderationPending ||
+                subscriptionPending
+              }
             />
           </div>
-          <div className="mt-4 flex items-center gap-3">
-            <span className="text-sm text-ink-muted">主题 #{thread.data.id}</span>
-            <Button
-              type="button"
-              disabled={
-                thread.data.isReadOnly || replyPending || moderationPending || subscriptionPending
-              }
-              onClick={() => setReplyTarget(null)}
-            >
-              {thread.data.isReadOnly ? '本主题帖禁止回复' : '回复主题'}
-            </Button>
-            <Button
-              type="button"
-              disabled={replyPending || moderationPending || subscriptionPending}
-              onClick={() => setSubscriptionOpen((value) => !value)}
-            >
-              订阅设置
-            </Button>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs">
+            <span className="text-ink-muted">主题 #{thread.data.id}</span>
+            <div className="ml-auto flex items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="rounded-full px-2 aria-expanded:bg-brand-soft aria-expanded:text-brand aria-expanded:hover:text-brand-strong"
+                aria-expanded={replyTarget !== undefined}
+                disabled={
+                  thread.data.isReadOnly ||
+                  replyPending ||
+                  creationPending ||
+                  interactionPending ||
+                  moderationPending ||
+                  subscriptionPending
+                }
+                onClick={() => setReplyTarget(null)}
+              >
+                <MessageCircle size={16} aria-hidden="true" className="shrink-0" />
+                {thread.data.isReadOnly ? '本主题帖禁止回复' : '回复主题'}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="rounded-full px-2 aria-expanded:bg-brand-soft aria-expanded:text-brand aria-expanded:hover:text-brand-strong"
+                aria-expanded={subscriptionOpen}
+                disabled={
+                  replyPending ||
+                  creationPending ||
+                  interactionPending ||
+                  moderationPending ||
+                  subscriptionPending
+                }
+                onClick={() => setSubscriptionOpen((value) => !value)}
+              >
+                <Bell size={16} aria-hidden="true" className="shrink-0" />
+                订阅设置
+              </Button>
+            </div>
           </div>
         </article>
       ) : null}
@@ -210,7 +242,7 @@ export function ThreadPage({
         <SubscriptionPanel
           client={client}
           threadId={threadId}
-          disabled={replyPending || moderationPending}
+          disabled={replyPending || creationPending || interactionPending || moderationPending}
           onClose={() => setSubscriptionOpen(false)}
         />
       ) : null}
@@ -223,7 +255,9 @@ export function ThreadPage({
               ? null
               : currentReplyTarget
           }
-          disabled={moderationPending || subscriptionPending}
+          disabled={
+            moderationPending || creationPending || interactionPending || subscriptionPending
+          }
           onSelectReply={setReplyTarget}
           onPendingChange={setReplyPending}
           onClose={() => setReplyTarget(undefined)}
@@ -245,12 +279,17 @@ export function ThreadPage({
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="m-0 text-xl font-semibold text-ink">回复</h3>
-          <div className="flex items-center gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
             <Button
               type="button"
               size="sm"
               disabled={
-                posts.isFetching || replyPending || moderationPending || subscriptionPending
+                posts.isFetching ||
+                replyPending ||
+                creationPending ||
+                interactionPending ||
+                moderationPending ||
+                subscriptionPending
               }
               onClick={() => void posts.refetch()}
             >
@@ -326,26 +365,38 @@ export function ThreadPage({
           keyPrefix={threadId}
           authorIdentityName={thread.data?.identityName}
           renderActions={(post) => (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               <Button
                 type="button"
+                variant="ghost"
                 size="sm"
+                className="rounded-full px-2 aria-expanded:bg-brand-soft aria-expanded:text-brand aria-expanded:hover:text-brand-strong"
+                aria-expanded={currentReplyTarget?.id === post.id}
                 disabled={
                   !thread.data ||
                   thread.data.isReadOnly ||
                   replyPending ||
+                  creationPending ||
+                  interactionPending ||
                   moderationPending ||
                   subscriptionPending
                 }
                 onClick={() => setReplyTarget(post)}
               >
+                <MessageCircle size={16} aria-hidden="true" className="shrink-0" />
                 回复
               </Button>
               <PostInteractionControls
                 client={client}
                 threadId={threadId}
                 post={post}
-                disabled={replyPending || moderationPending || subscriptionPending}
+                disabled={
+                  replyPending ||
+                  creationPending ||
+                  interactionPending ||
+                  moderationPending ||
+                  subscriptionPending
+                }
               />
             </div>
           )}

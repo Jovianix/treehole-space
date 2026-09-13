@@ -1,4 +1,5 @@
 import { describeRequestError } from '../../errors';
+import { CircleAlert, LoaderCircle } from 'lucide-react';
 import { Button } from './button';
 
 export function LoadingState({ label = '加载中…' }: { readonly label?: string }) {
@@ -6,9 +7,14 @@ export function LoadingState({ label = '加载中…' }: { readonly label?: stri
     <p
       role="status"
       aria-live="polite"
-      className="rounded-xl border border-line bg-surface-muted px-4 py-3 text-sm text-ink-muted"
+      className="flex items-start gap-2.5 rounded-xl border border-line bg-surface-muted px-4 py-3 text-sm leading-6 text-ink-muted"
     >
-      {label}
+      <LoaderCircle
+        size={16}
+        aria-hidden="true"
+        className="mt-1 shrink-0 animate-spin motion-reduce:animate-none"
+      />
+      <span>{label}</span>
     </p>
   );
 }
@@ -28,9 +34,10 @@ export function RequestError({ error }: { readonly error: unknown }) {
   return (
     <p
       role="alert"
-      className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger dark:border-red-900 dark:bg-red-950/40"
+      className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-danger dark:border-red-900 dark:bg-red-950/40"
     >
-      {describeRequestError(error)}
+      <CircleAlert size={16} aria-hidden="true" className="mt-1 shrink-0" />
+      <span className="min-w-0 break-words">{describeRequestError(error)}</span>
     </p>
   );
 }

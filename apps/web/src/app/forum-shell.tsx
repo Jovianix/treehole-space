@@ -22,6 +22,7 @@ import { categoryMarkerClass } from '../shared/category-colors';
 import { cn } from '../shared/lib/cn';
 import { useForumClient } from './forum-client-context';
 import { ForumRoutes } from './forum-routes';
+import { RefreshNotice } from '../shared/ui/refresh-notice';
 import { getInitialSidebarOpen, persistSidebarOpen, SIDEBAR_DESKTOP_QUERY } from './sidebar-state';
 
 interface ForumShellProps {
@@ -115,6 +116,7 @@ export function ForumShell({ onLogout }: ForumShellProps) {
               {describeRequestError(siteConfig.error)}
             </p>
           ) : null}
+          <RefreshNotice />
           <ForumRoutes onLogout={onLogout} />
         </main>
       </div>

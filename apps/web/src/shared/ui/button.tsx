@@ -12,7 +12,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'border border-brand bg-brand text-white shadow-sm hover:border-brand-strong hover:bg-brand-strong',
+    'border border-brand bg-brand text-white shadow-sm hover:border-brand-strong hover:bg-brand-strong dark:text-canvas',
   secondary: 'border border-line bg-surface text-ink hover:border-brand hover:text-brand',
   ghost:
     'border border-transparent bg-transparent text-ink-muted hover:bg-surface-muted hover:text-ink',
@@ -33,7 +33,7 @@ export function Button({ className, variant = 'secondary', size = 'md', ...props
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-50',
         variantClasses[variant],
         sizeClasses[size],
         className,

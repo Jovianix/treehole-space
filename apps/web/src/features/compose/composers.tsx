@@ -1,4 +1,6 @@
+import { ArrowLeft, Eye, PencilLine, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useIsMutating } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   normalizePost,
@@ -9,8 +11,9 @@ import {
 } from '@treehole/api';
 import { model } from '@treehole/proto';
 
-import { useProfile } from '../../forum-data';
+import { useProfile, useProfileWritePending } from '../../forum-data';
 import { Button } from '../../shared/ui/button';
+import { formControlClass } from '../../shared/ui/form-controls';
 import { LoadingState, RequestError } from '../../shared/ui/async-state';
 import { MarkdownContent } from '../../shared/markdown/markdown-content';
 import {
@@ -22,7 +25,7 @@ import {
   useThreadIdentities,
 } from './compose-data';
 
-const inputClass = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink';
+const inputClass = formControlClass;
 
 export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
   const navigate = useNavigate();
@@ -32,17 +35,25 @@ export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
   const [categoryId, setCategoryId] = useState(params.get('category') ?? '');
   const [tagIds, setTagIds] = useState<string[]>([]);
   const profile = useProfile(client);
+  const profileWritePending = useProfileWritePending();
   const categories = useComposeCategories(client);
   const tags = useComposeTags(client);
   const create = useCreateThread(client);
+  const creating = useIsMutating({ mutationKey: ['create-thread'] }) > 0;
   const identity = profile.data?.identities.find((item) => item.isActive);
   const availableCategories = categories.data?.filter(isCategoryOpen) ?? [];
   const category = availableCategories.find((item) => String(item.model?.id) === categoryId);
 
   return (
-    <section className="space-y-5">
-      <h2 className="text-2xl font-semibold text-ink">新建主题</h2>
-      <Link to="/">返回时间线</Link>
+    <section className="mx-auto max-w-3xl space-y-5">
+      <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-ink-muted">
+        <ArrowLeft size={15} aria-hidden="true" />
+        返回时间线
+      </Link>
+      <header>
+        <h2 className="text-2xl font-semibold tracking-tight text-ink">新建主题</h2>
+        <p className="mt-2 text-sm text-ink-muted">分享你的想法，和大家聊一聊。</p>
+      </header>
       {profile.isPending || categories.isPending || tags.isPending ? (
         <LoadingState label="读取身份、板块和标签中…" />
       ) : null}
@@ -50,18 +61,19 @@ export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
       {categories.isError ? <RequestError error={categories.error} /> : null}
       {tags.isError ? <RequestError error={tags.error} /> : null}
       <form
+        className="rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6"
         onSubmit={(event) => {
           event.preventDefault();
-          if (create.isPending || !identity || !category || !content) return;
+          if (creating || profileWritePending || !identity || !category || !content) return;
           create.mutate(
             { title, content, categoryId, tagIds, identityCode: identity.code },
             { onSuccess: (result) => navigate(`/thread/${String(result.response.model?.id)}`) },
           );
         }}
       >
-        <fieldset disabled={create.isPending} className="min-w-0 space-y-4">
+        <fieldset disabled={creating || profileWritePending} className="min-w-0 space-y-5">
           <CurrentIdentity identity={identity} anonymous={category?.isAlice?.value ?? false} />
-          <label className="block space-y-1 text-sm">
+          <label className="block space-y-2 text-sm font-medium text-ink">
             <span>板块</span>
             <select
               className={inputClass}
@@ -77,7 +89,7 @@ export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
               ))}
             </select>
           </label>
-          <label className="block space-y-1 text-sm">
+          <label className="block space-y-2 text-sm font-medium text-ink">
             <span>标题（选填）</span>
             <input
               className={inputClass}
@@ -89,9 +101,13 @@ export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
             <legend className="text-sm">标签（最多 3 个，可不选）</legend>
             <div className="flex flex-wrap gap-3">
               {tags.data?.map((tag) => (
-                <label key={tag.id} className="inline-flex items-center gap-2 text-sm">
+                <label
+                  key={tag.id}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs transition-colors has-[:checked]:border-brand/40 has-[:checked]:bg-brand-soft has-[:checked]:text-brand has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
+                >
                   <input
                     type="checkbox"
+                    className="size-3.5 accent-brand"
                     checked={tagIds.includes(tag.id)}
                     disabled={!tagIds.includes(tag.id) && tagIds.length >= 3}
                     onChange={(event) =>
@@ -108,13 +124,22 @@ export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
             </div>
           </fieldset>
           <ContentEditor content={content} onChange={setContent} />
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={create.isPending || !identity || profile.isError || !category || !content}
-          >
-            {create.isPending ? '正在发送…' : '发布主题'}
-          </Button>
+          <div className="flex justify-end border-t border-line pt-4">
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={
+                creating ||
+                profileWritePending ||
+                !identity ||
+                profile.isError ||
+                !category ||
+                !content
+              }
+            >
+              {creating ? '正在发送…' : '发布主题'}
+            </Button>
+          </div>
         </fieldset>
       </form>
       {create.isError ? <RequestError error={create.error} /> : null}
@@ -146,6 +171,7 @@ export function ReplyComposer({
   const [content, setContent] = useState('');
   const profile = useProfile(client);
   const identities = useThreadIdentities(client, thread.id);
+  const profileWritePending = useProfileWritePending();
   const create = useCreatePost(client, thread.id);
   const identity = profile.data?.identities.find((item) => item.isActive);
 
@@ -158,13 +184,29 @@ export function ReplyComposer({
   return (
     <section
       id="reply-composer"
-      className="scroll-mt-20 space-y-4 rounded-xl border border-line bg-surface p-4"
+      className="scroll-mt-20 space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5"
     >
-      <h3 className="text-lg font-semibold text-ink">回复主题 #{thread.id}</h3>
+      <header className="flex items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-base font-semibold text-ink">
+          <PencilLine size={18} className="text-brand" aria-hidden="true" />
+          回复主题
+        </h3>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="!size-8 !p-0"
+          aria-label="关闭回复编辑器"
+          disabled={create.isPending}
+          onClick={onClose}
+        >
+          <X size={17} aria-hidden="true" />
+        </Button>
+      </header>
       {profile.isPending ? <LoadingState label="读取当前身份中…" /> : null}
       {profile.isError ? <RequestError error={profile.error} /> : null}
       <CurrentIdentity identity={identity} anonymous={thread.isAlice} />
-      <div className="flex flex-wrap items-center gap-3 text-sm text-ink-muted">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
         <span>
           本主题使用过的身份：{identities.data?.map((item) => item.code).join('，') || '暂无记录'}
         </span>
@@ -181,13 +223,21 @@ export function ReplyComposer({
       <PostLookup
         client={client}
         threadId={thread.id}
-        disabled={create.isPending || disabled}
+        disabled={create.isPending || profileWritePending || disabled}
         onSelect={onSelectReply}
       />
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (disabled || create.isPending || !identity || !content || thread.isReadOnly) return;
+          if (
+            disabled ||
+            create.isPending ||
+            profileWritePending ||
+            !identity ||
+            !content ||
+            thread.isReadOnly
+          )
+            return;
           create.mutate(
             {
               content,
@@ -198,7 +248,10 @@ export function ReplyComposer({
           );
         }}
       >
-        <fieldset disabled={create.isPending || disabled} className="min-w-0 space-y-4">
+        <fieldset
+          disabled={create.isPending || profileWritePending || disabled}
+          className="min-w-0 space-y-4"
+        >
           {replyTo ? (
             <div className="space-y-2 rounded-lg bg-surface-muted p-3 text-sm">
               <p>
@@ -214,12 +267,17 @@ export function ReplyComposer({
           ) : null}
           <ContentEditor content={content} onChange={setContent} />
           {thread.isReadOnly ? <p className="text-sm text-ink-muted">本主题帖禁止回复。</p> : null}
-          <div className="flex gap-3">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
             <Button
               type="submit"
               variant="primary"
               disabled={
-                create.isPending || !identity || profile.isError || !content || thread.isReadOnly
+                create.isPending ||
+                profileWritePending ||
+                !identity ||
+                profile.isError ||
+                !content ||
+                thread.isReadOnly
               }
             >
               {create.isPending ? '正在发送…' : '发送回复'}
@@ -314,7 +372,7 @@ function CurrentIdentity({
   readonly anonymous?: boolean;
 }) {
   return (
-    <p className="text-sm text-ink-muted">
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
       发帖身份：{identity ? (anonymous ? '匿名' : identity.code) : '尚无可用的当前身份'}
       {' · '}
       <Link to="/me">管理身份</Link>
@@ -335,7 +393,8 @@ function ContentEditor({
       <label className="block space-y-1 text-sm">
         <span>正文</span>
         <textarea
-          className={inputClass}
+          className={`${inputClass} min-h-48 resize-y font-normal`}
+          placeholder="写下你的想法… 支持 Markdown"
           rows={8}
           value={content}
           onChange={(event) => onChange(event.target.value)}
@@ -344,14 +403,16 @@ function ContentEditor({
       </label>
       <Button
         type="button"
+        variant="ghost"
         size="sm"
         aria-expanded={preview}
         onClick={() => setPreview((value) => !value)}
       >
+        <Eye size={14} aria-hidden="true" />
         {preview ? '收起预览' : '预览正文'}
       </Button>
       {preview ? (
-        <div className="rounded-lg border border-line p-3">
+        <div className="rounded-xl border border-line bg-surface-muted p-4">
           <MarkdownContent content={content} />
         </div>
       ) : null}

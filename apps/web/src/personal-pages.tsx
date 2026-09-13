@@ -7,6 +7,7 @@ import {
   useIdentityQuota,
   usePersonalThreadFeed,
   useProfile,
+  useProfileWritePending,
   useUserPosts,
   type PersonalThreadFeedMode,
 } from './forum-data';
@@ -31,6 +32,7 @@ export function ProfilePage({
   readonly onLogout: () => void;
 }) {
   const profile = useProfile(client);
+  const profileWritePending = useProfileWritePending();
   const quota = useIdentityQuota(client);
   const createIdentity = useCreateIdentity(client);
   const canCreate =
@@ -112,7 +114,7 @@ export function ProfilePage({
           aria-label="创建身份"
           title="创建身份"
           className="!size-7 !min-h-0 !p-0 rounded-md text-base leading-none"
-          disabled={!canCreate || createIdentity.isPending}
+          disabled={!canCreate || profileWritePending}
           onClick={() => {
             if (quota.data) createIdentity.mutate(quota.data);
           }}
@@ -240,6 +242,7 @@ function IdentityItem({
   readonly client: TreeHoleClient;
   readonly identity: IdentityView;
 }) {
+  const profileWritePending = useProfileWritePending();
   const setActive = useSetActiveIdentity(client);
   const disable = useDisableIdentity(client);
   const canDisable =
@@ -270,7 +273,7 @@ function IdentityItem({
                 className="inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ink-muted outline-none hover:text-brand focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50"
                 aria-label="切换为当前身份"
                 title="切换为当前身份"
-                disabled={setActive.isPending || disable.isPending}
+                disabled={profileWritePending}
                 onClick={() => setActive.mutate(identity)}
               >
                 <ArrowRightLeft size={16} aria-hidden="true" />
@@ -282,7 +285,7 @@ function IdentityItem({
                 className="inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-danger outline-none hover:text-danger focus-visible:ring-2 focus-visible:ring-danger/40 disabled:pointer-events-none disabled:opacity-50"
                 aria-label="删除身份"
                 title="删除身份"
-                disabled={setActive.isPending || disable.isPending}
+                disabled={profileWritePending}
                 onClick={() => {
                   if (window.confirm('禁用后无法恢复，确认禁用这个身份吗？')) {
                     disable.mutate(identity);

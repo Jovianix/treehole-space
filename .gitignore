@@ -13,6 +13,7 @@ coverage/
 *.har
 *.mitm
 captures/
+output/playwright/
 decompile/
 .treehole/
 

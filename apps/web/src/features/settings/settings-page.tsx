@@ -1,11 +1,12 @@
+import { ArrowLeft, RefreshCw, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useIsMutating } from '@tanstack/react-query';
 import type { CategoryView, TagView, TreeHoleClient } from '@treehole/api';
 import type { model } from '@treehole/proto';
 
-import { useAllTags, useCategories } from '../../forum-data';
+import { useAllTags, useCategories, useProfileWritePending } from '../../forum-data';
 import { Button } from '../../shared/ui/button';
+import { ToggleField, formControlClass } from '../../shared/ui/form-controls';
 import { LoadingState, RequestError } from '../../shared/ui/async-state';
 import {
   readFilteredIds,
@@ -21,15 +22,20 @@ export function SettingsPage({ client }: { readonly client: TreeHoleClient }) {
   const categories = useCategories(client);
   const tags = useAllTags(client);
   const save = useSaveSettings(client);
-  const writing = useIsMutating({ mutationKey: ['settings-write'] }) > 0;
+  const writing = useProfileWritePending();
   const busy = writing || profile.isFetching;
   return (
-    <section className="space-y-5">
-      <h2 className="text-2xl font-semibold text-ink">个人设置</h2>
-      <Link to="/me">返回我的</Link>
-      <p className="text-sm text-ink-muted">编辑后点击保存；取消编辑会恢复当前读取的设置。</p>
+    <section className="mx-auto max-w-3xl space-y-5">
+      <Link to="/me" className="inline-flex items-center gap-1.5 text-sm text-ink-muted">
+        <ArrowLeft size={15} aria-hidden="true" />
+        返回我的
+      </Link>
+      <header>
+        <h2 className="text-2xl font-semibold tracking-tight text-ink">个人设置</h2>
+        <p className="mt-2 text-sm text-ink-muted">让这里更适合你。调整后，记得保存设置。</p>
+      </header>
       {profile.isFetching ? <LoadingState label="读取当前设置中…" /> : null}
-      {writing ? <LoadingState label="保存设置并读取结果中…" /> : null}
+      {save.isPending ? <LoadingState label="保存设置并读取结果中…" /> : null}
       {profile.isError ? <RequestError error={profile.error} /> : null}
       {save.isError ? <RequestError error={save.error} /> : null}
       {save.isSuccess ? (
@@ -56,6 +62,8 @@ export function SettingsPage({ client }: { readonly client: TreeHoleClient }) {
       {tags.isError ? <RequestError error={tags.error} /> : null}
       <Button
         type="button"
+        variant="ghost"
+        size="sm"
         disabled={busy || categories.isFetching || tags.isFetching}
         onClick={() => {
           if (!window.confirm('重新读取会放弃尚未保存的编辑，继续？')) return;
@@ -65,6 +73,7 @@ export function SettingsPage({ client }: { readonly client: TreeHoleClient }) {
           void tags.refetch();
         }}
       >
+        <RefreshCw size={14} aria-hidden="true" />
         重新读取设置与目录
       </Button>
     </section>
@@ -104,37 +113,43 @@ function SettingsForm({
       }}
     >
       <fieldset disabled={disabled} className="space-y-6">
-        <section className="space-y-3" aria-label="显示偏好">
+        <section
+          className="space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5"
+          aria-label="显示偏好"
+        >
           <h3 className="font-semibold text-ink">显示偏好</h3>
           {displaySwitches.map(([field, label]) => (
-            <label key={field} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={current[field]?.value ?? false}
-                onChange={(event) => {
-                  const value = event.target.checked;
-                  setChanges((previous) => ({
-                    ...previous,
-                    [field]: value ? { value: true } : {},
-                  }));
-                }}
-              />
-              {label}
-              {current[field] == null ? '（尚未设置）' : ''}
-            </label>
+            <ToggleField
+              key={field}
+              label={label}
+              description={current[field] == null ? '尚未设置' : undefined}
+              checked={current[field]?.value ?? false}
+              onChange={(value) =>
+                setChanges((previous) => ({ ...previous, [field]: value ? { value: true } : {} }))
+              }
+            />
           ))}
         </section>
-        <section className="space-y-3" aria-label="屏蔽词">
+        <section
+          className="space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5"
+          aria-label="屏蔽词"
+        >
           <h3 className="font-semibold text-ink">屏蔽词{words ? `（${words.length}/10）` : ''}</h3>
           {words ? (
             <>
-              <ul className="space-y-2">
+              <ul className="flex flex-wrap gap-2">
                 {words.map((item, index) => (
-                  <li key={`${index}:${item}`} className="flex items-center gap-3 text-sm">
-                    <span className="whitespace-pre-wrap break-all">{item}</span>
+                  <li
+                    key={`${index}:${item}`}
+                    className="inline-flex max-w-full items-center gap-1 rounded-lg bg-surface-muted py-1 pl-3 pr-1 text-sm"
+                  >
+                    <span className="min-w-0 whitespace-pre-wrap break-all">{item}</span>
                     <Button
                       type="button"
                       size="sm"
+                      variant="ghost"
+                      className="!size-7 !min-h-7 !p-0"
+                      aria-label={`移除屏蔽词 ${item}`}
                       onClick={() =>
                         setChanges((previous) => ({
                           ...previous,
@@ -142,15 +157,16 @@ function SettingsForm({
                         }))
                       }
                     >
-                      移除
+                      <X size={14} aria-hidden="true" />
                     </Button>
                   </li>
                 ))}
               </ul>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   aria-label="新屏蔽词"
-                  className="rounded-lg border border-line bg-surface px-3 py-2 text-sm"
+                  className={formControlClass}
+                  placeholder="添加你不想看到的关键词"
                   value={word}
                   onChange={(event) => setWord(event.target.value)}
                 />
@@ -168,6 +184,7 @@ function SettingsForm({
                   添加屏蔽词
                 </Button>
               </div>
+              {words.length === 0 ? <p className="text-xs text-ink-muted">还没有屏蔽词。</p> : null}
               {words.includes(word) ? (
                 <p className="text-sm text-ink-muted">已有该屏蔽词。</p>
               ) : null}
@@ -176,35 +193,41 @@ function SettingsForm({
             <p role="alert">无法解析当前屏蔽词，保存其他设置时会保留原内容。</p>
           )}
         </section>
-        <section className="space-y-3" aria-label="自定义时间线">
+        <section
+          className="space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5"
+          aria-label="自定义时间线"
+        >
           <h3 className="font-semibold text-ink">自定义时间线</h3>
           <p className="text-sm text-ink-muted">勾选表示允许在时间线中显示。</p>
-          <TimelineOptions
-            label="查看以下板块的帖子"
-            items={categories}
-            excluded={categoryIds}
-            onChange={(ids) =>
-              setChanges((previous) => ({
-                ...previous,
-                filteredCategoryIds: writeFilteredIds(ids),
-              }))
-            }
-          />
-          <TimelineOptions
-            label="查看包含以下标签的帖子"
-            items={tags}
-            excluded={tagIds}
-            onChange={(ids) =>
-              setChanges((previous) => ({ ...previous, filteredTagIds: writeFilteredIds(ids) }))
-            }
-          />
+          <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+            <TimelineOptions
+              label="板块"
+              items={categories}
+              excluded={categoryIds}
+              onChange={(ids) =>
+                setChanges((previous) => ({
+                  ...previous,
+                  filteredCategoryIds: writeFilteredIds(ids),
+                }))
+              }
+            />
+            <TimelineOptions
+              label="标签"
+              items={tags}
+              excluded={tagIds}
+              onChange={(ids) =>
+                setChanges((previous) => ({ ...previous, filteredTagIds: writeFilteredIds(ids) }))
+              }
+            />
+          </div>
         </section>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-line bg-surface p-3 shadow-sm">
           <Button type="submit" variant="primary" disabled={Object.keys(changes).length === 0}>
             保存设置
           </Button>
           <Button
             type="button"
+            variant="ghost"
             onClick={() => {
               setChanges({});
               setWord('');
@@ -230,28 +253,22 @@ function TimelineOptions({
   readonly onChange: (ids: readonly string[]) => void;
 }) {
   return (
-    <fieldset className="space-y-2">
+    <fieldset className="min-w-0 divide-y divide-line">
       <legend className="mb-2 text-sm font-medium">{label}</legend>
       {excluded === null ? (
         <p role="alert">无法解析当前排除列表，保存其他设置时会保留原内容。</p>
       ) : (
         items?.map((item) => (
-          <label key={item.id} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              disabled={item.hideInTimeline}
-              checked={!item.hideInTimeline && !excluded.includes(item.id)}
-              onChange={(event) =>
-                onChange(
-                  event.target.checked
-                    ? excluded.filter((id) => id !== item.id)
-                    : [...excluded, item.id],
-                )
-              }
-            />
-            {item.name}
-            {item.hideInTimeline ? '（站点不在时间线展示）' : ''}
-          </label>
+          <ToggleField
+            key={item.id}
+            label={item.name}
+            description={item.hideInTimeline ? '站点不在时间线展示' : undefined}
+            disabled={item.hideInTimeline}
+            checked={!item.hideInTimeline && !excluded.includes(item.id)}
+            onChange={(checked) =>
+              onChange(checked ? excluded.filter((id) => id !== item.id) : [...excluded, item.id])
+            }
+          />
         ))
       )}
     </fieldset>

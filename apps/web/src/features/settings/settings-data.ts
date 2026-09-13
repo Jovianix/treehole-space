@@ -3,6 +3,7 @@ import { normalizeUser, type TreeHoleClient, type UserView } from '@treehole/api
 import type { model } from '@treehole/proto';
 
 import { forumKeys } from '../../forum-keys';
+import { cancelForumQueries, refreshForumQueries, threadListKeys } from '../../forum-cache';
 
 export type SettingChanges = Partial<
   Pick<
@@ -39,7 +40,7 @@ export function useSaveSettings(client: TreeHoleClient) {
       return client.updateSetting({ ...user.setting, ...changes });
     },
     onSuccess: async (result) => {
-      await queryClient.cancelQueries({ queryKey: forumKeys.profile });
+      await cancelForumQueries(queryClient, [forumKeys.profile]);
       queryClient.setQueryData<UserView>(
         forumKeys.profile,
         (profile) =>
@@ -49,10 +50,7 @@ export function useSaveSettings(client: TreeHoleClient) {
           },
       );
       // Failed readback remains a query error; the successful write is not retried.
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: forumKeys.profile, refetchType: 'all' }),
-        queryClient.invalidateQueries({ queryKey: forumKeys.threadFeeds }),
-      ]);
+      await refreshForumQueries(queryClient, [forumKeys.profile, ...threadListKeys]);
     },
   });
 }
@@ -65,10 +63,7 @@ export function useCheckIn(client: TreeHoleClient) {
     networkMode: 'always',
     mutationFn: () => client.checkIn(),
     // fish_count is the reward, not the account balance.
-    onSuccess: async () => {
-      await queryClient.cancelQueries({ queryKey: forumKeys.profile });
-      await queryClient.invalidateQueries({ queryKey: forumKeys.profile, refetchType: 'all' });
-    },
+    onSuccess: () => refreshForumQueries(queryClient, [forumKeys.profile]),
   });
 }
 

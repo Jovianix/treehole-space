@@ -199,9 +199,11 @@ button:disabled {
   text-align: left;
 }
 
-a {
-  color: var(--color-brand);
-  text-decoration: none;
+@layer base {
+  a {
+    color: var(--color-brand);
+    text-decoration: none;
+  }
 }
 
 #forum-sidebar a {

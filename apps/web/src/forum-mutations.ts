@@ -1,6 +1,22 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { model } from '@treehole/proto';
-import type { IdentityQuotaView, IdentityView, RpcResult, TreeHoleClient } from '@treehole/api';
+import {
+  normalizeUser,
+  type IdentityQuotaView,
+  type IdentityView,
+  type RpcResult,
+  type TreeHoleClient,
+} from '@treehole/api';
+import { describeRequestError } from './errors';
+import {
+  cancelForumQueries,
+  refreshForumQueries,
+  threadStateKeys,
+  postStateKeys,
+  threadListKeys,
+  updateThreadInteraction,
+  updatePostInteraction,
+} from './forum-cache';
 
 import { forumKeys } from './forum-keys';
 
@@ -47,11 +63,24 @@ export function rateButtonTarget(
 export async function executeThreadRate(
   client: TreeHoleClient,
   input: ThreadRateMutationInput,
+  onReset?: (response: model.Thread) => Promise<void>,
 ): Promise<RpcResult<model.Thread>> {
   const current = rateOf(input.current);
   const target = rateButtonTarget(input.current, input.button);
   if (target !== model.RateType.RATETYPENORMAL && current !== model.RateType.RATETYPENORMAL) {
-    await client.rateThread({ id: input.threadId, type: model.RateType.RATETYPENORMAL });
+    const reset = await client.rateThread({
+      id: input.threadId,
+      type: model.RateType.RATETYPENORMAL,
+    });
+    await onReset?.(reset.response);
+    try {
+      return await client.rateThread({ id: input.threadId, type: target });
+    } catch (error) {
+      throw new Error(
+        '原赞踩已取消，新状态提交未确认。请先读取当前状态。' + describeRequestError(error),
+        { cause: error },
+      );
+    }
   }
   return client.rateThread({ id: input.threadId, type: target });
 }
@@ -59,11 +88,21 @@ export async function executeThreadRate(
 export async function executePostRate(
   client: TreeHoleClient,
   input: PostRateMutationInput,
+  onReset?: (response: model.Post) => Promise<void>,
 ): Promise<RpcResult<model.Post>> {
   const current = rateOf(input.current);
   const target = rateButtonTarget(input.current, input.button);
   if (target !== model.RateType.RATETYPENORMAL && current !== model.RateType.RATETYPENORMAL) {
-    await client.ratePost({ id: input.postId, type: model.RateType.RATETYPENORMAL });
+    const reset = await client.ratePost({ id: input.postId, type: model.RateType.RATETYPENORMAL });
+    await onReset?.(reset.response);
+    try {
+      return await client.ratePost({ id: input.postId, type: target });
+    } catch (error) {
+      throw new Error(
+        '原赞踩已取消，新状态提交未确认。请先读取当前状态。' + describeRequestError(error),
+        { cause: error },
+      );
+    }
   }
   return client.ratePost({ id: input.postId, type: target });
 }
@@ -149,45 +188,76 @@ export function executeDisableIdentity(
   return client.disableIdentity(identity.id);
 }
 
-export function useThreadRate(client: TreeHoleClient) {
+export function useThreadRate(client: TreeHoleClient, threadId = '') {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: ThreadRateMutationInput) => executeThreadRate(client, input),
-    onSuccess: async (_result, input) => {
-      await invalidateThreadQueries(queryClient, input.threadId);
+    mutationKey: ['thread-interaction', threadId],
+    retry: false,
+    networkMode: 'always',
+    mutationFn: (input: ThreadRateMutationInput) =>
+      executeThreadRate(client, input, async (response) => {
+        await cancelForumQueries(queryClient, threadStateKeys(input.threadId));
+        updateThreadInteraction(queryClient, input.threadId, response, 'rate');
+      }),
+    onSuccess: async (result, input) => {
+      await cancelForumQueries(queryClient, threadStateKeys(input.threadId));
+      updateThreadInteraction(queryClient, input.threadId, result.response, 'rate');
+      await refreshForumQueries(queryClient, threadStateKeys(input.threadId));
     },
+    onError: (_error, input) => refreshForumQueries(queryClient, threadStateKeys(input.threadId)),
   });
 }
 
 export function usePostRate(client: TreeHoleClient, threadId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: PostRateMutationInput) => executePostRate(client, input),
-    onSuccess: async () => {
-      await invalidatePostQueries(queryClient, threadId);
+    mutationKey: ['thread-interaction', threadId],
+    retry: false,
+    networkMode: 'always',
+    mutationFn: (input: PostRateMutationInput) =>
+      executePostRate(client, input, async (response) => {
+        await cancelForumQueries(queryClient, postStateKeys(threadId));
+        updatePostInteraction(queryClient, threadId, input.postId, response, 'rate');
+      }),
+    onSuccess: async (result, input) => {
+      await cancelForumQueries(queryClient, postStateKeys(threadId));
+      updatePostInteraction(queryClient, threadId, input.postId, result.response, 'rate');
+      await refreshForumQueries(queryClient, postStateKeys(threadId));
     },
+    onError: () => refreshForumQueries(queryClient, postStateKeys(threadId)),
   });
 }
 
-export function useThreadFavorite(client: TreeHoleClient) {
+export function useThreadFavorite(client: TreeHoleClient, threadId = '') {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ['thread-interaction', threadId],
+    retry: false,
+    networkMode: 'always',
     mutationFn: (input: ThreadFavoriteMutationInput) => executeThreadFavorite(client, input),
-    onSuccess: async (_result, input) => {
-      await invalidateThreadQueries(queryClient, input.threadId);
+    onSuccess: async (result, input) => {
+      await cancelForumQueries(queryClient, threadStateKeys(input.threadId));
+      updateThreadInteraction(queryClient, input.threadId, result.response, 'favorite');
+      await refreshForumQueries(queryClient, threadStateKeys(input.threadId));
     },
   });
 }
 
-export function useThreadAppreciation(client: TreeHoleClient) {
+export function useThreadAppreciation(client: TreeHoleClient, threadId = '') {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ['thread-interaction', threadId],
+    retry: false,
+    networkMode: 'always',
     mutationFn: (input: AppreciationMutationInput) => {
       if (!input.threadId) throw new Error('threadId is required');
       return executeThreadAppreciation(client, input.threadId);
     },
-    onSuccess: async (_result, input) => {
-      if (input.threadId) await invalidateThreadQueries(queryClient, input.threadId);
+    onSuccess: async (result, input) => {
+      if (!input.threadId) return;
+      await cancelForumQueries(queryClient, threadStateKeys(input.threadId));
+      updateThreadInteraction(queryClient, input.threadId, result.response, 'appreciation');
+      await refreshForumQueries(queryClient, threadStateKeys(input.threadId));
     },
   });
 }
@@ -195,12 +265,18 @@ export function useThreadAppreciation(client: TreeHoleClient) {
 export function usePostAppreciation(client: TreeHoleClient, threadId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ['thread-interaction', threadId],
+    retry: false,
+    networkMode: 'always',
     mutationFn: (input: AppreciationMutationInput) => {
       if (!input.postId) throw new Error('postId is required');
       return executePostAppreciation(client, input.postId);
     },
-    onSuccess: async () => {
-      await invalidatePostQueries(queryClient, threadId);
+    onSuccess: async (result, input) => {
+      if (!input.postId) return;
+      await cancelForumQueries(queryClient, postStateKeys(threadId));
+      updatePostInteraction(queryClient, threadId, input.postId, result.response, 'appreciation');
+      await refreshForumQueries(queryClient, postStateKeys(threadId));
     },
   });
 }
@@ -208,63 +284,50 @@ export function usePostAppreciation(client: TreeHoleClient, threadId: string) {
 export function useSetActiveIdentity(client: TreeHoleClient) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ['identity-write'],
+    retry: false,
+    networkMode: 'always',
     mutationFn: (identity: IdentityView) => executeSetActiveIdentity(client, identity),
-    onSuccess: async () => {
-      await invalidateIdentityQueries(queryClient);
-    },
+    onSuccess: (result) => synchronizeIdentity(queryClient, result.response),
   });
 }
 
 export function useCreateIdentity(client: TreeHoleClient) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ['identity-write'],
+    retry: false,
+    networkMode: 'always',
     mutationFn: (quota: IdentityQuotaView) => executeCreateIdentity(client, quota),
-    onSuccess: async () => {
-      await invalidateIdentityQueries(queryClient);
-    },
+    onSuccess: (result) => synchronizeIdentity(queryClient, result.response),
   });
 }
 
 export function useDisableIdentity(client: TreeHoleClient) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ['identity-write'],
+    retry: false,
+    networkMode: 'always',
     mutationFn: (identity: IdentityView) => executeDisableIdentity(client, identity),
-    onSuccess: async () => {
-      await invalidateIdentityQueries(queryClient);
-    },
+    onSuccess: (result) => synchronizeIdentity(queryClient, result.response),
   });
 }
 
-async function invalidateThreadQueries(
+async function synchronizeIdentity(
   queryClient: ReturnType<typeof useQueryClient>,
-  threadId: string,
+  user: model.User,
 ) {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: forumKeys.thread(threadId) }),
-    queryClient.invalidateQueries({ queryKey: forumKeys.threadFeeds }),
-    queryClient.invalidateQueries({ queryKey: forumKeys.personalThreadFeeds }),
-    queryClient.invalidateQueries({ queryKey: forumKeys.profile }),
-  ]);
-}
-
-async function invalidatePostQueries(
-  queryClient: ReturnType<typeof useQueryClient>,
-  threadId: string,
-) {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: forumKeys.thread(threadId) }),
-    queryClient.invalidateQueries({ queryKey: forumKeys.threadPosts }),
-    queryClient.invalidateQueries({ queryKey: forumKeys.userPosts }),
-    queryClient.invalidateQueries({ queryKey: forumKeys.profile }),
-  ]);
-}
-
-async function invalidateIdentityQueries(queryClient: ReturnType<typeof useQueryClient>) {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: forumKeys.profile }),
-    queryClient.invalidateQueries({ queryKey: forumKeys.identityQuota }),
-    queryClient.invalidateQueries({ queryKey: forumKeys.threadFeeds }),
-    queryClient.invalidateQueries({ queryKey: forumKeys.personalThreadFeeds }),
-    queryClient.invalidateQueries({ queryKey: forumKeys.threadPosts }),
-  ]);
+  const keys = [
+    forumKeys.profile,
+    forumKeys.identityQuota,
+    ...threadListKeys,
+    ['thread'],
+    forumKeys.threadPosts,
+    forumKeys.userPosts,
+    ['thread-identities'],
+  ];
+  await cancelForumQueries(queryClient, keys);
+  queryClient.setQueryData(forumKeys.profile, normalizeUser(user));
+  await refreshForumQueries(queryClient, keys);
 }

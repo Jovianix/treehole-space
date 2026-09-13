@@ -11,6 +11,12 @@ import {
 } from '@treehole/api';
 
 import { forumKeys } from '../../forum-keys';
+import {
+  cancelForumQueries,
+  refreshForumQueries,
+  threadStateKeys,
+  postStateKeys,
+} from '../../forum-cache';
 
 export function useComposeCategories(client: TreeHoleClient) {
   return useQuery({
@@ -48,17 +54,17 @@ export function usePostLookup(client: TreeHoleClient) {
 export function useCreateThread(client: TreeHoleClient) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ['create-thread'],
     mutationFn: (input: PutThreadInput) => client.putThread(input),
     retry: false,
     networkMode: 'always',
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
       const thread = normalizeThread(result.response);
+      const keys = threadStateKeys(thread.id);
+      await cancelForumQueries(queryClient, keys);
       queryClient.setQueryData(forumKeys.thread(thread.id), thread);
-      // Mark the creation snapshot stale so navigation reads the full entity.
-      void queryClient.invalidateQueries({ queryKey: forumKeys.thread(thread.id) });
-      void queryClient.invalidateQueries({ queryKey: forumKeys.threadFeeds });
-      void queryClient.invalidateQueries({ queryKey: forumKeys.personalThreadFeeds });
-      void queryClient.invalidateQueries({ queryKey: forumKeys.profile });
+      // Navigation still reads the expanded entity instead of keeping the creation snapshot fresh.
+      await refreshForumQueries(queryClient, keys);
     },
   });
 }
@@ -66,18 +72,16 @@ export function useCreateThread(client: TreeHoleClient) {
 export function useCreatePost(client: TreeHoleClient, threadId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ['create-post', threadId],
     mutationFn: (input: Omit<PutPostInput, 'threadId'>) => client.putPost({ ...input, threadId }),
     retry: false,
     networkMode: 'always',
     onSuccess: () => {
-      // Creation may omit reply_to_post; reread the list for its expanded reference.
-      void queryClient.invalidateQueries({ queryKey: ['thread-posts', threadId] });
-      void queryClient.invalidateQueries({ queryKey: forumKeys.thread(threadId) });
-      void queryClient.invalidateQueries({ queryKey: forumKeys.threadIdentities(threadId) });
-      void queryClient.invalidateQueries({ queryKey: forumKeys.threadFeeds });
-      void queryClient.invalidateQueries({ queryKey: forumKeys.personalThreadFeeds });
-      void queryClient.invalidateQueries({ queryKey: forumKeys.userPosts });
-      void queryClient.invalidateQueries({ queryKey: forumKeys.profile });
+      // Reread expanded references and server ordering instead of inserting a partial reply.
+      return refreshForumQueries(queryClient, [
+        ...postStateKeys(threadId),
+        forumKeys.threadIdentities(threadId),
+      ]);
     },
   });
 }

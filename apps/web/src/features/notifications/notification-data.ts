@@ -15,9 +15,11 @@ import type { model } from '@treehole/proto';
 
 import type { NotificationsPage } from '../../forum-data';
 import { forumKeys } from '../../forum-keys';
+import { cancelForumQueries, refreshForumQueries } from '../../forum-cache';
 
 async function refreshReadState(queryClient: QueryClient, id?: string) {
-  await queryClient.cancelQueries({ queryKey: forumKeys.notifications });
+  const keys = [forumKeys.notifications, forumKeys.unreadNotificationCount];
+  await cancelForumQueries(queryClient, keys);
   for (const onlyUnread of [false, true]) {
     queryClient.setQueryData<InfiniteData<NotificationsPage, string>>(
       forumKeys.notificationFeed(onlyUnread),
@@ -42,13 +44,7 @@ async function refreshReadState(queryClient: QueryClient, id?: string) {
     );
   }
   // Read the authoritative count; a notification may aggregate multiple events.
-  await Promise.all([
-    queryClient.invalidateQueries({
-      queryKey: forumKeys.unreadNotificationCount,
-      refetchType: 'all',
-    }),
-    queryClient.invalidateQueries({ queryKey: forumKeys.notifications }),
-  ]);
+  await refreshForumQueries(queryClient, keys);
 }
 
 export function useMarkNotificationRead(client: TreeHoleClient) {
@@ -96,6 +92,14 @@ export function useSaveSubscribe(client: TreeHoleClient, threadId: string) {
     retry: false,
     networkMode: 'always',
     // A failed readback stays a query error and does not turn the write into a failure.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: forumKeys.subscription(threadId) }),
+    onSuccess: async (result) => {
+      const keys = [forumKeys.subscription(threadId)];
+      await cancelForumQueries(queryClient, keys);
+      queryClient.setQueryData(
+        forumKeys.subscription(threadId),
+        normalizeSubscribe(result.response),
+      );
+      await refreshForumQueries(queryClient, keys);
+    },
   });
 }
