@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Pin } from 'lucide-react';
 import { model } from '@treehole/proto';
@@ -12,7 +12,8 @@ import {
   useThreadPosts,
 } from './forum-data';
 import { PostInteractionControls, ThreadInteractionControls } from './interaction-controls';
-import type { TreeHoleClient } from '@treehole/api';
+import type { PostView, TreeHoleClient } from '@treehole/api';
+import { ReplyComposer } from './features/compose/composers';
 import {
   AuthorBadge,
   ThreadCategoryLabel,
@@ -41,7 +42,15 @@ export function ThreadFeedPage({ client, title, mode, categoryId, tagId }: Threa
 
   return (
     <section className="space-y-5">
-      <h2 className="text-2xl font-semibold tracking-tight text-ink">{title}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-2xl font-semibold tracking-tight text-ink">{title}</h2>
+        <Link
+          className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-white"
+          to={categoryId ? `/new?category=${encodeURIComponent(categoryId)}` : '/new'}
+        >
+          新建主题
+        </Link>
+      </div>
       {query.isPending ? <LoadingState label="加载主题中…" /> : null}
       {query.isError ? <RequestError error={query.error} /> : null}
       {!query.isPending && !query.isError && threads.length === 0 ? (
@@ -68,9 +77,18 @@ export function ThreadPage({
 }) {
   const [onlyAuthor, setOnlyAuthor] = useState(false);
   const [postSort, setPostSort] = useState(model.Sort.SORTASC);
+  const [replyTarget, setReplyTarget] = useState<PostView | null | undefined>(undefined);
+  const [sentPost, setSentPost] = useState<PostView | null>(null);
+  const [replyPending, setReplyPending] = useState(false);
   const thread = useThread(client, threadId);
   const posts = useThreadPosts(client, threadId, onlyAuthor, postSort);
   const postItems = flattenPostPages(posts.data);
+
+  useEffect(() => {
+    if (replyTarget !== undefined) {
+      document.getElementById('reply-composer')?.scrollIntoView({ block: 'start' });
+    }
+  }, [replyTarget]);
 
   return (
     <section className="space-y-6">
@@ -121,9 +139,41 @@ export function ThreadPage({
             <ThreadStats thread={thread.data} />
             <ThreadInteractionControls client={client} thread={thread.data} />
           </div>
+          <div className="mt-4 flex items-center gap-3">
+            <span className="text-sm text-ink-muted">主题 #{thread.data.id}</span>
+            <Button
+              type="button"
+              disabled={thread.data.isReadOnly || replyPending}
+              onClick={() => setReplyTarget(null)}
+            >
+              {thread.data.isReadOnly ? '本主题帖禁止回复' : '回复主题'}
+            </Button>
+          </div>
         </article>
       ) : null}
       {thread.data ? <div role="separator" aria-hidden="true" className="h-px bg-line" /> : null}
+
+      {thread.data && replyTarget !== undefined ? (
+        <ReplyComposer
+          client={client}
+          thread={thread.data}
+          replyTo={replyTarget}
+          onSelectReply={setReplyTarget}
+          onPendingChange={setReplyPending}
+          onClose={() => setReplyTarget(undefined)}
+          onSent={(post) => {
+            setSentPost(post);
+            setReplyTarget(undefined);
+            setOnlyAuthor(false);
+            setPostSort(model.Sort.SORTDESC);
+          }}
+        />
+      ) : null}
+      {sentPost ? (
+        <p role="status" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-strong">
+          已发送第 {sentPost.floor} 楼（回复编号 {sentPost.id}），回复列表已切换为最新排序。
+        </p>
+      ) : null}
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -175,7 +225,17 @@ export function ThreadPage({
           keyPrefix={threadId}
           authorIdentityName={thread.data?.identityName}
           renderActions={(post) => (
-            <PostInteractionControls client={client} threadId={threadId} post={post} />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                disabled={!thread.data || thread.data.isReadOnly || replyPending}
+                onClick={() => setReplyTarget(post)}
+              >
+                回复
+              </Button>
+              <PostInteractionControls client={client} threadId={threadId} post={post} />
+            </div>
           )}
         />
         {!posts.isPending && !posts.isError && postItems.length === 0 ? (

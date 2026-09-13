@@ -5,6 +5,7 @@ import type { TreeHoleClient } from '@treehole/api';
 import { useBrowsableTags, useCategories } from '../forum-data';
 import { useForumClient } from './forum-client-context';
 import { SearchPage, ThreadFeedPage, ThreadPage } from '../pages';
+import { NewThreadPage } from '../features/compose/composers';
 import {
   NotificationsPage,
   PersonalPostsPage,
@@ -23,6 +24,7 @@ export function ForumRoutes({ onLogout }: { readonly onLogout: () => void }) {
         element={<ThreadFeedPage client={client} title="热门" mode="hottest" />}
       />
       <Route path="/search" element={<SearchPage client={client} />} />
+      <Route path="/new" element={<NewThreadPage client={client} />} />
       <Route path="/notifications" element={<NotificationsPage client={client} />} />
       <Route path="/me" element={<ProfilePage client={client} onLogout={onLogout} />} />
       <Route path="/me/threads" element={<PersonalThreadsPage client={client} mode="threads" />} />
@@ -56,7 +58,7 @@ function TagRoute({ client }: { readonly client: TreeHoleClient }) {
 
 function ThreadRoute({ client }: { readonly client: TreeHoleClient }) {
   const { id = '' } = useParams();
-  return <ThreadPage client={client} threadId={id} />;
+  return <ThreadPage key={id} client={client} threadId={id} />;
 }
 
 function NotFoundPage() {

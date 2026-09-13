@@ -84,6 +84,26 @@ export interface EmailLoginOptions {
   webSource?: model.WebSource;
 }
 
+export interface PutThreadInput {
+  readonly title?: string;
+  readonly categoryId: Int64Input;
+  readonly tagIds?: readonly Int64Input[];
+  readonly identityCode: string;
+  readonly content: string;
+}
+
+export interface PutPostInput {
+  readonly threadId: Int64Input;
+  readonly identityCode: string;
+  readonly content: string;
+  readonly replyToPostId?: Int64Input;
+}
+
+export interface GetPostInput {
+  readonly threadId: Int64Input;
+  readonly floor: Int64Input;
+}
+
 export class TreeHoleClient {
   constructor(
     private readonly transport: UnaryTransport,
@@ -207,6 +227,64 @@ export class TreeHoleClient {
       `${TREEHOLE_SERVICE}/SearchThreads`,
       requestBytes,
       model.ThreadsResponse.decode,
+      options,
+    );
+  }
+
+  async putThread(
+    input: PutThreadInput,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.Thread>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/PutThread`,
+      model.Thread.encode({
+        ...(input.title === undefined ? {} : { title: input.title }),
+        categoryId: toUnsignedLong(input.categoryId),
+        tags: (input.tagIds ?? []).map((id) => ({ model: { id: toUnsignedLong(id) } })),
+        identityCode: input.identityCode,
+        content: input.content,
+      }).finish(),
+      model.Thread.decode,
+      options,
+    );
+  }
+
+  async putPost(input: PutPostInput, options?: ClientCallOptions): Promise<RpcResult<model.Post>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/PutPost`,
+      model.Post.encode({
+        threadId: toUnsignedLong(input.threadId),
+        identityCode: input.identityCode,
+        content: input.content,
+        ...(input.replyToPostId === undefined
+          ? {}
+          : { replyToPostId: { value: toUnsignedLong(input.replyToPostId) } }),
+      }).finish(),
+      model.Post.decode,
+      options,
+    );
+  }
+
+  async getPost(input: GetPostInput, options?: ClientCallOptions): Promise<RpcResult<model.Post>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetPost`,
+      model.Post.encode({
+        threadId: toUnsignedLong(input.threadId),
+        floor: toUnsignedLong(input.floor),
+      }).finish(),
+      model.Post.decode,
+      options,
+    );
+  }
+
+  async getThreadUserIdentities(
+    threadId: Int64Input,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.IdentitiesResponse>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/GetThreadUserIdentities`,
+      model.Thread.encode({ model: { id: toUnsignedLong(threadId) } }).finish(),
+      model.IdentitiesResponse.decode,
       options,
     );
   }

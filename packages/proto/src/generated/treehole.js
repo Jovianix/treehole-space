@@ -19669,6 +19669,129 @@ export const model = $root.model = (() => {
         });
 
         /**
+         * Callback as used by {@link model.TreeHole#putThread}.
+         * @memberof model.TreeHole
+         * @typedef PutThreadCallback
+         * @type {function}
+         * @param {Error|null} error Error, if any
+         * @param {model.Thread} [response] Thread
+         */
+
+        /**
+         * Calls PutThread.
+         * @memberof model.TreeHole
+         * @typedef PutThread
+         * @type {{
+         *   (request: model.IThread, callback: model.TreeHole.PutThreadCallback): void;
+         *   (request: model.IThread): Promise<model.Thread>;
+         *   readonly name: "PutThread";
+         *   readonly path: "/model.TreeHole/PutThread";
+         *   readonly requestType: "Thread";
+         *   readonly responseType: "Thread";
+         *   readonly requestStream: undefined;
+         *   readonly responseStream: undefined;
+         * }}
+         */
+
+        /**
+         * Calls PutThread.
+         * @name model.TreeHole#putThread
+         * @type {model.TreeHole.PutThread}
+         */
+        $Object.defineProperties(TreeHole.prototype.putThread = function(request, callback) {
+            return $protobuf.rpc.Service.prototype.rpcCall.call(this, TreeHole.prototype.putThread, $root.model.Thread, $root.model.Thread, request, callback);
+        }, {
+            name: { value: "PutThread" },
+            path: { value: "/model.TreeHole/PutThread" },
+            requestType: { value: "Thread" },
+            responseType: { value: "Thread" },
+            requestStream: { value: $undefined },
+            responseStream: { value: $undefined }
+        });
+
+        /**
+         * Callback as used by {@link model.TreeHole#putPost}.
+         * @memberof model.TreeHole
+         * @typedef PutPostCallback
+         * @type {function}
+         * @param {Error|null} error Error, if any
+         * @param {model.Post} [response] Post
+         */
+
+        /**
+         * Calls PutPost.
+         * @memberof model.TreeHole
+         * @typedef PutPost
+         * @type {{
+         *   (request: model.IPost, callback: model.TreeHole.PutPostCallback): void;
+         *   (request: model.IPost): Promise<model.Post>;
+         *   readonly name: "PutPost";
+         *   readonly path: "/model.TreeHole/PutPost";
+         *   readonly requestType: "Post";
+         *   readonly responseType: "Post";
+         *   readonly requestStream: undefined;
+         *   readonly responseStream: undefined;
+         * }}
+         */
+
+        /**
+         * Calls PutPost.
+         * @name model.TreeHole#putPost
+         * @type {model.TreeHole.PutPost}
+         */
+        $Object.defineProperties(TreeHole.prototype.putPost = function(request, callback) {
+            return $protobuf.rpc.Service.prototype.rpcCall.call(this, TreeHole.prototype.putPost, $root.model.Post, $root.model.Post, request, callback);
+        }, {
+            name: { value: "PutPost" },
+            path: { value: "/model.TreeHole/PutPost" },
+            requestType: { value: "Post" },
+            responseType: { value: "Post" },
+            requestStream: { value: $undefined },
+            responseStream: { value: $undefined }
+        });
+
+        /**
+         * Callback as used by {@link model.TreeHole#getPost}.
+         * @memberof model.TreeHole
+         * @typedef GetPostCallback
+         * @type {function}
+         * @param {Error|null} error Error, if any
+         * @param {model.Post} [response] Post
+         */
+
+        /**
+         * Calls GetPost.
+         * @memberof model.TreeHole
+         * @typedef GetPost
+         * @type {{
+         *   (request: model.IPost, callback: model.TreeHole.GetPostCallback): void;
+         *   (request: model.IPost): Promise<model.Post>;
+         *   readonly name: "GetPost";
+         *   readonly path: "/model.TreeHole/GetPost";
+         *   readonly requestType: "Post";
+         *   readonly responseType: "Post";
+         *   readonly requestStream: undefined;
+         *   readonly responseStream: undefined;
+         * }}
+         */
+
+        /**
+         * Calls GetPost.
+         * @name model.TreeHole#getPost
+         * @type {model.TreeHole.GetPost}
+         */
+        $Object.defineProperties(TreeHole.prototype.getPost = function(request, callback) {
+            return $protobuf.rpc.Service.prototype.rpcCall.call(this, TreeHole.prototype.getPost, $root.model.Post, $root.model.Post, request, callback);
+        }, {
+            name: { value: "GetPost" },
+            path: { value: "/model.TreeHole/GetPost" },
+            requestType: { value: "Post" },
+            responseType: { value: "Post" },
+            requestStream: { value: $undefined },
+            responseStream: { value: $undefined }
+        });
+
+        /**
          * Callback as used by {@link model.TreeHole#getThread}.
          * @memberof model.TreeHole
          * @typedef GetThreadCallback

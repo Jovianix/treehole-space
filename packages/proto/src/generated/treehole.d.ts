@@ -6526,6 +6526,15 @@ export namespace model {
         /** Calls GetThreadUserIdentities. */
         getThreadUserIdentities: model.TreeHole.GetThreadUserIdentities;
 
+        /** Calls PutThread. */
+        putThread: model.TreeHole.PutThread;
+
+        /** Calls PutPost. */
+        putPost: model.TreeHole.PutPost;
+
+        /** Calls GetPost. */
+        getPost: model.TreeHole.GetPost;
+
         /** Calls GetThread. */
         getThread: model.TreeHole.GetThread;
 
@@ -6874,6 +6883,63 @@ export namespace model {
           readonly path: "/model.TreeHole/GetThreadUserIdentities";
           readonly requestType: "Thread";
           readonly responseType: "IdentitiesResponse";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#putThread}.
+         * @param error Error, if any
+         * @param [response] Thread
+         */
+        type PutThreadCallback = (error: (Error|null), response?: model.Thread) => void;
+
+        /** Calls PutThread. */
+        type PutThread = {
+          (request: model.IThread, callback: model.TreeHole.PutThreadCallback): void;
+          (request: model.IThread): Promise<model.Thread>;
+          readonly name: "PutThread";
+          readonly path: "/model.TreeHole/PutThread";
+          readonly requestType: "Thread";
+          readonly responseType: "Thread";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#putPost}.
+         * @param error Error, if any
+         * @param [response] Post
+         */
+        type PutPostCallback = (error: (Error|null), response?: model.Post) => void;
+
+        /** Calls PutPost. */
+        type PutPost = {
+          (request: model.IPost, callback: model.TreeHole.PutPostCallback): void;
+          (request: model.IPost): Promise<model.Post>;
+          readonly name: "PutPost";
+          readonly path: "/model.TreeHole/PutPost";
+          readonly requestType: "Post";
+          readonly responseType: "Post";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#getPost}.
+         * @param error Error, if any
+         * @param [response] Post
+         */
+        type GetPostCallback = (error: (Error|null), response?: model.Post) => void;
+
+        /** Calls GetPost. */
+        type GetPost = {
+          (request: model.IPost, callback: model.TreeHole.GetPostCallback): void;
+          (request: model.IPost): Promise<model.Post>;
+          readonly name: "GetPost";
+          readonly path: "/model.TreeHole/GetPost";
+          readonly requestType: "Post";
+          readonly responseType: "Post";
           readonly requestStream: undefined;
           readonly responseStream: undefined;
         };

@@ -47,6 +47,8 @@ export interface TagView {
 }
 
 export interface ThreadView {
+  readonly isReadOnly?: boolean;
+  readonly isAlice?: boolean;
   readonly id: string;
   readonly title: string;
   readonly content: string;
@@ -191,6 +193,8 @@ export function normalizeTag(tag: model.Tag.$Properties): TagView {
 
 export function normalizeThread(thread: model.Thread.$Properties): ThreadView {
   return {
+    isReadOnly: thread.isReadOnly ?? false,
+    isAlice: thread.isAlice?.value ?? false,
     id: int64ToString(thread.model?.id),
     title: thread.title ?? '',
     content: thread.content ?? '',

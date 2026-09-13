@@ -453,6 +453,9 @@ service TreeHole {
   rpc SearchThreads(SearchRequest) returns (ThreadsResponse);
 
   rpc GetThreadUserIdentities(Thread) returns (IdentitiesResponse);
+  rpc PutThread(Thread) returns (Thread);
+  rpc PutPost(Post) returns (Post);
+  rpc GetPost(Post) returns (Post);
   rpc GetThread(PostsQueryRequest) returns (Thread);
   rpc GetThreadPosts(PostsQueryRequest) returns (PostsResponse);
   rpc GetThreadPostsEx(PostsQueryRequestEx) returns (PostsResponse);
