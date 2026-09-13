@@ -104,6 +104,12 @@ export interface GetPostInput {
   readonly floor: Int64Input;
 }
 
+export interface PutReportInput {
+  readonly target: model.ReportTarget;
+  readonly targetId: Int64Input;
+  readonly type?: model.ReportType;
+}
+
 export class TreeHoleClient {
   constructor(
     private readonly transport: UnaryTransport,
@@ -261,6 +267,46 @@ export class TreeHoleClient {
           : { replyToPostId: { value: toUnsignedLong(input.replyToPostId) } }),
       }).finish(),
       model.Post.decode,
+      options,
+    );
+  }
+
+  async deleteThread(
+    thread: model.Thread.$Properties,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.EmptyRequest>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/DeleteThread`,
+      model.Thread.encode(thread).finish(),
+      model.EmptyRequest.decode,
+      options,
+    );
+  }
+
+  async deletePost(
+    post: model.Post.$Properties,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.EmptyRequest>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/DeletePost`,
+      model.Post.encode(post).finish(),
+      model.EmptyRequest.decode,
+      options,
+    );
+  }
+
+  async putReport(
+    input: PutReportInput,
+    options?: ClientCallOptions,
+  ): Promise<RpcResult<model.Report>> {
+    return this.callDecoded(
+      `${TREEHOLE_SERVICE}/PutReport`,
+      model.Report.encode({
+        ...(input.target === model.ReportTarget.REPORTTARGETTHREAD ? {} : { target: input.target }),
+        targetId: toUnsignedLong(input.targetId),
+        ...(input.type === undefined ? {} : { type: input.type }),
+      }).finish(),
+      model.Report.decode,
       options,
     );
   }

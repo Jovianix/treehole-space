@@ -930,6 +930,179 @@ export namespace model {
         POSTSTATUSHIDE = 3
     }
 
+    /** ReportTarget enum. */
+    enum ReportTarget {
+
+        /** REPORTTARGETTHREAD value */
+        REPORTTARGETTHREAD = 0,
+
+        /** REPORTTARGETPOST value */
+        REPORTTARGETPOST = 1
+    }
+
+    /** ReportType enum. */
+    enum ReportType {
+
+        /** REPORTTYPENORMAL value */
+        REPORTTYPENORMAL = 0,
+
+        /** REPORTTYPEPOLITICS value */
+        REPORTTYPEPOLITICS = 1,
+
+        /** REPORTTYPEPORN value */
+        REPORTTYPEPORN = 2,
+
+        /** REPORTTYPECONTACT value */
+        REPORTTYPECONTACT = 3,
+
+        /** REPORTTYPEABUSE value */
+        REPORTTYPEABUSE = 4,
+
+        /** REPORTTYPEKY value */
+        REPORTTYPEKY = 5
+    }
+
+    /**
+     * Properties of a Report.
+     * @deprecated Use model.Report.$Properties instead.
+     */
+    interface IReport extends model.Report.$Properties {
+    }
+
+    /** Represents a Report. */
+    class Report {
+
+        /**
+         * Constructs a new Report.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: model.Report.$Properties);
+
+        /** Unknown fields preserved while decoding when enabled */
+        $unknowns?: Uint8Array[];
+
+        /** Report model. */
+        model?: (model.Model.$Properties|null);
+
+        /** Report userId. */
+        userId: (number|Long);
+
+        /** Report target. */
+        target: model.ReportTarget;
+
+        /** Report type. */
+        type: model.ReportType;
+
+        /** Report targetId. */
+        targetId: (number|Long);
+
+        /**
+         * Creates a new Report instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns Report instance
+         */
+        static create(properties: model.Report.$Shape): model.Report & model.Report.$Shape;
+        static create(properties?: model.Report.$Properties): model.Report;
+
+        /**
+         * Encodes the specified Report message. Does not implicitly {@link model.Report.verify|verify} messages.
+         * @param message Report message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encode(message: model.Report.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified Report message, length delimited. Does not implicitly {@link model.Report.verify|verify} messages.
+         * @param message Report message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        static encodeDelimited(message: model.Report.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a Report message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns {model.Report & model.Report.$Shape} Report
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): model.Report & model.Report.$Shape;
+
+        /**
+         * Decodes a Report message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns {model.Report & model.Report.$Shape} Report
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): model.Report & model.Report.$Shape;
+
+        /**
+         * Verifies a Report message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a Report message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns Report
+         */
+        static fromObject(object: { [k: string]: any }): model.Report;
+
+        /**
+         * Creates a plain object from a Report message. Also converts values to other types if specified.
+         * @param message Report
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        static toObject(message: model.Report, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this Report to JSON.
+         * @returns JSON object
+         */
+        toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the type url for Report
+         * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns The type url
+         */
+        static getTypeUrl(prefix?: string): string;
+    }
+
+    namespace Report {
+
+        /** Properties of a Report. */
+        interface $Properties {
+
+            /** Report model */
+            model?: (model.Model.$Properties|null);
+
+            /** Report userId */
+            userId?: (number|Long|null);
+
+            /** Report target */
+            target?: (model.ReportTarget|null);
+
+            /** Report type */
+            type?: (model.ReportType|null);
+
+            /** Report targetId */
+            targetId?: (number|Long|null);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+        }
+
+        /** Shape of a Report. */
+        type $Shape = model.Report.$Properties;
+    }
+
     /** IdentityStatus enum. */
     enum IdentityStatus {
 
@@ -6532,6 +6705,15 @@ export namespace model {
         /** Calls PutPost. */
         putPost: model.TreeHole.PutPost;
 
+        /** Calls DeleteThread. */
+        deleteThread: model.TreeHole.DeleteThread;
+
+        /** Calls DeletePost. */
+        deletePost: model.TreeHole.DeletePost;
+
+        /** Calls PutReport. */
+        putReport: model.TreeHole.PutReport;
+
         /** Calls GetPost. */
         getPost: model.TreeHole.GetPost;
 
@@ -6921,6 +7103,63 @@ export namespace model {
           readonly path: "/model.TreeHole/PutPost";
           readonly requestType: "Post";
           readonly responseType: "Post";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#deleteThread}.
+         * @param error Error, if any
+         * @param [response] EmptyRequest
+         */
+        type DeleteThreadCallback = (error: (Error|null), response?: model.EmptyRequest) => void;
+
+        /** Calls DeleteThread. */
+        type DeleteThread = {
+          (request: model.IThread, callback: model.TreeHole.DeleteThreadCallback): void;
+          (request: model.IThread): Promise<model.EmptyRequest>;
+          readonly name: "DeleteThread";
+          readonly path: "/model.TreeHole/DeleteThread";
+          readonly requestType: "Thread";
+          readonly responseType: "EmptyRequest";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#deletePost}.
+         * @param error Error, if any
+         * @param [response] EmptyRequest
+         */
+        type DeletePostCallback = (error: (Error|null), response?: model.EmptyRequest) => void;
+
+        /** Calls DeletePost. */
+        type DeletePost = {
+          (request: model.IPost, callback: model.TreeHole.DeletePostCallback): void;
+          (request: model.IPost): Promise<model.EmptyRequest>;
+          readonly name: "DeletePost";
+          readonly path: "/model.TreeHole/DeletePost";
+          readonly requestType: "Post";
+          readonly responseType: "EmptyRequest";
+          readonly requestStream: undefined;
+          readonly responseStream: undefined;
+        };
+
+        /**
+         * Callback as used by {@link model.TreeHole#putReport}.
+         * @param error Error, if any
+         * @param [response] Report
+         */
+        type PutReportCallback = (error: (Error|null), response?: model.Report) => void;
+
+        /** Calls PutReport. */
+        type PutReport = {
+          (request: model.IReport, callback: model.TreeHole.PutReportCallback): void;
+          (request: model.IReport): Promise<model.Report>;
+          readonly name: "PutReport";
+          readonly path: "/model.TreeHole/PutReport";
+          readonly requestType: "Report";
+          readonly responseType: "Report";
           readonly requestStream: undefined;
           readonly responseStream: undefined;
         };

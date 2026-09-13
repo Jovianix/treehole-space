@@ -82,6 +82,28 @@ enum PostStatus {
   POSTSTATUSHIDE = 3;
 }
 
+enum ReportTarget {
+  REPORTTARGETTHREAD = 0;
+  REPORTTARGETPOST = 1;
+}
+
+enum ReportType {
+  REPORTTYPENORMAL = 0;
+  REPORTTYPEPOLITICS = 1;
+  REPORTTYPEPORN = 2;
+  REPORTTYPECONTACT = 3;
+  REPORTTYPEABUSE = 4;
+  REPORTTYPEKY = 5;
+}
+
+message Report {
+  Model model = 1;
+  uint64 user_id = 2;
+  ReportTarget target = 3;
+  ReportType type = 4;
+  uint64 target_id = 5;
+}
+
 enum IdentityStatus {
   IDENTITYSTATUSNORMAL = 0;
   IDENTITYSTATUSDELETED = 1;
@@ -455,6 +477,9 @@ service TreeHole {
   rpc GetThreadUserIdentities(Thread) returns (IdentitiesResponse);
   rpc PutThread(Thread) returns (Thread);
   rpc PutPost(Post) returns (Post);
+  rpc DeleteThread(Thread) returns (EmptyRequest);
+  rpc DeletePost(Post) returns (EmptyRequest);
+  rpc PutReport(Report) returns (Report);
   rpc GetPost(Post) returns (Post);
   rpc GetThread(PostsQueryRequest) returns (Thread);
   rpc GetThreadPosts(PostsQueryRequest) returns (PostsResponse);

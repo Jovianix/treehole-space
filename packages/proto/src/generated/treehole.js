@@ -2129,6 +2129,505 @@ export const model = $root.model = (() => {
     })();
 
     /**
+     * ReportTarget enum.
+     * @name model.ReportTarget
+     * @enum {number}
+     * @property {number} REPORTTARGETTHREAD=0 REPORTTARGETTHREAD value
+     * @property {number} REPORTTARGETPOST=1 REPORTTARGETPOST value
+     */
+    model.ReportTarget = (function() {
+        const valuesById = $Object.create(null), values = $Object.create(valuesById);
+        values[valuesById[0] = "REPORTTARGETTHREAD"] = 0;
+        values[valuesById[1] = "REPORTTARGETPOST"] = 1;
+        return values;
+    })();
+
+    /**
+     * ReportType enum.
+     * @name model.ReportType
+     * @enum {number}
+     * @property {number} REPORTTYPENORMAL=0 REPORTTYPENORMAL value
+     * @property {number} REPORTTYPEPOLITICS=1 REPORTTYPEPOLITICS value
+     * @property {number} REPORTTYPEPORN=2 REPORTTYPEPORN value
+     * @property {number} REPORTTYPECONTACT=3 REPORTTYPECONTACT value
+     * @property {number} REPORTTYPEABUSE=4 REPORTTYPEABUSE value
+     * @property {number} REPORTTYPEKY=5 REPORTTYPEKY value
+     */
+    model.ReportType = (function() {
+        const valuesById = $Object.create(null), values = $Object.create(valuesById);
+        values[valuesById[0] = "REPORTTYPENORMAL"] = 0;
+        values[valuesById[1] = "REPORTTYPEPOLITICS"] = 1;
+        values[valuesById[2] = "REPORTTYPEPORN"] = 2;
+        values[valuesById[3] = "REPORTTYPECONTACT"] = 3;
+        values[valuesById[4] = "REPORTTYPEABUSE"] = 4;
+        values[valuesById[5] = "REPORTTYPEKY"] = 5;
+        return values;
+    })();
+
+    model.Report = (function() {
+
+        /**
+         * Properties of a Report.
+         * @typedef {Object} model.Report.$Properties
+         * @property {model.Model.$Properties|null} [model] Report model
+         * @property {number|Long|null} [userId] Report userId
+         * @property {model.ReportTarget|null} [target] Report target
+         * @property {model.ReportType|null} [type] Report type
+         * @property {number|Long|null} [targetId] Report targetId
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+
+        /**
+         * Properties of a Report.
+         * @memberof model
+         * @interface IReport
+         * @augments model.Report.$Properties
+         * @deprecated Use model.Report.$Properties instead.
+         */
+
+        /**
+         * Shape of a Report.
+         * @typedef {model.Report.$Properties} model.Report.$Shape
+         */
+
+        /**
+         * Constructs a new Report.
+         * @memberof model
+         * @classdesc Represents a Report.
+         * @constructor
+         * @param {model.Report.$Properties=} [properties] Properties to set
+         * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+         */
+        const Report = function (properties) {
+            if (properties)
+                for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        };
+
+        /**
+         * Report model.
+         * @member {model.Model.$Properties|null|undefined} model
+         * @memberof model.Report
+         * @instance
+         */
+        Report.prototype.model = null;
+
+        /**
+         * Report userId.
+         * @member {number|Long} userId
+         * @memberof model.Report
+         * @instance
+         */
+        Report.prototype.userId = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+
+        /**
+         * Report target.
+         * @member {model.ReportTarget} target
+         * @memberof model.Report
+         * @instance
+         */
+        Report.prototype.target = 0;
+
+        /**
+         * Report type.
+         * @member {model.ReportType} type
+         * @memberof model.Report
+         * @instance
+         */
+        Report.prototype.type = 0;
+
+        /**
+         * Report targetId.
+         * @member {number|Long} targetId
+         * @memberof model.Report
+         * @instance
+         */
+        Report.prototype.targetId = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+
+        /**
+         * Creates a new Report instance using the specified properties.
+         * @function create
+         * @memberof model.Report
+         * @static
+         * @param {model.Report.$Properties=} [properties] Properties to set
+         * @returns {model.Report} Report instance
+         * @type {{
+         *   (properties: model.Report.$Shape): model.Report & model.Report.$Shape;
+         *   (properties?: model.Report.$Properties): model.Report;
+         * }}
+         */
+        Report.create = function(properties) {
+            return new Report(properties);
+        };
+
+        /**
+         * Encodes the specified Report message. Does not implicitly {@link model.Report.verify|verify} messages.
+         * @function encode
+         * @memberof model.Report
+         * @static
+         * @param {model.Report.$Properties} message Report message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        Report.encode = function (message, writer, _depth) {
+            if (!writer)
+                writer = $Writer.create();
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            if (message.model != null && $Object.hasOwnProperty.call(message, "model"))
+                $root.model.Model.encode(message.model, writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+            if (message.userId != null && $Object.hasOwnProperty.call(message, "userId") && (typeof message.userId === "object" ? message.userId.low || message.userId.high : message.userId !== 0))
+                writer.uint32(/* id 2, wireType 0 =*/16).uint64(message.userId);
+            if (message.target != null && $Object.hasOwnProperty.call(message, "target") && message.target !== 0)
+                writer.uint32(/* id 3, wireType 0 =*/24).int32(message.target);
+            if (message.type != null && $Object.hasOwnProperty.call(message, "type") && message.type !== 0)
+                writer.uint32(/* id 4, wireType 0 =*/32).int32(message.type);
+            if (message.targetId != null && $Object.hasOwnProperty.call(message, "targetId") && (typeof message.targetId === "object" ? message.targetId.low || message.targetId.high : message.targetId !== 0))
+                writer.uint32(/* id 5, wireType 0 =*/40).uint64(message.targetId);
+            if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                for (let i = 0; i < message.$unknowns.length; ++i)
+                    writer.raw(message.$unknowns[i]);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified Report message, length delimited. Does not implicitly {@link model.Report.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof model.Report
+         * @static
+         * @param {model.Report.$Properties} message Report message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        Report.encodeDelimited = function(message, writer) {
+            return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+        };
+
+        /**
+         * Decodes a Report message from the specified reader or buffer.
+         * @function decode
+         * @memberof model.Report
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {model.Report & model.Report.$Shape} Report
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        Report.decode = function (reader, length, _end, _depth, _target) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $Reader.recursionLimit)
+                throw $Error("max depth exceeded");
+            let end, message, value;
+            if (length === $undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw $RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = _target || new $root.model.Report();
+            while (reader.pos < end) {
+                let start = reader.pos;
+                let tag = reader.tag();
+                if (tag === _end) {
+                    _end = $undefined;
+                    break;
+                }
+                let wireType = tag & 7;
+                switch (tag >>>= 3) {
+                case 1: {
+                        if (wireType !== 2)
+                            break;
+                        message.model = $root.model.Model.decode(reader, reader.uint32(), $undefined, _depth + 1, message.model);
+                        continue;
+                    }
+                case 2: {
+                        if (wireType !== 0)
+                            break;
+                        if (typeof (value = reader.uint64()) === "object" ? value.low || value.high : value !== 0)
+                            message.userId = value;
+                        else
+                            delete message.userId;
+                        continue;
+                    }
+                case 3: {
+                        if (wireType !== 0)
+                            break;
+                        if (value = reader.int32())
+                            message.target = value;
+                        else
+                            delete message.target;
+                        continue;
+                    }
+                case 4: {
+                        if (wireType !== 0)
+                            break;
+                        if (value = reader.int32())
+                            message.type = value;
+                        else
+                            delete message.type;
+                        continue;
+                    }
+                case 5: {
+                        if (wireType !== 0)
+                            break;
+                        if (typeof (value = reader.uint64()) === "object" ? value.low || value.high : value !== 0)
+                            message.targetId = value;
+                        else
+                            delete message.targetId;
+                        continue;
+                    }
+                }
+                reader.skipType(wireType, _depth, tag);
+                if (!reader.discardUnknown) {
+                    $util.makeProp(message, "$unknowns", false);
+                    (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                }
+            }
+            if (length !== $undefined) {
+                if (reader.pos !== end)
+                    throw $RangeError("index out of range");
+                reader.len = length;
+            }
+            if (_end !== $undefined)
+                throw $Error("missing end group");
+            return message;
+        };
+
+        /**
+         * Decodes a Report message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof model.Report
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {model.Report & model.Report.$Shape} Report
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        Report.decodeDelimited = function(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a Report message.
+         * @function verify
+         * @memberof model.Report
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        Report.verify = function (message, _depth) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                return "max depth exceeded";
+            if (message.model != null && $Object.hasOwnProperty.call(message, "model")) {
+                let error = $root.model.Model.verify(message.model, _depth + 1);
+                if (error)
+                    return "model." + error;
+            }
+            if (message.userId != null && $Object.hasOwnProperty.call(message, "userId"))
+                if (!$util.isInteger(message.userId) && !(message.userId && $util.isInteger(message.userId.low) && $util.isInteger(message.userId.high)))
+                    return "userId: integer|Long expected";
+            if (message.target != null && $Object.hasOwnProperty.call(message, "target"))
+                if (typeof message.target !== "number" || (message.target | 0) !== message.target)
+                    return "target: enum value expected";
+            if (message.type != null && $Object.hasOwnProperty.call(message, "type"))
+                if (typeof message.type !== "number" || (message.type | 0) !== message.type)
+                    return "type: enum value expected";
+            if (message.targetId != null && $Object.hasOwnProperty.call(message, "targetId"))
+                if (!$util.isInteger(message.targetId) && !(message.targetId && $util.isInteger(message.targetId.low) && $util.isInteger(message.targetId.high)))
+                    return "targetId: integer|Long expected";
+            return null;
+        };
+
+        /**
+         * Creates a Report message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof model.Report
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {model.Report} Report
+         */
+        Report.fromObject = function (object, _depth) {
+            if (object instanceof $root.model.Report)
+                return object;
+            if (!$util.isObject(object))
+                throw $TypeError(".model.Report: object expected");
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            let message = new $root.model.Report();
+            if (object.model != null) {
+                if (!$util.isObject(object.model))
+                    throw $TypeError(".model.Report.model: object expected");
+                message.model = $root.model.Model.fromObject(object.model, _depth + 1);
+            }
+            if (object.userId != null)
+                if (typeof object.userId === "object" ? object.userId.low || object.userId.high : $Number(object.userId) !== 0)
+                    if ($util.Long)
+                        message.userId = $util.Long.fromValue(object.userId, true);
+                    else if (typeof object.userId === "string")
+                        message.userId = $parseInt(object.userId, 10);
+                    else if (typeof object.userId === "number")
+                        message.userId = object.userId;
+                    else if (typeof object.userId === "object")
+                        message.userId = new $util.LongBits(object.userId.low >>> 0, object.userId.high >>> 0).toNumber(true);
+            if (object.target !== 0 && (typeof object.target !== "string" || $root.model.ReportTarget[object.target] !== 0))
+                switch (object.target) {
+                case "REPORTTARGETTHREAD":
+                case 0:
+                    message.target = 0;
+                    break;
+                case "REPORTTARGETPOST":
+                case 1:
+                    message.target = 1;
+                    break;
+                default:
+                    if (typeof object.target === "number" && (object.target | 0) === object.target)
+                        message.target = object.target;
+                }
+            if (object.type !== 0 && (typeof object.type !== "string" || $root.model.ReportType[object.type] !== 0))
+                switch (object.type) {
+                case "REPORTTYPENORMAL":
+                case 0:
+                    message.type = 0;
+                    break;
+                case "REPORTTYPEPOLITICS":
+                case 1:
+                    message.type = 1;
+                    break;
+                case "REPORTTYPEPORN":
+                case 2:
+                    message.type = 2;
+                    break;
+                case "REPORTTYPECONTACT":
+                case 3:
+                    message.type = 3;
+                    break;
+                case "REPORTTYPEABUSE":
+                case 4:
+                    message.type = 4;
+                    break;
+                case "REPORTTYPEKY":
+                case 5:
+                    message.type = 5;
+                    break;
+                default:
+                    if (typeof object.type === "number" && (object.type | 0) === object.type)
+                        message.type = object.type;
+                }
+            if (object.targetId != null)
+                if (typeof object.targetId === "object" ? object.targetId.low || object.targetId.high : $Number(object.targetId) !== 0)
+                    if ($util.Long)
+                        message.targetId = $util.Long.fromValue(object.targetId, true);
+                    else if (typeof object.targetId === "string")
+                        message.targetId = $parseInt(object.targetId, 10);
+                    else if (typeof object.targetId === "number")
+                        message.targetId = object.targetId;
+                    else if (typeof object.targetId === "object")
+                        message.targetId = new $util.LongBits(object.targetId.low >>> 0, object.targetId.high >>> 0).toNumber(true);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a Report message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof model.Report
+         * @static
+         * @param {model.Report} message Report
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        Report.toObject = function (message, options, _depth) {
+            if (!options)
+                options = {};
+            if (_depth === $undefined)
+                _depth = 0;
+            if (_depth > $util.recursionLimit)
+                throw $Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.model = null;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, true);
+                    object.userId = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                } else
+                    object.userId = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+                object.target = options.enums === $String ? "REPORTTARGETTHREAD" : 0;
+                object.type = options.enums === $String ? "REPORTTYPENORMAL" : 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, true);
+                    object.targetId = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                } else
+                    object.targetId = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+            }
+            if (message.model != null && $Object.hasOwnProperty.call(message, "model"))
+                object.model = $root.model.Model.toObject(message.model, options, _depth + 1);
+            if (message.userId != null && $Object.hasOwnProperty.call(message, "userId"))
+                if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                    object.userId = typeof message.userId === "number" ? $BigInt(message.userId) : $util.Long.fromBits(message.userId.low >>> 0, message.userId.high >>> 0, true).toBigInt();
+                else if (typeof message.userId === "number")
+                    object.userId = options.longs === $String ? $String(message.userId) : message.userId;
+                else
+                    object.userId = options.longs === $String ? $util.Long.prototype.toString.call(message.userId) : options.longs === $Number ? new $util.LongBits(message.userId.low >>> 0, message.userId.high >>> 0).toNumber(true) : message.userId;
+            if (message.target != null && $Object.hasOwnProperty.call(message, "target"))
+                object.target = options.enums === $String ? $root.model.ReportTarget[message.target] === $undefined ? message.target : $root.model.ReportTarget[message.target] : message.target;
+            if (message.type != null && $Object.hasOwnProperty.call(message, "type"))
+                object.type = options.enums === $String ? $root.model.ReportType[message.type] === $undefined ? message.type : $root.model.ReportType[message.type] : message.type;
+            if (message.targetId != null && $Object.hasOwnProperty.call(message, "targetId"))
+                if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                    object.targetId = typeof message.targetId === "number" ? $BigInt(message.targetId) : $util.Long.fromBits(message.targetId.low >>> 0, message.targetId.high >>> 0, true).toBigInt();
+                else if (typeof message.targetId === "number")
+                    object.targetId = options.longs === $String ? $String(message.targetId) : message.targetId;
+                else
+                    object.targetId = options.longs === $String ? $util.Long.prototype.toString.call(message.targetId) : options.longs === $Number ? new $util.LongBits(message.targetId.low >>> 0, message.targetId.high >>> 0).toNumber(true) : message.targetId;
+            return object;
+        };
+
+        /**
+         * Converts this Report to JSON.
+         * @function toJSON
+         * @memberof model.Report
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        Report.prototype.toJSON = function() {
+            return Report.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the type url for Report
+         * @function getTypeUrl
+         * @memberof model.Report
+         * @static
+         * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+         * @returns {string} The type url
+         */
+        Report.getTypeUrl = function(prefix) {
+            if (prefix === $undefined)
+                prefix = "type.googleapis.com";
+            return prefix + "/model.Report";
+        };
+
+        return Report;
+    })();
+
+    /**
      * IdentityStatus enum.
      * @name model.IdentityStatus
      * @enum {number}
@@ -19746,6 +20245,129 @@ export const model = $root.model = (() => {
             path: { value: "/model.TreeHole/PutPost" },
             requestType: { value: "Post" },
             responseType: { value: "Post" },
+            requestStream: { value: $undefined },
+            responseStream: { value: $undefined }
+        });
+
+        /**
+         * Callback as used by {@link model.TreeHole#deleteThread}.
+         * @memberof model.TreeHole
+         * @typedef DeleteThreadCallback
+         * @type {function}
+         * @param {Error|null} error Error, if any
+         * @param {model.EmptyRequest} [response] EmptyRequest
+         */
+
+        /**
+         * Calls DeleteThread.
+         * @memberof model.TreeHole
+         * @typedef DeleteThread
+         * @type {{
+         *   (request: model.IThread, callback: model.TreeHole.DeleteThreadCallback): void;
+         *   (request: model.IThread): Promise<model.EmptyRequest>;
+         *   readonly name: "DeleteThread";
+         *   readonly path: "/model.TreeHole/DeleteThread";
+         *   readonly requestType: "Thread";
+         *   readonly responseType: "EmptyRequest";
+         *   readonly requestStream: undefined;
+         *   readonly responseStream: undefined;
+         * }}
+         */
+
+        /**
+         * Calls DeleteThread.
+         * @name model.TreeHole#deleteThread
+         * @type {model.TreeHole.DeleteThread}
+         */
+        $Object.defineProperties(TreeHole.prototype.deleteThread = function(request, callback) {
+            return $protobuf.rpc.Service.prototype.rpcCall.call(this, TreeHole.prototype.deleteThread, $root.model.Thread, $root.model.EmptyRequest, request, callback);
+        }, {
+            name: { value: "DeleteThread" },
+            path: { value: "/model.TreeHole/DeleteThread" },
+            requestType: { value: "Thread" },
+            responseType: { value: "EmptyRequest" },
+            requestStream: { value: $undefined },
+            responseStream: { value: $undefined }
+        });
+
+        /**
+         * Callback as used by {@link model.TreeHole#deletePost}.
+         * @memberof model.TreeHole
+         * @typedef DeletePostCallback
+         * @type {function}
+         * @param {Error|null} error Error, if any
+         * @param {model.EmptyRequest} [response] EmptyRequest
+         */
+
+        /**
+         * Calls DeletePost.
+         * @memberof model.TreeHole
+         * @typedef DeletePost
+         * @type {{
+         *   (request: model.IPost, callback: model.TreeHole.DeletePostCallback): void;
+         *   (request: model.IPost): Promise<model.EmptyRequest>;
+         *   readonly name: "DeletePost";
+         *   readonly path: "/model.TreeHole/DeletePost";
+         *   readonly requestType: "Post";
+         *   readonly responseType: "EmptyRequest";
+         *   readonly requestStream: undefined;
+         *   readonly responseStream: undefined;
+         * }}
+         */
+
+        /**
+         * Calls DeletePost.
+         * @name model.TreeHole#deletePost
+         * @type {model.TreeHole.DeletePost}
+         */
+        $Object.defineProperties(TreeHole.prototype.deletePost = function(request, callback) {
+            return $protobuf.rpc.Service.prototype.rpcCall.call(this, TreeHole.prototype.deletePost, $root.model.Post, $root.model.EmptyRequest, request, callback);
+        }, {
+            name: { value: "DeletePost" },
+            path: { value: "/model.TreeHole/DeletePost" },
+            requestType: { value: "Post" },
+            responseType: { value: "EmptyRequest" },
+            requestStream: { value: $undefined },
+            responseStream: { value: $undefined }
+        });
+
+        /**
+         * Callback as used by {@link model.TreeHole#putReport}.
+         * @memberof model.TreeHole
+         * @typedef PutReportCallback
+         * @type {function}
+         * @param {Error|null} error Error, if any
+         * @param {model.Report} [response] Report
+         */
+
+        /**
+         * Calls PutReport.
+         * @memberof model.TreeHole
+         * @typedef PutReport
+         * @type {{
+         *   (request: model.IReport, callback: model.TreeHole.PutReportCallback): void;
+         *   (request: model.IReport): Promise<model.Report>;
+         *   readonly name: "PutReport";
+         *   readonly path: "/model.TreeHole/PutReport";
+         *   readonly requestType: "Report";
+         *   readonly responseType: "Report";
+         *   readonly requestStream: undefined;
+         *   readonly responseStream: undefined;
+         * }}
+         */
+
+        /**
+         * Calls PutReport.
+         * @name model.TreeHole#putReport
+         * @type {model.TreeHole.PutReport}
+         */
+        $Object.defineProperties(TreeHole.prototype.putReport = function(request, callback) {
+            return $protobuf.rpc.Service.prototype.rpcCall.call(this, TreeHole.prototype.putReport, $root.model.Report, $root.model.Report, request, callback);
+        }, {
+            name: { value: "PutReport" },
+            path: { value: "/model.TreeHole/PutReport" },
+            requestType: { value: "Report" },
+            responseType: { value: "Report" },
             requestStream: { value: $undefined },
             responseStream: { value: $undefined }
         });

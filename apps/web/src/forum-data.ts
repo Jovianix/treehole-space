@@ -39,12 +39,12 @@ export function useSiteConfig(client: TreeHoleClient | null) {
   });
 }
 
-interface ThreadFeedPage {
+export interface ThreadFeedPage {
   readonly items: readonly ThreadView[];
   readonly nextCursor: string;
 }
 
-interface PostsPage {
+export interface PostsPage {
   readonly items: readonly PostView[];
   readonly nextCursor: string;
   readonly total: string;
@@ -286,6 +286,7 @@ export function useThreadPosts(
   threadId: string,
   onlyAuthor: boolean,
   sort: model.Sort = model.Sort.SORTASC,
+  enabled = true,
 ) {
   return useInfiniteQuery<
     PostsPage,
@@ -295,7 +296,7 @@ export function useThreadPosts(
     string
   >({
     queryKey: forumKeys.threadPostFeed(threadId, onlyAuthor, sort),
-    enabled: client !== null && threadId.length > 0,
+    enabled: enabled && client !== null && threadId.length > 0,
     initialPageParam: '0',
     queryFn: async ({ pageParam, signal }) => {
       const response = await requireClient(client).getThreadPostsEx(

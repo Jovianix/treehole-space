@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { useIsMutating } from '@tanstack/react-query';
 import { Pin } from 'lucide-react';
 import { model } from '@treehole/proto';
 
@@ -14,6 +15,7 @@ import {
 import { PostInteractionControls, ThreadInteractionControls } from './interaction-controls';
 import type { PostView, TreeHoleClient } from '@treehole/api';
 import { ReplyComposer } from './features/compose/composers';
+import { isThreadNotFound } from './errors';
 import {
   AuthorBadge,
   ThreadCategoryLabel,
@@ -37,6 +39,8 @@ interface ThreadFeedPageProps {
 }
 
 export function ThreadFeedPage({ client, title, mode, categoryId, tagId }: ThreadFeedPageProps) {
+  const location = useLocation();
+  const deletedThreadId = location.state?.deletedThreadId;
   const query = useThreadFeed(client, { mode, categoryId, tagId });
   const threads = flattenThreadPages(query.data);
 
@@ -51,6 +55,12 @@ export function ThreadFeedPage({ client, title, mode, categoryId, tagId }: Threa
           新建主题
         </Link>
       </div>
+      {deletedThreadId ? (
+        <p role="status" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-strong">
+          主题 #{deletedThreadId} 已删除。{' '}
+          <Link to={`/thread/${deletedThreadId}`}>重新读取主题</Link>
+        </p>
+      ) : null}
       {query.isPending ? <LoadingState label="加载主题中…" /> : null}
       {query.isError ? <RequestError error={query.error} /> : null}
       {!query.isPending && !query.isError && threads.length === 0 ? (
@@ -80,15 +90,29 @@ export function ThreadPage({
   const [replyTarget, setReplyTarget] = useState<PostView | null | undefined>(undefined);
   const [sentPost, setSentPost] = useState<PostView | null>(null);
   const [replyPending, setReplyPending] = useState(false);
+  const moderationPending = useIsMutating({ mutationKey: ['moderation', threadId] }) > 0;
   const thread = useThread(client, threadId);
-  const posts = useThreadPosts(client, threadId, onlyAuthor, postSort);
+  const missing = isThreadNotFound(thread.error);
+  const posts = useThreadPosts(client, threadId, onlyAuthor, postSort, !missing);
   const postItems = flattenPostPages(posts.data);
+  const currentReplyTarget = replyTarget
+    ? (postItems.find((post) => post.id === replyTarget.id) ?? replyTarget)
+    : null;
 
   useEffect(() => {
     if (replyTarget !== undefined) {
       document.getElementById('reply-composer')?.scrollIntoView({ block: 'start' });
     }
   }, [replyTarget]);
+
+  if (missing) {
+    return (
+      <section className="space-y-4">
+        <EmptyState label={`主题 #${threadId} 不存在。`} />
+        <Link to="/">返回时间线</Link>
+      </section>
+    );
+  }
 
   return (
     <section className="space-y-6">
@@ -137,13 +161,17 @@ export function ThreadPage({
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-1">
             <ThreadStats thread={thread.data} />
-            <ThreadInteractionControls client={client} thread={thread.data} />
+            <ThreadInteractionControls
+              client={client}
+              thread={thread.data}
+              disabled={replyPending || moderationPending}
+            />
           </div>
           <div className="mt-4 flex items-center gap-3">
             <span className="text-sm text-ink-muted">主题 #{thread.data.id}</span>
             <Button
               type="button"
-              disabled={thread.data.isReadOnly || replyPending}
+              disabled={thread.data.isReadOnly || replyPending || moderationPending}
               onClick={() => setReplyTarget(null)}
             >
               {thread.data.isReadOnly ? '本主题帖禁止回复' : '回复主题'}
@@ -157,7 +185,12 @@ export function ThreadPage({
         <ReplyComposer
           client={client}
           thread={thread.data}
-          replyTo={replyTarget}
+          replyTo={
+            currentReplyTarget?.status === model.PostStatus.POSTSTATUSKILLED
+              ? null
+              : currentReplyTarget
+          }
+          disabled={moderationPending}
           onSelectReply={setReplyTarget}
           onPendingChange={setReplyPending}
           onClose={() => setReplyTarget(undefined)}
@@ -179,6 +212,14 @@ export function ThreadPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="m-0 text-xl font-semibold text-ink">回复</h3>
           <div className="flex items-center gap-3 text-xs">
+            <Button
+              type="button"
+              size="sm"
+              disabled={posts.isFetching || replyPending || moderationPending}
+              onClick={() => void posts.refetch()}
+            >
+              {posts.isFetching ? '读取中…' : '刷新回复'}
+            </Button>
             <button
               type="button"
               aria-pressed={onlyAuthor}
@@ -229,12 +270,19 @@ export function ThreadPage({
               <Button
                 type="button"
                 size="sm"
-                disabled={!thread.data || thread.data.isReadOnly || replyPending}
+                disabled={
+                  !thread.data || thread.data.isReadOnly || replyPending || moderationPending
+                }
                 onClick={() => setReplyTarget(post)}
               >
                 回复
               </Button>
-              <PostInteractionControls client={client} threadId={threadId} post={post} />
+              <PostInteractionControls
+                client={client}
+                threadId={threadId}
+                post={post}
+                disabled={replyPending || moderationPending}
+              />
             </div>
           )}
         />

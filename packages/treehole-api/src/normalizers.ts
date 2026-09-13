@@ -47,6 +47,8 @@ export interface TagView {
 }
 
 export interface ThreadView {
+  readonly raw?: model.Thread.$Properties;
+  readonly canDelete?: boolean;
   readonly isReadOnly?: boolean;
   readonly isAlice?: boolean;
   readonly id: string;
@@ -73,6 +75,9 @@ export interface ThreadView {
 }
 
 export interface PostView {
+  readonly raw?: model.Post.$Properties;
+  readonly canDelete?: boolean;
+  readonly status?: model.PostStatus;
   readonly id: string;
   readonly threadId: string;
   readonly threadTitle: string;
@@ -193,6 +198,8 @@ export function normalizeTag(tag: model.Tag.$Properties): TagView {
 
 export function normalizeThread(thread: model.Thread.$Properties): ThreadView {
   return {
+    raw: thread,
+    canDelete: thread.canDelete ?? false,
     isReadOnly: thread.isReadOnly ?? false,
     isAlice: thread.isAlice?.value ?? false,
     id: int64ToString(thread.model?.id),
@@ -223,6 +230,9 @@ export function normalizePost(post: model.Post.$Properties): PostView {
   const replyTo = normalizePostReply(post);
 
   return {
+    raw: post,
+    canDelete: post.canDelete ?? false,
+    status: post.status ?? model.PostStatus.POSTSTATUSNORMAL,
     id: int64ToString(post.model?.id),
     threadId: int64ToString(post.threadId),
     threadTitle: post.thread?.title ?? '',
@@ -251,7 +261,10 @@ function normalizePostReply(post: model.Post.$Properties): PostReplyView | null 
     replyToPost?.identityCode ||
     post.replyToIdentityCode?.value ||
     '';
-  const preview = replyToPost?.preview || replyToPost?.content || '';
+  const preview =
+    replyToPost?.status === model.PostStatus.POSTSTATUSKILLED
+      ? '此楼已被删除。'
+      : replyToPost?.preview || replyToPost?.content || '';
   const hasReplyTarget = replyToPost !== null && replyToPost !== undefined;
 
   if (!hasReplyTarget && id === '0' && floor === '0' && identityName === '') {

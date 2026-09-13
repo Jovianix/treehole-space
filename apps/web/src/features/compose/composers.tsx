@@ -7,7 +7,7 @@ import {
   type ThreadView,
   type TreeHoleClient,
 } from '@treehole/api';
-import type { model } from '@treehole/proto';
+import { model } from '@treehole/proto';
 
 import { useProfile } from '../../forum-data';
 import { Button } from '../../shared/ui/button';
@@ -123,6 +123,7 @@ export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
 }
 
 interface ReplyComposerProps {
+  readonly disabled?: boolean;
   readonly client: TreeHoleClient;
   readonly thread: ThreadView;
   readonly replyTo: PostView | null;
@@ -133,6 +134,7 @@ interface ReplyComposerProps {
 }
 
 export function ReplyComposer({
+  disabled = false,
   client,
   thread,
   replyTo,
@@ -179,13 +181,13 @@ export function ReplyComposer({
       <PostLookup
         client={client}
         threadId={thread.id}
-        disabled={create.isPending}
+        disabled={create.isPending || disabled}
         onSelect={onSelectReply}
       />
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (create.isPending || !identity || !content || thread.isReadOnly) return;
+          if (disabled || create.isPending || !identity || !content || thread.isReadOnly) return;
           create.mutate(
             {
               content,
@@ -196,7 +198,7 @@ export function ReplyComposer({
           );
         }}
       >
-        <fieldset disabled={create.isPending} className="min-w-0 space-y-4">
+        <fieldset disabled={create.isPending || disabled} className="min-w-0 space-y-4">
           {replyTo ? (
             <div className="space-y-2 rounded-lg bg-surface-muted p-3 text-sm">
               <p>
@@ -283,11 +285,15 @@ function PostLookup({
           <p>
             第 {lookup.data.floor} 楼 · {lookup.data.identityName} · 回复编号 {lookup.data.id}
           </p>
-          <MarkdownContent content={lookup.data.content || lookup.data.preview} />
+          {lookup.data.status === model.PostStatus.POSTSTATUSKILLED ? (
+            <p>此楼已被删除。</p>
+          ) : (
+            <MarkdownContent content={lookup.data.content || lookup.data.preview} />
+          )}
           <Button
             type="button"
             size="sm"
-            disabled={disabled}
+            disabled={disabled || lookup.data.status === model.PostStatus.POSTSTATUSKILLED}
             onClick={() => {
               if (lookup.data) onSelect(lookup.data);
             }}

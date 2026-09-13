@@ -2,6 +2,7 @@ import { model } from '@treehole/proto';
 import type { PostView, ThreadView, TreeHoleClient } from '@treehole/api';
 import { Beer, Bookmark, ThumbsDown, ThumbsUp } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { useProfile } from './forum-data';
 import {
@@ -13,6 +14,12 @@ import {
 } from './forum-mutations';
 import { cn } from './shared/lib/cn';
 import { RequestError } from './shared/ui/async-state';
+import { Button } from './shared/ui/button';
+import {
+  useDeletePost,
+  useDeleteThread,
+  usePutReport,
+} from './features/moderation/moderation-data';
 
 /**
  * Detail-view actions keep each interaction's count next to its icon so the
@@ -21,15 +28,28 @@ import { RequestError } from './shared/ui/async-state';
 export function ThreadInteractionControls({
   client,
   thread,
+  disabled = false,
 }: {
   readonly client: TreeHoleClient;
   readonly thread: ThreadView;
+  readonly disabled?: boolean;
 }) {
+  const navigate = useNavigate();
   const profile = useProfile(client);
   const rate = useThreadRate(client);
   const favorite = useThreadFavorite(client);
   const appreciation = useThreadAppreciation(client);
-  const pending = rate.isPending || favorite.isPending || appreciation.isPending;
+  const deletion = useDeleteThread(client, thread.id, () =>
+    navigate('/', { replace: true, state: { deletedThreadId: thread.id } }),
+  );
+  const report = usePutReport(client, thread.id);
+  const pending =
+    disabled ||
+    rate.isPending ||
+    favorite.isPending ||
+    appreciation.isPending ||
+    deletion.isPending ||
+    report.isPending;
   const noFish = profile.data === undefined || profile.data.fishCount < 1;
 
   return (
@@ -88,7 +108,48 @@ export function ThreadInteractionControls({
           <Beer size={17} aria-hidden="true" fill="none" />
         </IconActionButton>
       </section>
-      <MutationError error={rate.error ?? favorite.error ?? appreciation.error} />
+      {thread.canDelete && thread.raw ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="danger"
+          disabled={pending}
+          onClick={() => {
+            if (thread.raw && window.confirm(`确定删除主题 #${thread.id}？此操作将不可恢复。`)) {
+              report.reset();
+              deletion.mutate(thread.raw);
+            }
+          }}
+        >
+          {deletion.isPending ? '删除中…' : '删除主题'}
+        </Button>
+      ) : null}
+      <Button
+        type="button"
+        size="sm"
+        disabled={pending || report.isSuccess}
+        onClick={() => {
+          if (window.confirm(`确定举报主题 #${thread.id}？`)) {
+            deletion.reset();
+            report.mutate({ target: model.ReportTarget.REPORTTARGETTHREAD, targetId: thread.id });
+          }
+        }}
+      >
+        {report.isPending ? '提交中…' : report.isSuccess ? '已举报' : '举报主题'}
+      </Button>
+      {report.isSuccess ? (
+        <p role="status" className="w-full text-sm text-ink-muted">
+          主题举报已提交。
+        </p>
+      ) : null}
+      {report.isError ? (
+        <p role="status" className="w-full text-sm text-ink-muted">
+          未收到举报成功确认。
+        </p>
+      ) : null}
+      <MutationError
+        error={deletion.error ?? report.error ?? rate.error ?? favorite.error ?? appreciation.error}
+      />
     </div>
   );
 }
@@ -97,15 +158,20 @@ export function PostInteractionControls({
   client,
   threadId,
   post,
+  disabled = false,
 }: {
   readonly client: TreeHoleClient;
   readonly threadId: string;
   readonly post: PostView;
+  readonly disabled?: boolean;
 }) {
   const profile = useProfile(client);
   const rate = usePostRate(client, threadId);
   const appreciation = usePostAppreciation(client, threadId);
-  const pending = rate.isPending || appreciation.isPending;
+  const deletion = useDeletePost(client, threadId);
+  const report = usePutReport(client, threadId);
+  const pending =
+    disabled || rate.isPending || appreciation.isPending || deletion.isPending || report.isPending;
   const noFish = profile.data === undefined || profile.data.fishCount < 1;
 
   return (
@@ -155,7 +221,49 @@ export function PostInteractionControls({
           <Beer size={17} aria-hidden="true" fill="none" />
         </IconActionButton>
       </section>
-      <MutationError error={rate.error ?? appreciation.error} />
+      {post.canDelete && post.raw ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="danger"
+          disabled={pending}
+          onClick={() => {
+            if (
+              post.raw &&
+              window.confirm(`确定删除第 ${post.floor} 楼（回复 #${post.id}）？此操作将不可恢复。`)
+            ) {
+              report.reset();
+              deletion.mutate(post.raw);
+            }
+          }}
+        >
+          {deletion.isPending ? '删除中…' : '删除回复'}
+        </Button>
+      ) : null}
+      <Button
+        type="button"
+        size="sm"
+        disabled={pending || report.isSuccess}
+        onClick={() => {
+          if (window.confirm(`确定举报第 ${post.floor} 楼（回复 #${post.id}）？`)) {
+            deletion.reset();
+            report.mutate({ target: model.ReportTarget.REPORTTARGETPOST, targetId: post.id });
+          }
+        }}
+      >
+        {report.isPending ? '提交中…' : report.isSuccess ? '已举报' : '举报回复'}
+      </Button>
+      {report.isSuccess ? (
+        <p role="status" className="w-full text-sm text-ink-muted">
+          第 {post.floor} 楼的举报已提交。
+        </p>
+      ) : null}
+      {report.isError ? (
+        <p role="status" className="w-full text-sm text-ink-muted">
+          未收到举报成功确认。
+        </p>
+      ) : null}
+      <MutationError error={deletion.error ?? report.error ?? rate.error ?? appreciation.error} />
     </div>
   );
 }

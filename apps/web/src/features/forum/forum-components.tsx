@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Beer, Eye, MessageCircle, Pin, ThumbsDown, ThumbsUp } from 'lucide-react';
 
 import { epochTimeToIso } from '@treehole/api';
+import { model } from '@treehole/proto';
 import type { PostReplyView, PostView, ThreadView } from '@treehole/api';
 
 import { categoryMarkerClass } from '../../shared/category-colors';
@@ -184,6 +185,14 @@ export function ThreadReplyList({
   return (
     <ol className="m-0 list-none divide-y divide-line p-0">
       {posts.map((post, index) => {
+        if (post.status === model.PostStatus.POSTSTATUSKILLED) {
+          return (
+            <li key={post.id || `${keyPrefix}-${index}`} className="py-5 text-sm text-ink-muted">
+              <p>此楼已被删除。</p>
+              <p className="mt-2 text-xs"># {post.floor}</p>
+            </li>
+          );
+        }
         const isAuthor = Boolean(
           authorIdentityName && post.identityName && post.identityName === authorIdentityName,
         );
@@ -284,16 +293,22 @@ export function PostCard({ post, index = 0, showThreadLink = false }: PostCardPr
           {formatDateTime(post.createdAt)}
         </time>
       </div>
-      <MarkdownContent
-        className="mt-3 text-sm leading-6 text-ink-muted"
-        content={post.content || post.preview}
-      />
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="m-0 min-w-0 truncate text-xs text-ink-muted">
-          # {floor} · {identityName}
-        </p>
-        <PostStats post={post} />
-      </div>
+      {post.status === model.PostStatus.POSTSTATUSKILLED ? (
+        <p className="mt-3 text-sm text-ink-muted">此楼已被删除。 · # {floor}</p>
+      ) : (
+        <>
+          <MarkdownContent
+            className="mt-3 text-sm leading-6 text-ink-muted"
+            content={post.content || post.preview}
+          />
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <p className="m-0 min-w-0 truncate text-xs text-ink-muted">
+              # {floor} · {identityName}
+            </p>
+            <PostStats post={post} />
+          </div>
+        </>
+      )}
     </article>
   );
 }
