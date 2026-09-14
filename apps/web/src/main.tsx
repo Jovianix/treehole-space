@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 
 import App from './App';
 import { ThemeProvider } from './app/theme';
+import { PwaStatus } from './app/pwa-status';
 import './index.css';
 
 const queryClient = new QueryClient({
@@ -22,6 +23,7 @@ createRoot(document.getElementById('root')!).render(
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <App />
+          {import.meta.env.PROD ? <PwaStatus /> : null}
         </BrowserRouter>
       </QueryClientProvider>
     </ThemeProvider>

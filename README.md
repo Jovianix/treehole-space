@@ -36,6 +36,7 @@ APK 直链取自原 App 使用的[公开更新信息](https://s3.jcloud.sjtu.edu
 - 查看通知与来源、跳转目标楼层、标记已读，保存主题订阅设置。
 - 查看个人主题、回复和收藏，管理身份、个人设置与签到。
 - 支持桌面和移动端布局，以及浅色、深色和跟随系统的主题模式。
+- 支持 PWA 安装、静态资源离线缓存和新版本更新提示。
 
 ## 本地运行
 
@@ -66,3 +67,13 @@ npm run preview --workspace=@treehole/web
 ```
 
 Web 构建产物位于 `apps/web/dist/`。当前配置按站点根路径部署，静态托管服务需要将 `/thread/:id` 等前端路由回退到 `index.html`，以支持直接访问和刷新页面。`preview` 用于本地检查构建产物。
+
+### PWA 部署
+
+生产构建会生成 `manifest.webmanifest`、`sw.js` 和配套缓存资源，部署时需要上传整个 `apps/web/dist/`。线上使用 HTTPS，本地可通过 `localhost` 预览；浏览器支持时，可将网站安装到桌面并以独立窗口启动。
+
+Service Worker 仅缓存本站构建生成的 HTML、JavaScript、CSS 和图标等静态资源。论坛接口及远程内容不做离线缓存，也不排队重放写操作；离线时可以打开已缓存的界面，读取内容和提交操作仍需要联网。开发服务器不启用 Service Worker。
+
+发现新版本后，页面提示刷新，由用户确认后应用更新；发帖、回复等写操作进行时禁用更新按钮。刷新会清空尚未提交的编辑内容，应先完成编辑再更新。部署时让 `sw.js`、`index.html` 和 `manifest.webmanifest` 使用 `Cache-Control: no-cache`，带内容哈希的静态资源可长期缓存。服务器的 SPA 回退不应将缺失的脚本或 Manifest 返回为 HTML。
+
+512px 安装图标取自[原站公开图标](https://treehole.space/logo512.png)，沿用原 App 标识。
