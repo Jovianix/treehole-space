@@ -1,0 +1,33 @@
+export const forumKeys = {
+  siteConfig: ['site-config'] as const,
+  profile: ['profile'] as const,
+  categories: ['categories'] as const,
+  browsableTags: ['browsable-tags'] as const,
+  allTags: ['all-tags'] as const,
+  composeCategories: ['compose-categories'] as const,
+  composeTags: ['compose-tags'] as const,
+  threadIdentities: (threadId: string) => ['thread-identities', threadId] as const,
+  threadFeeds: ['threads'] as const,
+  threadFeed: (mode: 'latest' | 'hottest', categoryId?: string, tagId?: string) =>
+    ['threads', mode, categoryId ?? null, tagId ?? null] as const,
+  personalThreadFeeds: ['personal-threads'] as const,
+  personalThreadFeed: (mode: 'threads' | 'favorites') => ['personal-threads', mode] as const,
+  userPosts: ['user-posts'] as const,
+  unreadNotificationCount: ['unread-notification-count'] as const,
+  notifications: ['notifications'] as const,
+  subscription: (threadId: string) => ['subscription', threadId] as const,
+  notificationFeed: (onlyUnread: boolean) => ['notifications', onlyUnread] as const,
+  identityQuota: ['identity-quota'] as const,
+  punishments: ['punishments'] as const,
+  thread: (threadId: string) => ['thread', threadId] as const,
+  threadPosts: ['thread-posts'] as const,
+  threadPostFeed: (threadId: string, onlyAuthor: boolean, sort = 0, initialFloor = '0') =>
+    [
+      'thread-posts',
+      threadId,
+      onlyAuthor,
+      sort,
+      ...(initialFloor === '0' ? [] : [initialFloor]),
+    ] as const,
+  searchThreads: (keyword: string) => ['search-threads', keyword] as const,
+} as const;

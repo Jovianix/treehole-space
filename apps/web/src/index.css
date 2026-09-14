@@ -1,0 +1,235 @@
+@import 'tailwindcss';
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --font-sans: 'Inter', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: #f5f5f5;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f2f2f2;
+  --color-ink: #172033;
+  --color-ink-muted: #667085;
+  --color-line: #dfe5ee;
+  --color-brand: #3867d6;
+  --color-brand-strong: #244ca8;
+  --color-brand-soft: #e8efff;
+  --color-sidebar-ink: #344054;
+  --color-sidebar-muted: #667085;
+  --color-sidebar-line: #e4e7ec;
+  --color-like: #c2416a;
+  --color-hate: #7553b8;
+  --color-appreciate: #b7791f;
+  --color-danger: #c0392b;
+  --color-success: #237a57;
+}
+
+:root {
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+:root[data-theme='dark'] {
+  --color-canvas: #141414;
+  --color-surface: #1e1e1e;
+  --color-surface-muted: #292929;
+  --color-ink: #eeeeee;
+  --color-ink-muted: #a6a6a6;
+  --color-line: #3a3a3a;
+  --color-brand: #82a7ff;
+  --color-brand-strong: #b3c9ff;
+  --color-brand-soft: #343434;
+  --color-sidebar-ink: #dddddd;
+  --color-sidebar-muted: #a4a4a4;
+  --color-sidebar-line: #343434;
+  --color-like: #f08aab;
+  --color-hate: #b7a0f3;
+  --color-appreciate: #f2c46d;
+  --color-danger: #ff948a;
+  --color-success: #74d3a9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: var(--color-canvas);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--color-canvas);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+.markdown-content {
+  overflow-wrap: anywhere;
+}
+
+.markdown-content > :first-child {
+  margin-top: 0;
+}
+
+.markdown-content > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-content p,
+.markdown-content ul,
+.markdown-content ol,
+.markdown-content blockquote,
+.markdown-content pre,
+.markdown-content table {
+  margin: 0.75rem 0;
+}
+
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3,
+.markdown-content h4,
+.markdown-content h5,
+.markdown-content h6 {
+  margin: 1rem 0 0.5rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.markdown-content h1 {
+  font-size: 1.5rem;
+}
+
+.markdown-content h2 {
+  font-size: 1.25rem;
+}
+
+.markdown-content h3,
+.markdown-content h4,
+.markdown-content h5,
+.markdown-content h6 {
+  font-size: 1.125rem;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+  padding-left: 1.5rem;
+}
+
+.markdown-content ul {
+  list-style: disc;
+}
+
+.markdown-content ol {
+  list-style: decimal;
+}
+
+.markdown-content li + li {
+  margin-top: 0.25rem;
+}
+
+.markdown-content blockquote {
+  border-left: 3px solid var(--color-line);
+  padding-left: 0.75rem;
+  color: var(--color-ink-muted);
+}
+
+.markdown-content a {
+  color: var(--color-brand);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.markdown-content code {
+  border-radius: 0.25rem;
+  background: var(--color-surface-muted);
+  padding: 0.1em 0.3em;
+  font-size: 0.875em;
+}
+
+.markdown-content pre {
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--color-surface-muted);
+  padding: 0.75rem;
+}
+
+.markdown-content pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.markdown-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+}
+
+.markdown-content hr {
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.markdown-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.markdown-content th,
+.markdown-content td {
+  border: 1px solid var(--color-line);
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+}
+
+@layer base {
+  a {
+    color: var(--color-brand);
+    text-decoration: none;
+  }
+}
+
+#forum-sidebar a {
+  color: var(--color-sidebar-muted);
+}
+
+#forum-sidebar a[aria-current='page'] {
+  color: var(--color-brand-strong);
+}
+
+#forum-sidebar a:not([aria-current='page']):hover {
+  color: var(--color-sidebar-ink);
+}
+
+::selection {
+  color: var(--color-surface);
+  background: var(--color-brand);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

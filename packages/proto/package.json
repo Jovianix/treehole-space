@@ -1,0 +1,22 @@
+{
+  "name": "@treehole/proto",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "build": "npm run generate",
+    "test": "vitest run --config ../../vitest.config.ts --passWithNoTests",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "protobufjs-cli": "^2.7.0"
+  },
+  "dependencies": {
+    "long": "^5.3.2",
+    "protobufjs": "^8.8.0"
+  }
+}
