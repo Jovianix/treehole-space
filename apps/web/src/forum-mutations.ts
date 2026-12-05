@@ -192,7 +192,6 @@ export function useThreadRate(client: TreeHoleClient, threadId = '') {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['thread-interaction', threadId],
-    retry: false,
     networkMode: 'always',
     mutationFn: (input: ThreadRateMutationInput) =>
       executeThreadRate(client, input, async (response) => {
@@ -212,7 +211,6 @@ export function usePostRate(client: TreeHoleClient, threadId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['thread-interaction', threadId],
-    retry: false,
     networkMode: 'always',
     mutationFn: (input: PostRateMutationInput) =>
       executePostRate(client, input, async (response) => {
@@ -232,7 +230,6 @@ export function useThreadFavorite(client: TreeHoleClient, threadId = '') {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['thread-interaction', threadId],
-    retry: false,
     networkMode: 'always',
     mutationFn: (input: ThreadFavoriteMutationInput) => executeThreadFavorite(client, input),
     onSuccess: async (result, input) => {
@@ -247,7 +244,6 @@ export function useThreadAppreciation(client: TreeHoleClient, threadId = '') {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['thread-interaction', threadId],
-    retry: false,
     networkMode: 'always',
     mutationFn: (input: AppreciationMutationInput) => {
       if (!input.threadId) throw new Error('threadId is required');
@@ -266,7 +262,6 @@ export function usePostAppreciation(client: TreeHoleClient, threadId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['thread-interaction', threadId],
-    retry: false,
     networkMode: 'always',
     mutationFn: (input: AppreciationMutationInput) => {
       if (!input.postId) throw new Error('postId is required');
@@ -285,7 +280,6 @@ export function useSetActiveIdentity(client: TreeHoleClient) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['identity-write'],
-    retry: false,
     networkMode: 'always',
     mutationFn: (identity: IdentityView) => executeSetActiveIdentity(client, identity),
     onSuccess: (result) => synchronizeIdentity(queryClient, result.response),
@@ -296,7 +290,6 @@ export function useCreateIdentity(client: TreeHoleClient) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['identity-write'],
-    retry: false,
     networkMode: 'always',
     mutationFn: (quota: IdentityQuotaView) => executeCreateIdentity(client, quota),
     onSuccess: (result) => synchronizeIdentity(queryClient, result.response),
@@ -307,7 +300,6 @@ export function useDisableIdentity(client: TreeHoleClient) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['identity-write'],
-    retry: false,
     networkMode: 'always',
     mutationFn: (identity: IdentityView) => executeDisableIdentity(client, identity),
     onSuccess: (result) => synchronizeIdentity(queryClient, result.response),

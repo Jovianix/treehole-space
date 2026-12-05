@@ -2,11 +2,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
+import { model } from '@treehole/proto';
+import { readingPreferences, threadNotice, postNotice } from './reading';
 import type { PostView, ThreadView } from '@treehole/api';
 
 import { PostList, ThreadList, ThreadListCard, ThreadReplyList } from './forum-components';
 
 const thread: ThreadView = {
+  status: 0,
+  hideReason: '',
+  hasRead: false,
   id: '42',
   title: '测试主题',
   content: '主题正文',
@@ -31,6 +36,7 @@ const thread: ThreadView = {
 };
 
 const post: PostView = {
+  hideReason: '',
   id: '43',
   threadId: '42',
   threadTitle: '测试主题',
@@ -156,7 +162,7 @@ describe('forum display components', () => {
       </MemoryRouter>,
     );
 
-    expect(html).toContain('href="/thread/42"');
+    expect(html).toContain('href="/thread/42?floor=2"');
     expect(html).toContain('测试主题');
     expect(html).toContain('2026-08-30 10:20');
     expect(html).toContain('<strong>加粗回复</strong>');
@@ -166,5 +172,53 @@ describe('forum display components', () => {
     expect(html).toContain('title="感谢 0"');
     expect(html).toContain('rounded-2xl');
     expect(html).not.toContain('<button');
+  });
+});
+
+describe('reading preferences', () => {
+  const preferences = readingPreferences({
+    filteredWords: '["Book"]',
+    hideBadThreads: { value: true },
+    hideBadPosts: { value: true },
+    inactiveRead: { value: true },
+  });
+  it('matches title and original body case-sensitively and folds at ten net downvotes', () => {
+    expect(threadNotice({ ...thread, title: 'Books' }, preferences)?.kind).toBe('collapsed');
+    expect(threadNotice({ ...thread, content: 'Books', preview: '摘要' }, preferences)?.kind).toBe(
+      'collapsed',
+    );
+    expect(
+      threadNotice({ ...thread, title: 'books', hateCount: '11' }, preferences),
+    ).toBeUndefined();
+    expect(threadNotice({ ...thread, hateCount: '12' }, preferences)?.kind).toBe('collapsed');
+    expect(postNotice({ ...post, hateCount: '13' }, preferences)?.kind).toBe('collapsed');
+    expect(postNotice({ ...post, content: 'Books' }, preferences)?.kind).toBe('collapsed');
+  });
+  it('hides moderated content and offers local reveal only for collapsed content', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <ThreadListCard
+          thread={{ ...thread, title: 'hidden-title', status: model.ThreadStatus.THREADSTATUSHIDE }}
+          preferences={preferences}
+        />
+        <ThreadReplyList
+          keyPrefix="k"
+          posts={[
+            { ...post, content: 'hidden-body', status: model.PostStatus.POSTSTATUSHIDE },
+            {
+              ...post,
+              id: '44',
+              floor: '3',
+              content: 'collapsed-body',
+              hideReason: '折叠原因',
+              status: model.PostStatus.POSTSTATUSCOLLAPSED,
+            },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    expect(html).not.toMatch(/hidden-title|hidden-body|collapsed-body/);
+    expect(html).toContain('折叠原因');
+    expect(html.match(/仍要查看/g)).toHaveLength(1);
   });
 });

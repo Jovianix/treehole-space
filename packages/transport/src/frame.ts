@@ -10,7 +10,7 @@ export interface GrpcWebFrame {
   readonly isTrailer: boolean;
 }
 
-export function encodeDataFrame(payload: Uint8Array): Uint8Array {
+export function encodeDataFrame(payload: Uint8Array): Uint8Array<ArrayBuffer> {
   if (payload.byteLength > MAX_UINT32) {
     throw new GrpcWebProtocolError('gRPC-Web payload is larger than uint32');
   }

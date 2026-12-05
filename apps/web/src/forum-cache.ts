@@ -100,6 +100,30 @@ export function updateThreadInteraction(
   );
 }
 
+export function markThreadRead(client: QueryClient, id: string) {
+  for (const [key, data] of client.getQueriesData<InfiniteData<ThreadFeedPage>>({
+    queryKey: forumKeys.threadFeeds,
+  })) {
+    if (
+      !data?.pages.some((page) => page.items.some((thread) => thread.id === id && !thread.hasRead))
+    )
+      continue;
+    const pages = data.pages.map((page) => ({
+      ...page,
+      items: page.items.map((thread) =>
+        thread.id === id
+          ? { ...thread, hasRead: true, raw: thread.raw && { ...thread.raw, hasRead: true } }
+          : thread,
+      ),
+    }));
+    client.setQueryData(
+      key,
+      { ...data, pages },
+      { updatedAt: client.getQueryState(key)?.dataUpdatedAt },
+    );
+  }
+}
+
 export function updateCachedPosts(
   client: QueryClient,
   threadId: string,

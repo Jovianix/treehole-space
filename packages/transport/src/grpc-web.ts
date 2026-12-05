@@ -59,7 +59,7 @@ export class GrpcWebTransport implements UnaryTransport {
     const removeAbortListener = forwardAbort(options.signal, controller);
 
     try {
-      const requestBody = toArrayBuffer(encodeDataFrame(requestBytes));
+      const requestBody = encodeDataFrame(requestBytes).buffer;
       const response = await this.fetchImpl(`${this.host}${normalizeMethod(method)}`, {
         method: 'POST',
         headers: {
@@ -74,6 +74,21 @@ export class GrpcWebTransport implements UnaryTransport {
         signal: controller.signal,
       });
 
+      const mediaType = response.headers
+        .get('content-type')
+        ?.split(';', 1)[0]
+        ?.trim()
+        .toLowerCase();
+      if (
+        !response.ok &&
+        mediaType !== DEFAULT_CONTENT_TYPE &&
+        mediaType !== 'application/grpc-web'
+      ) {
+        if (response.headers.has('grpc-status')) {
+          return parseUnaryResponse(response.status, response.headers, new Uint8Array());
+        }
+        throw new GrpcWebError(`HTTP ${response.status}`, { httpStatus: response.status });
+      }
       const responseBytes = new Uint8Array(await response.arrayBuffer());
       return parseUnaryResponse(response.status, response.headers, responseBytes);
     } catch (error) {
@@ -128,8 +143,8 @@ function parseUnaryResponse(
     });
   }
 
-  const grpcStatus = Number.parseInt(statusText, 10);
-  if (!Number.isInteger(grpcStatus)) {
+  const grpcStatus = Number(statusText);
+  if (!/^\d+$/.test(statusText) || !Number.isSafeInteger(grpcStatus)) {
     throw new GrpcWebProtocolError(`invalid grpc-status: ${statusText}`);
   }
 
@@ -223,10 +238,4 @@ function forwardAbort(signal: AbortSignal | undefined, controller: AbortControll
 
 function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
-}
-
-function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const buffer = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(buffer).set(bytes);
-  return buffer;
 }

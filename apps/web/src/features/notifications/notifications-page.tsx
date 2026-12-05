@@ -37,7 +37,6 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
       await client.getThread(threadId);
       return `/thread/${threadId}${floor && floor !== '0' ? `?floor=${floor}` : ''}`;
     },
-    retry: false,
     onSuccess: (url) => navigate(url),
   });
   const notifications = flattenNotificationPages(query.data);
@@ -46,14 +45,13 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
   const openNotification = (notification: NotificationView) => {
     if (busy) return;
     const source = notification.source;
-    if (source?.kind === 'system') setMessage(source.message);
-    else if (source?.kind === 'thread') opening.mutate({ threadId: source.thread.id });
-    else if (source?.kind === 'post')
+    if (source.kind === 'system') setMessage(source.message);
+    else if (source.kind === 'thread' && source.thread.id)
+      opening.mutate({ threadId: source.thread.id });
+    else if (source.kind === 'post' && source.post.threadId)
       opening.mutate({ threadId: source.post.threadId, floor: notification.targetId });
-    if (notification.raw) {
-      markAll.reset();
-      mark.mutate(notification.raw);
-    }
+    markAll.reset();
+    mark.mutate(notification.raw);
   };
 
   return (
@@ -164,7 +162,7 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
             </header>
             <NotificationPreview notification={notification} />
             <div className="flex flex-wrap justify-end gap-1 border-t border-line pt-2">
-              {notification.source && notification.source.kind !== 'unknown' ? (
+              {notification.source.kind !== 'unknown' ? (
                 <Button
                   type="button"
                   size="sm"
@@ -180,12 +178,10 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
                 type="button"
                 size="sm"
                 variant="ghost"
-                disabled={busy || notification.hasRead || !notification.raw}
+                disabled={busy || notification.hasRead}
                 onClick={() => {
-                  if (notification.raw) {
-                    markAll.reset();
-                    mark.mutate(notification.raw);
-                  }
+                  markAll.reset();
+                  mark.mutate(notification.raw);
                 }}
               >
                 <Check size={14} aria-hidden="true" />
@@ -207,7 +203,7 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
 }
 
 function notificationLabel(notification: NotificationView): string {
-  if (!notification.source || notification.source.kind === 'unknown') return '未知通知';
+  if (notification.source.kind === 'unknown') return '未知通知';
   if (notification.type === model.NotificationType.POSTREPLIED) return '你的回帖被回复';
   if (notification.type === model.NotificationType.SYSTEM) return '系统消息';
   return '你关注的主题帖有新跟帖';
@@ -215,7 +211,7 @@ function notificationLabel(notification: NotificationView): string {
 
 function NotificationPreview({ notification }: { readonly notification: NotificationView }) {
   const source = notification.source;
-  if (source?.kind === 'thread')
+  if (source.kind === 'thread')
     return (
       <div className="text-sm leading-6 text-ink-muted">
         <p>
@@ -226,7 +222,7 @@ function NotificationPreview({ notification }: { readonly notification: Notifica
         </p>
       </div>
     );
-  if (source?.kind === 'post')
+  if (source.kind === 'post')
     return (
       <div className="text-sm leading-6 text-ink-muted">
         <p>
@@ -242,7 +238,7 @@ function NotificationPreview({ notification }: { readonly notification: Notifica
     );
   return (
     <p className="text-sm leading-6 text-ink-muted">
-      {notification.message || (source?.kind === 'unknown' ? source.reason : '没有通知摘要。')}
+      {notification.message || (source.kind === 'unknown' ? source.reason : '没有通知摘要。')}
     </p>
   );
 }

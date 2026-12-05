@@ -504,7 +504,6 @@ function parseArguments(arguments_: string[]): CliOptions {
   for (let index = 0; index < arguments_.length; index += 1) {
     const argument = arguments_[index];
     if (argument === '--host') {
-      requireOptionValue(arguments_, index + 1, '--host');
       throw new Error(`host is fixed at ${DEFAULT_HOST}; --host is not supported`);
     } else if (argument === '--login-source') {
       const source = requireOptionValue(arguments_, ++index, '--login-source');

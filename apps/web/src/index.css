@@ -71,6 +71,14 @@ input {
   font: inherit;
 }
 
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
 button {
   cursor: pointer;
 }

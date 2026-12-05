@@ -6,19 +6,16 @@ import {
   normalizeIdentityQuota,
   normalizeNotification,
   normalizePost,
-  normalizePunishment,
-  normalizeSiteConfig,
   normalizeThread,
   normalizeUser,
 } from './normalizers.js';
 
 describe('protobuf normalizers', () => {
-  it('keeps the site configuration page-facing fields stable', () => {
-    expect(
-      normalizeSiteConfig(model.SiteConfig.create({ userBgUrl: 'https://example.test/bg' })),
-    ).toEqual({
-      userBgUrl: 'https://example.test/bg',
-    });
+  it('leaves absent and zero thread and post identifiers unusable without changing zero counts', () => {
+    for (const model of [undefined, { id: Long.UZERO }]) {
+      expect(normalizeThread({ model })).toMatchObject({ id: '', likeCount: '0' });
+      expect(normalizePost({ model })).toMatchObject({ id: '', threadId: '', likeCount: '0' });
+    }
   });
 
   it('converts 64-bit thread fields to stable strings', () => {
@@ -53,7 +50,7 @@ describe('protobuf normalizers', () => {
       categoryName: 'General',
       identityName: '',
       createdAt: '2023-11-14T22:13:20.000Z',
-      tags: [{ id: '9', color: '12', browsable: true }],
+      tags: [{ id: '9', name: 'test' }],
     });
   });
 
@@ -140,10 +137,9 @@ describe('protobuf normalizers', () => {
     expect(normalizeNotification(notification)).toMatchObject({
       id: '9007199254740995',
       type: model.NotificationType.POSTREPLIED,
-      sourceId: '91',
       targetId: '92',
       lastUpdateAt: '1700000000000',
-      updatedAt: '2023-11-14T22:13:20.000Z',
+      updatedAt: '1970-01-01T00:28:20.000Z',
       hasRead: true,
     });
   });
@@ -165,29 +161,5 @@ describe('protobuf normalizers', () => {
         }),
       ),
     ).toEqual({ monthlyRemain: '9007199254740993', remain: '4' });
-  });
-
-  it('normalizes punishment references and expiry information', () => {
-    const punishment = model.Punishment.create({
-      model: { id: Long.fromString('17') },
-      endAt: { seconds: Long.fromString('1700000000') },
-      reason: 'reason',
-      days: Long.fromString('3'),
-      categoryId: { value: Long.fromString('8') },
-      fromThreadId: { value: Long.fromString('9') },
-      fromPostId: { value: Long.fromString('10') },
-      announcementThreadId: Long.fromString('11'),
-    });
-
-    expect(normalizePunishment(punishment)).toMatchObject({
-      id: '17',
-      reason: 'reason',
-      days: '3',
-      endAt: '2023-11-14T22:13:20.000Z',
-      categoryId: '8',
-      fromThreadId: '9',
-      fromPostId: '10',
-      announcementThreadId: '11',
-    });
   });
 });

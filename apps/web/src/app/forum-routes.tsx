@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom';
 
 import type { TreeHoleClient } from '@treehole/api';
 
@@ -59,6 +59,7 @@ function TagRoute({ client }: { readonly client: TreeHoleClient }) {
 }
 
 function ThreadRoute({ client }: { readonly client: TreeHoleClient }) {
+  const location = useLocation();
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const requestedFloor = params.get('floor') ?? '0';
@@ -66,7 +67,7 @@ function ThreadRoute({ client }: { readonly client: TreeHoleClient }) {
     /^\d{1,20}$/.test(requestedFloor) && BigInt(requestedFloor) <= 18446744073709551615n
       ? String(BigInt(requestedFloor))
       : '0';
-  return <ThreadPage key={`${id}:${floor}`} client={client} threadId={id} initialFloor={floor} />;
+  return <ThreadPage key={location.key} client={client} threadId={id} initialFloor={floor} />;
 }
 
 function NotFoundPage() {

@@ -20,6 +20,7 @@ import { Button } from './shared/ui/button';
 import { formatDateOnly, formatDateTime } from './shared/date';
 import { InfiniteScrollTrigger } from './shared/ui/infinite-scroll';
 import { ThemeSwitcher } from './shared/ui/theme-switcher';
+import { readingPreferences } from './features/forum/reading';
 import { CheckInPanel } from './features/settings/check-in-panel';
 
 export { NotificationsPage } from './features/notifications/notifications-page';
@@ -66,6 +67,12 @@ export function ProfilePage({
             </dd>
           </div>
           <div className="flex items-baseline gap-2 whitespace-nowrap">
+            <dt className="text-base text-ink-muted">获赞</dt>
+            <dd className="font-semibold tabular-nums text-ink">
+              {profile.data.profileStats?.likedCount ?? '—'}
+            </dd>
+          </div>
+          <div className="flex items-baseline gap-2 whitespace-nowrap">
             <dt className="text-base text-ink-muted">获感谢</dt>
             <dd className="font-semibold tabular-nums text-ink">
               {profile.data.profileStats?.appreciationCount ?? '—'}
@@ -92,7 +99,6 @@ export function ProfilePage({
           to="/me/posts"
         >
           我的回复
-          {profile.data?.profileStats ? ` (${profile.data.profileStats.likedCount})` : ''}
         </Link>
         <Link
           className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand-strong"
@@ -155,6 +161,7 @@ export function PersonalThreadsPage({
   readonly client: TreeHoleClient;
   readonly mode: PersonalThreadFeedMode;
 }) {
+  const preferences = readingPreferences(useProfile(client).data?.setting);
   const query = usePersonalThreadFeed(client, mode);
   const threads = flattenThreadPages(query.data);
   const title = mode === 'threads' ? '我的发帖' : '我的收藏';
@@ -172,7 +179,11 @@ export function PersonalThreadsPage({
       {!query.isPending && !query.isError && threads.length === 0 ? (
         <EmptyState label="暂无主题。" />
       ) : null}
-      <ThreadList threads={threads} keyPrefix={mode} />
+      <ThreadList
+        threads={threads}
+        keyPrefix={mode}
+        preferences={{ ...preferences, dimRead: false }}
+      />
       <InfiniteScrollTrigger
         hasMore={query.isPending || query.isError ? undefined : query.hasNextPage}
         isLoading={query.isFetchingNextPage}
@@ -332,11 +343,7 @@ function identitySummary(identityCount: number | undefined, remain: string | und
     return '';
   }
 
-  try {
-    return `（${identityCount}/${BigInt(identityCount) + BigInt(remain || '0')}）`;
-  } catch {
-    return '';
-  }
+  return `（${identityCount}/${BigInt(identityCount) + BigInt(remain)}）`;
 }
 
 function userStatusLabel(status: model.UserStatus): string {

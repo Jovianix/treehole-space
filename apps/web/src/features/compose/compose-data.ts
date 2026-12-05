@@ -5,15 +5,20 @@ import {
   normalizeTag,
   normalizeThread,
   type GetPostInput,
-  type PutPostInput,
-  type PutThreadInput,
   type TreeHoleClient,
 } from '@treehole/api';
 
+import {
+  clearSentReplyDraft,
+  clearSentThreadDraft,
+  type ReplyDraft,
+  type ThreadDraft,
+} from './drafts';
 import { forumKeys } from '../../forum-keys';
 import {
   cancelForumQueries,
   refreshForumQueries,
+  threadListKeys,
   threadStateKeys,
   postStateKeys,
 } from '../../forum-cache';
@@ -47,7 +52,6 @@ export function usePostLookup(client: TreeHoleClient) {
   return useMutation({
     mutationFn: async (input: GetPostInput) =>
       normalizePost((await client.getPost(input)).response),
-    retry: false,
   });
 }
 
@@ -55,11 +59,22 @@ export function useCreateThread(client: TreeHoleClient) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['create-thread'],
-    mutationFn: (input: PutThreadInput) => client.putThread(input),
-    retry: false,
+    mutationFn: async ({
+      draft,
+      tagIds,
+      identityCode,
+    }: {
+      draft: ThreadDraft;
+      tagIds: string[];
+      identityCode: string;
+    }) => normalizeThread((await client.putThread({ ...draft, tagIds, identityCode })).response),
     networkMode: 'always',
-    onSuccess: async (result) => {
-      const thread = normalizeThread(result.response);
+    onSuccess: async (thread, { draft }) => {
+      clearSentThreadDraft(draft);
+      if (!thread.id) {
+        await refreshForumQueries(queryClient, [...threadListKeys, forumKeys.profile]);
+        return;
+      }
       const keys = threadStateKeys(thread.id);
       await cancelForumQueries(queryClient, keys);
       queryClient.setQueryData(forumKeys.thread(thread.id), thread);
@@ -73,10 +88,18 @@ export function useCreatePost(client: TreeHoleClient, threadId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['create-post', threadId],
-    mutationFn: (input: Omit<PutPostInput, 'threadId'>) => client.putPost({ ...input, threadId }),
-    retry: false,
+    mutationFn: ({
+      draft,
+      identityCode,
+      replyToPostId,
+    }: {
+      draft: ReplyDraft;
+      identityCode: string;
+      replyToPostId?: string;
+    }) => client.putPost({ content: draft.content, identityCode, threadId, replyToPostId }),
     networkMode: 'always',
-    onSuccess: () => {
+    onSuccess: (_result, { draft }) => {
+      clearSentReplyDraft(threadId, draft);
       // Reread expanded references and server ordering instead of inserting a partial reply.
       return refreshForumQueries(queryClient, [
         ...postStateKeys(threadId),

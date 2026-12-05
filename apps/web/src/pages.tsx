@@ -1,21 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { useIsMutating } from '@tanstack/react-query';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bell, MessageCircle, Pin, Plus } from 'lucide-react';
 import { model } from '@treehole/proto';
 
 import {
   flattenPostPages,
   flattenThreadPages,
+  useProfile,
   useSearchThreads,
   useThread,
   useThreadFeed,
   useThreadPosts,
 } from './forum-data';
 import { PostInteractionControls, ThreadInteractionControls } from './interaction-controls';
-import type { PostView, TreeHoleClient } from '@treehole/api';
+import type { PostReplyView, PostView, TreeHoleClient } from '@treehole/api';
 import { SubscriptionPanel } from './features/notifications/subscription-panel';
 import { ReplyComposer } from './features/compose/composers';
+import { readReplyDraft, saveReplyDraft, type ReplyDraft } from './features/compose/drafts';
+import { markThreadRead } from './forum-cache';
+import { ReadingContent, readingPreferences, threadNotice } from './features/forum/reading';
 import { isThreadNotFound } from './errors';
 import {
   AuthorBadge,
@@ -42,6 +46,7 @@ interface ThreadFeedPageProps {
 export function ThreadFeedPage({ client, title, mode, categoryId, tagId }: ThreadFeedPageProps) {
   const location = useLocation();
   const deletedThreadId = location.state?.deletedThreadId;
+  const preferences = readingPreferences(useProfile(client).data?.setting);
   const query = useThreadFeed(client, { mode, categoryId, tagId });
   const threads = flattenThreadPages(query.data);
 
@@ -68,7 +73,7 @@ export function ThreadFeedPage({ client, title, mode, categoryId, tagId }: Threa
       {!query.isPending && !query.isError && threads.length === 0 ? (
         <EmptyState label="暂无主题。" />
       ) : null}
-      <ThreadList threads={threads} keyPrefix={mode} />
+      <ThreadList threads={threads} keyPrefix={mode} preferences={preferences} />
       <InfiniteScrollTrigger
         hasMore={query.isPending || query.isError ? undefined : query.hasNextPage}
         isLoading={query.isFetchingNextPage}
@@ -79,6 +84,21 @@ export function ThreadFeedPage({ client, title, mode, categoryId, tagId }: Threa
     </section>
   );
 }
+
+function quotePost(post: PostView): PostReplyView {
+  return {
+    id: post.id,
+    floor: post.floor,
+    identityName: post.identityName,
+    preview: post.preview || post.content,
+  };
+}
+
+const replySorts = [
+  [model.Sort.SORTASC, '最早'],
+  [model.Sort.SORTDESC, '最新'],
+  [model.Sort.SORTPOPULAR, '热门'],
+] as const;
 
 export function ThreadPage({
   client,
@@ -95,25 +115,48 @@ export function ThreadPage({
   const subscriptionPending = useIsMutating({ mutationKey: ['subscription-write', threadId] }) > 0;
   const [onlyAuthor, setOnlyAuthor] = useState(false);
   const [postSort, setPostSort] = useState(model.Sort.SORTASC);
-  const [replyTarget, setReplyTarget] = useState<PostView | null | undefined>(undefined);
+  const [replyDraft, setReplyDraft] = useState<ReplyDraft | null>(null);
+  const [draftSaved, setDraftSaved] = useState(true);
   const [sentPost, setSentPost] = useState<PostView | null>(null);
-  const [replyPending, setReplyPending] = useState(false);
   const interactionPending = useIsMutating({ mutationKey: ['thread-interaction', threadId] }) > 0;
   const creationPending = useIsMutating({ mutationKey: ['create-post', threadId] }) > 0;
   const moderationPending = useIsMutating({ mutationKey: ['moderation', threadId] }) > 0;
+  const queryClient = useQueryClient();
+  const preferences = readingPreferences(useProfile(client).data?.setting);
   const thread = useThread(client, threadId);
+  useEffect(() => {
+    markThreadRead(queryClient, threadId);
+  }, [queryClient, threadId]);
   const missing = isThreadNotFound(thread.error);
   const posts = useThreadPosts(client, threadId, onlyAuthor, postSort, !missing, targetFloor);
   const postItems = flattenPostPages(posts.data);
-  const currentReplyTarget = replyTarget
-    ? (postItems.find((post) => post.id === replyTarget.id) ?? replyTarget)
-    : null;
+  const replyTo = replyDraft?.replyTo;
+  const loadedTarget = replyTo && postItems.find((post) => post.id === replyTo.id);
+  const currentReplyTarget = loadedTarget
+    ? loadedTarget.status === model.PostStatus.POSTSTATUSKILLED ||
+      loadedTarget.status === model.PostStatus.POSTSTATUSHIDE
+      ? null
+      : quotePost(loadedTarget)
+    : (replyTo ?? null);
+  const editingReply = replyDraft !== null;
+  const quotedId = currentReplyTarget?.id;
+
+  function updateReply(draft: ReplyDraft) {
+    setReplyDraft(draft);
+    setDraftSaved(saveReplyDraft(threadId, draft));
+  }
+
+  function openReply(post?: PostView) {
+    const draft = replyDraft ?? readReplyDraft(threadId) ?? { content: '', replyTo: null };
+    if (post || editingReply) updateReply({ ...draft, replyTo: post ? quotePost(post) : null });
+    else setReplyDraft(draft);
+  }
 
   useEffect(() => {
-    if (replyTarget !== undefined) {
+    if (editingReply) {
       document.getElementById('reply-composer')?.scrollIntoView({ block: 'start' });
     }
-  }, [replyTarget]);
+  }, [editingReply, quotedId]);
 
   useEffect(() => {
     if (targetFloor === '0' || scrolledFloor.current === targetFloor) return;
@@ -139,56 +182,54 @@ export function ThreadPage({
       {thread.isError ? <RequestError error={thread.error} /> : null}
       {thread.data ? (
         <article className="space-y-0">
-          <header className="space-y-3 border-b border-line pb-4">
-            <h2 className="m-0 flex items-center gap-2 text-3xl font-semibold tracking-tight text-ink">
-              {thread.data.isTop ? (
-                <Pin
-                  size={21}
-                  aria-hidden="true"
-                  className="shrink-0 text-ink-muted"
-                  fill="currentColor"
-                />
-              ) : null}
-              <span className="min-w-0">
-                {thread.data.title || `主题 ${thread.data.id || threadId}`}
-              </span>
-            </h2>
-            <ThreadCategoryLabel
-              categoryId={thread.data.categoryId}
-              categoryName={thread.data.categoryName}
-            />
-          </header>
-          <div className="pt-4">
-            <header className="flex items-center justify-between gap-3 text-sm">
-              <p className="m-0 flex min-w-0 items-center gap-2 text-ink">
-                <span className="truncate text-base font-semibold">
-                  {thread.data.identityName || '未知身份'}
+          <ReadingContent notice={threadNotice(thread.data)}>
+            <header className="space-y-3 border-b border-line pb-4">
+              <h2 className="m-0 flex items-center gap-2 text-3xl font-semibold tracking-tight text-ink">
+                {thread.data.isTop ? (
+                  <Pin
+                    size={21}
+                    aria-hidden="true"
+                    className="shrink-0 text-ink-muted"
+                    fill="currentColor"
+                  />
+                ) : null}
+                <span className="min-w-0">
+                  {thread.data.title || `主题 ${thread.data.id || threadId}`}
                 </span>
-                <AuthorBadge />
-              </p>
-              <time
-                className="shrink-0 text-xs text-ink-muted"
-                dateTime={thread.data.createdAt || undefined}
-              >
-                {formatDateTime(thread.data.createdAt)}
-              </time>
+              </h2>
+              <ThreadCategoryLabel
+                categoryId={thread.data.categoryId}
+                categoryName={thread.data.categoryName}
+              />
             </header>
-            <MarkdownContent
-              className="mt-3"
-              content={thread.data.content || thread.data.preview}
-            />
-          </div>
+            <div className="pt-4">
+              <header className="flex items-center justify-between gap-3 text-sm">
+                <p className="m-0 flex min-w-0 items-center gap-2 text-ink">
+                  <span className="truncate text-base font-semibold">
+                    {thread.data.identityName || '未知身份'}
+                  </span>
+                  <AuthorBadge />
+                </p>
+                <time
+                  className="shrink-0 text-xs text-ink-muted"
+                  dateTime={thread.data.createdAt || undefined}
+                >
+                  {formatDateTime(thread.data.createdAt)}
+                </time>
+              </header>
+              <MarkdownContent
+                className="mt-3"
+                content={thread.data.content || thread.data.preview}
+              />
+            </div>
+          </ReadingContent>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-1">
             <ThreadStats thread={thread.data} />
             <ThreadInteractionControls
               client={client}
               thread={thread.data}
               disabled={
-                replyPending ||
-                creationPending ||
-                interactionPending ||
-                moderationPending ||
-                subscriptionPending
+                creationPending || interactionPending || moderationPending || subscriptionPending
               }
             />
           </div>
@@ -200,16 +241,16 @@ export function ThreadPage({
                 variant="ghost"
                 size="sm"
                 className="rounded-full px-2 aria-expanded:bg-brand-soft aria-expanded:text-brand aria-expanded:hover:text-brand-strong"
-                aria-expanded={replyTarget !== undefined}
+                aria-expanded={editingReply}
                 disabled={
+                  !thread.data.id ||
                   thread.data.isReadOnly ||
-                  replyPending ||
                   creationPending ||
                   interactionPending ||
                   moderationPending ||
                   subscriptionPending
                 }
-                onClick={() => setReplyTarget(null)}
+                onClick={() => openReply()}
               >
                 <MessageCircle size={16} aria-hidden="true" className="shrink-0" />
                 {thread.data.isReadOnly ? '本主题帖禁止回复' : '回复主题'}
@@ -221,11 +262,7 @@ export function ThreadPage({
                 className="rounded-full px-2 aria-expanded:bg-brand-soft aria-expanded:text-brand aria-expanded:hover:text-brand-strong"
                 aria-expanded={subscriptionOpen}
                 disabled={
-                  replyPending ||
-                  creationPending ||
-                  interactionPending ||
-                  moderationPending ||
-                  subscriptionPending
+                  creationPending || interactionPending || moderationPending || subscriptionPending
                 }
                 onClick={() => setSubscriptionOpen((value) => !value)}
               >
@@ -242,37 +279,39 @@ export function ThreadPage({
         <SubscriptionPanel
           client={client}
           threadId={threadId}
-          disabled={replyPending || creationPending || interactionPending || moderationPending}
+          disabled={creationPending || interactionPending || moderationPending}
           onClose={() => setSubscriptionOpen(false)}
         />
       ) : null}
-      {thread.data && replyTarget !== undefined ? (
+      {thread.data?.id && replyDraft ? (
         <ReplyComposer
           client={client}
           thread={thread.data}
-          replyTo={
-            currentReplyTarget?.status === model.PostStatus.POSTSTATUSKILLED
-              ? null
-              : currentReplyTarget
-          }
+          replyTo={currentReplyTarget}
+          draft={replyDraft}
+          saved={draftSaved}
+          onContentChange={(content) => updateReply({ content, replyTo: currentReplyTarget })}
+          onDiscard={() => updateReply({ content: '', replyTo: null })}
           disabled={
             moderationPending || creationPending || interactionPending || subscriptionPending
           }
-          onSelectReply={setReplyTarget}
-          onPendingChange={setReplyPending}
-          onClose={() => setReplyTarget(undefined)}
+          onSelectReply={(post) =>
+            updateReply({ ...replyDraft, replyTo: post ? quotePost(post) : null })
+          }
+          onClose={() => setReplyDraft(null)}
           onSent={(post) => {
-            setTargetFloor('0');
+            scrolledFloor.current = null;
+            setTargetFloor(postSort === model.Sort.SORTASC ? post.floor : '0');
             setSentPost(post);
-            setReplyTarget(undefined);
+            setReplyDraft(null);
             setOnlyAuthor(false);
-            setPostSort(model.Sort.SORTDESC);
+            if (postSort === model.Sort.SORTPOPULAR) setPostSort(model.Sort.SORTDESC);
           }}
         />
       ) : null}
       {sentPost ? (
         <p role="status" className="rounded-lg bg-brand-soft p-3 text-sm text-brand-strong">
-          已发送第 {sentPost.floor} 楼（回复编号 {sentPost.id}），回复列表已切换为最新排序。
+          已发送第 {sentPost.floor} 楼（回复编号 {sentPost.id}）。
         </p>
       ) : null}
 
@@ -285,7 +324,6 @@ export function ThreadPage({
               size="sm"
               disabled={
                 posts.isFetching ||
-                replyPending ||
                 creationPending ||
                 interactionPending ||
                 moderationPending ||
@@ -298,55 +336,45 @@ export function ThreadPage({
             <button
               type="button"
               aria-pressed={onlyAuthor}
+              disabled={creationPending}
               className={cn(
                 'border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
                 onlyAuthor ? 'font-semibold text-ink' : 'text-ink-muted hover:text-ink',
               )}
               onClick={() => {
                 setTargetFloor('0');
+                if (postSort === model.Sort.SORTPOPULAR) setPostSort(model.Sort.SORTASC);
                 setOnlyAuthor((value) => !value);
               }}
             >
               只看楼主
             </button>
-            <button
-              type="button"
-              aria-pressed={postSort === model.Sort.SORTASC}
-              className={cn(
-                'border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-                postSort === model.Sort.SORTASC
-                  ? 'font-semibold text-ink'
-                  : 'text-ink-muted hover:text-ink',
-              )}
-              onClick={() => {
-                setTargetFloor('0');
-                setPostSort(model.Sort.SORTASC);
-              }}
-            >
-              最早
-            </button>
-            <button
-              type="button"
-              aria-pressed={postSort === model.Sort.SORTDESC}
-              className={cn(
-                'border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-                postSort === model.Sort.SORTDESC
-                  ? 'font-semibold text-ink'
-                  : 'text-ink-muted hover:text-ink',
-              )}
-              onClick={() => {
-                setTargetFloor('0');
-                setPostSort(model.Sort.SORTDESC);
-              }}
-            >
-              最新
-            </button>
+            {replySorts
+              .filter(([sort]) => sort !== model.Sort.SORTPOPULAR || !onlyAuthor)
+              .map(([sort, label]) => (
+                <button
+                  key={sort}
+                  type="button"
+                  aria-pressed={postSort === sort}
+                  disabled={creationPending}
+                  className={cn(
+                    'border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+                    postSort === sort ? 'font-semibold text-ink' : 'text-ink-muted hover:text-ink',
+                  )}
+                  onClick={() => {
+                    setTargetFloor('0');
+                    setPostSort(sort);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
           </div>
         </div>
         {targetFloor !== '0' ? (
           <div className="flex flex-wrap items-center gap-3 text-sm text-ink-muted">
             <span>
-              通知目标：第 {targetFloor} 楼。
+              定位目标：第 {targetFloor} 楼。
               {!posts.isFetching &&
               !posts.isError &&
               !postItems.some((post) => post.floor === targetFloor)
@@ -360,7 +388,18 @@ export function ThreadPage({
         ) : null}
         {posts.isPending ? <LoadingState label="加载回复中…" /> : null}
         {posts.isError ? <RequestError error={posts.error} /> : null}
+        {posts.hasPreviousPage && (
+          <Button
+            type="button"
+            size="sm"
+            disabled={posts.isFetching}
+            onClick={() => void posts.fetchPreviousPage({ cancelRefetch: false })}
+          >
+            {posts.isFetchingPreviousPage ? '加载中…' : '加载之前的帖子'}
+          </Button>
+        )}
         <ThreadReplyList
+          preferences={preferences}
           posts={postItems}
           keyPrefix={threadId}
           authorIdentityName={thread.data?.identityName}
@@ -373,15 +412,15 @@ export function ThreadPage({
                 className="rounded-full px-2 aria-expanded:bg-brand-soft aria-expanded:text-brand aria-expanded:hover:text-brand-strong"
                 aria-expanded={currentReplyTarget?.id === post.id}
                 disabled={
-                  !thread.data ||
+                  !thread.data?.id ||
+                  !post.id ||
                   thread.data.isReadOnly ||
-                  replyPending ||
                   creationPending ||
                   interactionPending ||
                   moderationPending ||
                   subscriptionPending
                 }
-                onClick={() => setReplyTarget(post)}
+                onClick={() => openReply(post)}
               >
                 <MessageCircle size={16} aria-hidden="true" className="shrink-0" />
                 回复
@@ -391,11 +430,7 @@ export function ThreadPage({
                 threadId={threadId}
                 post={post}
                 disabled={
-                  replyPending ||
-                  creationPending ||
-                  interactionPending ||
-                  moderationPending ||
-                  subscriptionPending
+                  creationPending || interactionPending || moderationPending || subscriptionPending
                 }
               />
             </div>
@@ -406,10 +441,10 @@ export function ThreadPage({
         ) : null}
         <InfiniteScrollTrigger
           hasMore={posts.isPending || posts.isError ? undefined : posts.hasNextPage}
-          isLoading={posts.isFetchingNextPage}
+          isLoading={posts.isFetching}
           showEnd={postItems.length > 0}
           endLabel="没有更多回复"
-          onLoadMore={() => void posts.fetchNextPage()}
+          onLoadMore={() => void posts.fetchNextPage({ cancelRefetch: false })}
         />
       </section>
     </section>
@@ -420,6 +455,7 @@ export function SearchPage({ client }: { readonly client: TreeHoleClient }) {
   const [input, setInput] = useState('');
   const [submitted, setSubmitted] = useState('');
   const results = useSearchThreads(client, submitted);
+  const match = input.match(/#?(\d{1,6})/);
 
   return (
     <section className="space-y-5">
@@ -436,7 +472,10 @@ export function SearchPage({ client }: { readonly client: TreeHoleClient }) {
           <input
             className="min-h-10 rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             value={input}
-            onChange={(event) => setInput(event.target.value)}
+            onChange={(event) => {
+              setInput(event.target.value);
+              setSubmitted('');
+            }}
             required
           />
         </label>{' '}
@@ -444,6 +483,9 @@ export function SearchPage({ client }: { readonly client: TreeHoleClient }) {
           搜索
         </Button>
       </form>
+      {!results.data?.length && match && (
+        <ThreadShortcut key={Number(match[1])} client={client} id={String(Number(match[1]))} />
+      )}
       {results.isPending && submitted ? <LoadingState label="搜索中…" /> : null}
       {results.isError ? <RequestError error={results.error} /> : null}
       {results.data ? (
@@ -454,9 +496,13 @@ export function SearchPage({ client }: { readonly client: TreeHoleClient }) {
                 key={thread.id || `search-${index}`}
                 className="list-none rounded-xl border border-line bg-surface px-4 py-3 shadow-sm"
               >
-                <Link className="font-medium" to={`/thread/${thread.id}`}>
-                  {thread.title || `主题 ${thread.id}`}
-                </Link>
+                {thread.id ? (
+                  <Link className="font-medium" to={`/thread/${thread.id}`}>
+                    {thread.title || `主题 ${thread.id}`}
+                  </Link>
+                ) : (
+                  thread.title || '未知主题'
+                )}
               </li>
             ))}
           </ul>
@@ -465,5 +511,23 @@ export function SearchPage({ client }: { readonly client: TreeHoleClient }) {
         )
       ) : null}
     </section>
+  );
+}
+
+function ThreadShortcut({ client, id }: { client: TreeHoleClient; id: string }) {
+  const navigate = useNavigate();
+  const lookup = useMutation({ mutationFn: () => client.getThread(id), retry: false });
+  return (
+    <div>
+      <Button
+        type="button"
+        size="sm"
+        disabled={lookup.isPending}
+        onClick={() => lookup.mutate(undefined, { onSuccess: () => navigate('/thread/' + id) })}
+      >
+        前往 #{id.padStart(6, '0')}
+      </Button>
+      {lookup.isError && <p role="alert">帖子不存在</p>}
+    </div>
   );
 }

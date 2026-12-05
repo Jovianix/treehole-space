@@ -32,7 +32,6 @@ export function useSaveSettings(client: TreeHoleClient) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['settings-write'],
-    retry: false,
     networkMode: 'always',
     mutationFn: async (changes: SettingChanges) => {
       // Merge only edited fields into a fresh snapshot: UpdateSetting replaces settings.
@@ -59,7 +58,6 @@ export function useCheckIn(client: TreeHoleClient) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['check-in'],
-    retry: false,
     networkMode: 'always',
     mutationFn: () => client.checkIn(),
     // fish_count is the reward, not the account balance.

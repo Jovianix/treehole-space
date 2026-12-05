@@ -67,6 +67,42 @@ describe('GrpcWebTransport', () => {
     expect(result.data.byteLength).toBe(0);
   });
 
+  it.each(['0junk', '0.5', '-1', '', '0x0'])('rejects malformed grpc-status %j', async (status) => {
+    const transport = new GrpcWebTransport({
+      host: 'https://example.test',
+      fetchImpl: async () => new Response(null, { headers: { 'grpc-status': status } }),
+    });
+    await expect(transport.unary('/model.TreeHole/Ping', new Uint8Array())).rejects.toThrow(
+      'invalid grpc-status',
+    );
+  });
+
+  it('preserves HTTP status on a non-gRPC error page', async () => {
+    const transport = new GrpcWebTransport({
+      host: 'https://example.test',
+      fetchImpl: async () =>
+        new Response('<html>unavailable</html>', {
+          status: 525,
+          headers: { 'content-type': 'text/html' },
+        }),
+    });
+    await expect(transport.unary('/model.TreeHole/Ping', new Uint8Array())).rejects.toMatchObject({
+      httpStatus: 525,
+      code: undefined,
+    });
+  });
+
+  it('preserves gRPC errors sent in headers without a response body', async () => {
+    const transport = new GrpcWebTransport({
+      host: 'https://example.test',
+      fetchImpl: async () => new Response(null, { status: 403, headers: { 'grpc-status': '7' } }),
+    });
+    await expect(transport.unary('/model.TreeHole/Ping', new Uint8Array())).rejects.toMatchObject({
+      httpStatus: 403,
+      code: 7,
+    });
+  });
+
   it('passes the raw authorization token and exposes grpc errors', async () => {
     const fetchImpl = vi.fn<typeof fetch>(async (_input, init) => {
       expect(init?.headers).toMatchObject({ authorization: 'raw-token' });

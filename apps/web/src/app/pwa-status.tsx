@@ -53,7 +53,7 @@ export function PwaStatus() {
 
   const update = async () => {
     if (updating || queryClient.isMutating() > 0) return;
-    if (!window.confirm('刷新更新会清空尚未提交的内容。确认已经保存或提交后继续？')) return;
+    if (!window.confirm('现在刷新并应用新版本？')) return;
     setUpdating(true);
     setError('');
     try {

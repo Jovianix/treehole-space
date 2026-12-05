@@ -1,5 +1,4 @@
 export const forumKeys = {
-  siteConfig: ['site-config'] as const,
   profile: ['profile'] as const,
   categories: ['categories'] as const,
   browsableTags: ['browsable-tags'] as const,
@@ -18,7 +17,6 @@ export const forumKeys = {
   subscription: (threadId: string) => ['subscription', threadId] as const,
   notificationFeed: (onlyUnread: boolean) => ['notifications', onlyUnread] as const,
   identityQuota: ['identity-quota'] as const,
-  punishments: ['punishments'] as const,
   thread: (threadId: string) => ['thread', threadId] as const,
   threadPosts: ['thread-posts'] as const,
   threadPostFeed: (threadId: string, onlyAuthor: boolean, sort = 0, initialFloor = '0') =>

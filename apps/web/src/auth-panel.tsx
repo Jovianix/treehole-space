@@ -46,7 +46,7 @@ export function AuthPanel() {
       const code = verificationCode.trim();
       const client = new TreeHoleClient(new GrpcWebTransport({ host: TREEHOLE_HOST }));
       const result = await client.loginWithEmailCode(accountPrefix, code);
-      setSession({ host: TREEHOLE_HOST, token: result.response.token });
+      setSession({ token: result.response.token });
     } catch (requestError) {
       setError(describeRequestError(requestError));
     } finally {
@@ -58,7 +58,7 @@ export function AuthPanel() {
     event.preventDefault();
     setError('');
     try {
-      setSession({ host: TREEHOLE_HOST, token: directToken.trim() });
+      setSession({ token: directToken.trim() });
     } catch (requestError) {
       setError(describeRequestError(requestError));
     }

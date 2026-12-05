@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { cn } from '../lib/cn';
 import { renderMarkdown } from './markdown-parser';
@@ -9,6 +10,7 @@ interface MarkdownContentProps {
 }
 
 export function MarkdownContent({ content, className }: MarkdownContentProps) {
+  const navigate = useNavigate();
   const html = useMemo(() => renderMarkdown(content), [content]);
 
   if (!html) {
@@ -18,6 +20,23 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
   return (
     <div
       className={cn('markdown-content text-base leading-7 text-ink', className)}
+      onClick={(event) => {
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          !(event.target instanceof Element)
+        )
+          return;
+        const portal = event.target.closest<HTMLAnchorElement>('a[data-thread-portal]');
+        if (portal) {
+          event.preventDefault();
+          void navigate(portal.pathname + portal.search);
+        }
+      }}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

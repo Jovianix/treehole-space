@@ -1,20 +1,28 @@
 import { ArrowLeft, Eye, PencilLine, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   normalizePost,
   type IdentityView,
   type PostView,
+  type PostReplyView,
   type ThreadView,
   type TreeHoleClient,
 } from '@treehole/api';
 import { model } from '@treehole/proto';
 
 import { useProfile, useProfileWritePending } from '../../forum-data';
+import { useSetActiveIdentity } from '../../forum-mutations';
 import { Button } from '../../shared/ui/button';
 import { formControlClass } from '../../shared/ui/form-controls';
 import { LoadingState, RequestError } from '../../shared/ui/async-state';
+import {
+  ReadingContent,
+  readingPreferences,
+  postNotice,
+  type ReadingPreferences,
+} from '../forum/reading';
 import { MarkdownContent } from '../../shared/markdown/markdown-content';
 import {
   useComposeCategories,
@@ -24,16 +32,24 @@ import {
   usePostLookup,
   useThreadIdentities,
 } from './compose-data';
+import { readThreadDraft, saveThreadDraft, type ThreadDraft, type ReplyDraft } from './drafts';
 
 const inputClass = formControlClass;
+const emptyThreadDraft: ThreadDraft = { title: '', content: '', categoryId: '', tagIds: [] };
 
 export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [categoryId, setCategoryId] = useState(params.get('category') ?? '');
-  const [tagIds, setTagIds] = useState<string[]>([]);
+  const [draft, setDraft] = useState(
+    () => readThreadDraft() ?? { ...emptyThreadDraft, categoryId: params.get('category') ?? '' },
+  );
+  const [saved, setSaved] = useState(true);
+  const { title, content, categoryId } = draft;
+  function updateDraft(changes: Partial<ThreadDraft>) {
+    const next = { ...draft, ...changes };
+    setDraft(next);
+    setSaved(saveThreadDraft(next));
+  }
   const profile = useProfile(client);
   const profileWritePending = useProfileWritePending();
   const categories = useComposeCategories(client);
@@ -43,6 +59,17 @@ export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
   const identity = profile.data?.identities.find((item) => item.isActive);
   const availableCategories = categories.data?.filter(isCategoryOpen) ?? [];
   const category = availableCategories.find((item) => String(item.model?.id) === categoryId);
+  const tagIds = tags.data
+    ? draft.tagIds.filter((id) => tags.data.some((tag) => tag.id === id))
+    : draft.tagIds;
+  const canSubmit =
+    !creating &&
+    !profileWritePending &&
+    !profile.isError &&
+    !!category &&
+    !!content &&
+    !!identity &&
+    (tagIds.length === 0 || !!tags.data);
 
   return (
     <section className="mx-auto max-w-3xl space-y-5">
@@ -64,21 +91,27 @@ export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
         className="rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6"
         onSubmit={(event) => {
           event.preventDefault();
-          if (creating || profileWritePending || !identity || !category || !content) return;
+          if (!canSubmit || !identity) return;
           create.mutate(
-            { title, content, categoryId, tagIds, identityCode: identity.code },
-            { onSuccess: (result) => navigate(`/thread/${String(result.response.model?.id)}`) },
+            { draft, tagIds, identityCode: identity.code },
+            { onSuccess: (thread) => navigate(thread.id ? `/thread/${thread.id}` : '/') },
           );
         }}
       >
         <fieldset disabled={creating || profileWritePending} className="min-w-0 space-y-5">
-          <CurrentIdentity identity={identity} anonymous={category?.isAlice?.value ?? false} />
+          <CurrentIdentity
+            client={client}
+            identities={profile.data?.identities ?? []}
+            identity={identity}
+            anonymous={category?.isAlice?.value ?? false}
+            disabled={creating || profileWritePending || !category || profile.isError}
+          />
           <label className="block space-y-2 text-sm font-medium text-ink">
             <span>板块</span>
             <select
               className={inputClass}
               value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
+              onChange={(event) => updateDraft({ categoryId: event.target.value })}
               required
             >
               <option value="">选择板块</option>
@@ -94,7 +127,7 @@ export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
             <input
               className={inputClass}
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => updateDraft({ title: event.target.value })}
             />
           </label>
           <fieldset className="space-y-2">
@@ -111,11 +144,11 @@ export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
                     checked={tagIds.includes(tag.id)}
                     disabled={!tagIds.includes(tag.id) && tagIds.length >= 3}
                     onChange={(event) =>
-                      setTagIds((current) =>
-                        event.target.checked
-                          ? [...current, tag.id]
-                          : current.filter((id) => id !== tag.id),
-                      )
+                      updateDraft({
+                        tagIds: event.target.checked
+                          ? [...tagIds, tag.id]
+                          : tagIds.filter((id) => id !== tag.id),
+                      })
                     }
                   />
                   {tag.name}
@@ -123,20 +156,13 @@ export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
               ))}
             </div>
           </fieldset>
-          <ContentEditor content={content} onChange={setContent} />
+          <ContentEditor content={content} onChange={(content) => updateDraft({ content })} />
+          {!saved && <p role="alert">草稿无法保存到本机。</p>}
           <div className="flex justify-end border-t border-line pt-4">
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={
-                creating ||
-                profileWritePending ||
-                !identity ||
-                profile.isError ||
-                !category ||
-                !content
-              }
-            >
+            <Button type="button" onClick={() => updateDraft(emptyThreadDraft)}>
+              丢弃草稿
+            </Button>
+            <Button type="submit" variant="primary" disabled={!canSubmit}>
               {creating ? '正在发送…' : '发布主题'}
             </Button>
           </div>
@@ -151,11 +177,14 @@ interface ReplyComposerProps {
   readonly disabled?: boolean;
   readonly client: TreeHoleClient;
   readonly thread: ThreadView;
-  readonly replyTo: PostView | null;
+  readonly draft: ReplyDraft;
+  readonly onContentChange: (content: string) => void;
+  readonly onDiscard: () => void;
+  readonly saved: boolean;
+  readonly replyTo: PostReplyView | null;
   readonly onSelectReply: (post: PostView | null) => void;
   readonly onClose: () => void;
   readonly onSent: (post: PostView) => void;
-  readonly onPendingChange: (pending: boolean) => void;
 }
 
 export function ReplyComposer({
@@ -163,23 +192,20 @@ export function ReplyComposer({
   client,
   thread,
   replyTo,
+  draft,
+  onContentChange,
+  onDiscard,
+  saved,
   onSelectReply,
   onClose,
   onSent,
-  onPendingChange,
 }: ReplyComposerProps) {
-  const [content, setContent] = useState('');
   const profile = useProfile(client);
+  const { content } = draft;
   const identities = useThreadIdentities(client, thread.id);
   const profileWritePending = useProfileWritePending();
   const create = useCreatePost(client, thread.id);
   const identity = profile.data?.identities.find((item) => item.isActive);
-
-  useEffect(() => {
-    onPendingChange(create.isPending);
-  }, [create.isPending, onPendingChange]);
-
-  useEffect(() => () => onPendingChange(false), [onPendingChange]);
 
   return (
     <section
@@ -205,7 +231,13 @@ export function ReplyComposer({
       </header>
       {profile.isPending ? <LoadingState label="读取当前身份中…" /> : null}
       {profile.isError ? <RequestError error={profile.error} /> : null}
-      <CurrentIdentity identity={identity} anonymous={thread.isAlice} />
+      <CurrentIdentity
+        client={client}
+        identities={profile.data?.identities ?? []}
+        identity={identity}
+        anonymous={thread.isAlice}
+        disabled={disabled || create.isPending || profileWritePending || profile.isError}
+      />
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
         <span>
           本主题使用过的身份：{identities.data?.map((item) => item.code).join('，') || '暂无记录'}
@@ -221,6 +253,7 @@ export function ReplyComposer({
       </div>
       {identities.isError ? <RequestError error={identities.error} /> : null}
       <PostLookup
+        preferences={readingPreferences(profile.data?.setting)}
         client={client}
         threadId={thread.id}
         disabled={create.isPending || profileWritePending || disabled}
@@ -240,7 +273,7 @@ export function ReplyComposer({
             return;
           create.mutate(
             {
-              content,
+              draft,
               identityCode: identity.code,
               ...(replyTo ? { replyToPostId: replyTo.id } : {}),
             },
@@ -257,15 +290,14 @@ export function ReplyComposer({
               <p>
                 引用第 {replyTo.floor} 楼 · {replyTo.identityName}
               </p>
-              <p className="line-clamp-3 whitespace-pre-wrap">
-                {replyTo.preview || replyTo.content}
-              </p>
+              <p className="line-clamp-3 whitespace-pre-wrap">{replyTo.preview}</p>
               <Button type="button" size="sm" onClick={() => onSelectReply(null)}>
                 取消引用
               </Button>
             </div>
           ) : null}
-          <ContentEditor content={content} onChange={setContent} />
+          <ContentEditor content={content} onChange={onContentChange} />
+          {!saved && <p role="alert">草稿无法保存到本机。</p>}
           {thread.isReadOnly ? <p className="text-sm text-ink-muted">本主题帖禁止回复。</p> : null}
           <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
             <Button
@@ -282,6 +314,9 @@ export function ReplyComposer({
             >
               {create.isPending ? '正在发送…' : '发送回复'}
             </Button>
+            <Button type="button" onClick={onDiscard}>
+              丢弃草稿
+            </Button>
             <Button type="button" onClick={onClose}>
               关闭
             </Button>
@@ -294,6 +329,7 @@ export function ReplyComposer({
 }
 
 function PostLookup({
+  preferences,
   client,
   threadId,
   disabled,
@@ -303,6 +339,7 @@ function PostLookup({
   readonly threadId: string;
   readonly disabled: boolean;
   readonly onSelect: (post: PostView) => void;
+  readonly preferences: ReadingPreferences;
 }) {
   const [floor, setFloor] = useState('');
   const lookup = usePostLookup(client);
@@ -346,12 +383,19 @@ function PostLookup({
           {lookup.data.status === model.PostStatus.POSTSTATUSKILLED ? (
             <p>此楼已被删除。</p>
           ) : (
-            <MarkdownContent content={lookup.data.content || lookup.data.preview} />
+            <ReadingContent key={lookup.data.id} notice={postNotice(lookup.data, preferences)}>
+              <MarkdownContent content={lookup.data.content || lookup.data.preview} />
+            </ReadingContent>
           )}
           <Button
             type="button"
             size="sm"
-            disabled={disabled || lookup.data.status === model.PostStatus.POSTSTATUSKILLED}
+            disabled={
+              disabled ||
+              !lookup.data.id ||
+              lookup.data.status === model.PostStatus.POSTSTATUSKILLED ||
+              lookup.data.status === model.PostStatus.POSTSTATUSHIDE
+            }
             onClick={() => {
               if (lookup.data) onSelect(lookup.data);
             }}
@@ -365,18 +409,53 @@ function PostLookup({
 }
 
 function CurrentIdentity({
+  client,
+  identities,
   identity,
   anonymous,
+  disabled,
 }: {
-  readonly identity: IdentityView | undefined;
+  readonly client: TreeHoleClient;
+  readonly identities: readonly IdentityView[];
+  readonly identity?: IdentityView;
   readonly anonymous?: boolean;
+  readonly disabled: boolean;
 }) {
+  const activate = useSetActiveIdentity(client);
+  const options = identities.filter(
+    (item) =>
+      item.isActive ||
+      (item.id && item.id !== '0' && item.status === model.IdentityStatus.IDENTITYSTATUSNORMAL),
+  );
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-      发帖身份：{identity ? (anonymous ? '匿名' : identity.code) : '尚无可用的当前身份'}
-      {' · '}
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+      {anonymous || options.length === 0 ? (
+        <span>
+          发帖身份：{identity ? (anonymous ? '匿名' : identity.code) : '尚无可用的当前身份'}
+        </span>
+      ) : (
+        <label>
+          发帖身份：
+          <select
+            value={identity?.id ?? ''}
+            disabled={disabled || activate.isPending}
+            onChange={(event) => {
+              const selected = options.find((item) => item.id === event.target.value);
+              if (selected && !selected.isActive) activate.mutate(selected);
+            }}
+          >
+            {!identity && <option value="">选择身份</option>}
+            {options.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.code}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <Link to="/me">管理身份</Link>
-    </p>
+      {activate.isError && <RequestError error={activate.error} />}
+    </div>
   );
 }
 

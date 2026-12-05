@@ -30,25 +30,21 @@ export interface IdentityView {
   readonly remark: string;
 }
 
-export interface SiteConfigView {
-  readonly userBgUrl: string;
-}
-
 export interface CategoryView {
   readonly hideInTimeline?: boolean;
   readonly id: string;
   readonly name: string;
-  readonly rank: number;
 }
 
 export interface TagView {
   readonly id: string;
   readonly name: string;
-  readonly color: string;
-  readonly browsable: boolean;
 }
 
 export interface ThreadView {
+  readonly status: model.ThreadStatus;
+  readonly hideReason: string;
+  readonly hasRead: boolean;
   readonly raw?: model.Thread.$Properties;
   readonly canDelete?: boolean;
   readonly isReadOnly?: boolean;
@@ -77,6 +73,7 @@ export interface ThreadView {
 }
 
 export interface PostView {
+  readonly hideReason: string;
   readonly raw?: model.Post.$Properties;
   readonly canDelete?: boolean;
   readonly status?: model.PostStatus;
@@ -106,14 +103,13 @@ export interface PostReplyView {
 }
 
 export interface NotificationView {
-  readonly raw?: model.Notification.$Properties;
-  readonly source?: NotificationSourceView;
+  readonly raw: model.Notification.$Properties;
+  readonly source: NotificationSourceView;
   readonly id: string;
   readonly type: model.NotificationType;
   readonly message: string;
   readonly count: string;
   readonly hasRead: boolean;
-  readonly sourceId: string;
   readonly targetId: string;
   readonly lastUpdateAt: string;
   readonly updatedAt: string;
@@ -151,26 +147,6 @@ export interface IdentityQuotaView {
   readonly remain: string;
 }
 
-export interface PunishmentView {
-  readonly id: string;
-  readonly type: number;
-  readonly reason: string;
-  readonly days: string;
-  readonly banUser: boolean;
-  readonly endAt: string;
-  readonly categoryId: string;
-  readonly categoryName: string;
-  readonly fromThreadId: string;
-  readonly fromPostId: string;
-  readonly announcementThreadId: string;
-}
-
-export interface ThreadPageView {
-  readonly thread: ThreadView;
-  readonly posts: readonly PostView[];
-  readonly total: string;
-}
-
 export function normalizeUser(user: model.User.$Properties): UserView {
   const identities = (user.identities ?? []).map(normalizeIdentity);
   return {
@@ -205,18 +181,11 @@ export function normalizeIdentity(identity: model.Identity.$Properties): Identit
   };
 }
 
-export function normalizeSiteConfig(config: model.SiteConfig.$Properties): SiteConfigView {
-  return {
-    userBgUrl: config.userBgUrl ?? '',
-  };
-}
-
 export function normalizeCategory(category: model.Category.$Properties): CategoryView {
   return {
     hideInTimeline: category.hideInTimeline?.value ?? false,
     id: int64ToString(category.model?.id),
     name: category.name ?? '',
-    rank: category.rank ?? 0,
   };
 }
 
@@ -224,18 +193,19 @@ export function normalizeTag(tag: model.Tag.$Properties): TagView {
   return {
     id: int64ToString(tag.model?.id),
     name: tag.name ?? '',
-    color: int64ToString(tag.color),
-    browsable: tag.browsable?.value ?? false,
   };
 }
 
 export function normalizeThread(thread: model.Thread.$Properties): ThreadView {
   return {
     raw: thread,
+    status: thread.status ?? model.ThreadStatus.THREADSTATUSNORMAL,
+    hideReason: thread.hideReason ?? '',
+    hasRead: thread.hasRead ?? false,
     canDelete: thread.canDelete ?? false,
     isReadOnly: thread.isReadOnly ?? false,
     isAlice: thread.isAlice?.value ?? false,
-    id: int64ToString(thread.model?.id),
+    id: entityId(thread.model?.id),
     title: thread.title ?? '',
     content: thread.content ?? '',
     preview: thread.preview ?? '',
@@ -264,10 +234,11 @@ export function normalizePost(post: model.Post.$Properties): PostView {
 
   return {
     raw: post,
+    hideReason: post.hideReason ?? '',
     canDelete: post.canDelete ?? false,
     status: post.status ?? model.PostStatus.POSTSTATUSNORMAL,
-    id: int64ToString(post.model?.id),
-    threadId: int64ToString(post.threadId),
+    id: entityId(post.model?.id),
+    threadId: entityId(post.threadId),
     threadTitle: post.thread?.title ?? '',
     floor: int64ToString(post.floor),
     content: post.content ?? '',
@@ -297,7 +268,11 @@ function normalizePostReply(post: model.Post.$Properties): PostReplyView | null 
   const preview =
     replyToPost?.status === model.PostStatus.POSTSTATUSKILLED
       ? '此楼已被删除。'
-      : replyToPost?.preview || replyToPost?.content || '';
+      : replyToPost?.status === model.PostStatus.POSTSTATUSHIDE
+        ? '此楼已被隐藏。'
+        : replyToPost?.status === model.PostStatus.POSTSTATUSCOLLAPSED
+          ? replyToPost.hideReason || '此楼已被折叠。'
+          : replyToPost?.preview || replyToPost?.content || '';
   const hasReplyTarget = replyToPost !== null && replyToPost !== undefined;
 
   if (!hasReplyTarget && id === '0' && floor === '0' && identityName === '') {
@@ -323,10 +298,12 @@ export function normalizeNotification(
     message: notification.message ?? '',
     count: int64ToString(notification.count),
     hasRead: notification.hasRead ?? false,
-    sourceId: int64ToString(notification.sourceId?.value),
     targetId: int64ToString(notification.targetId?.value),
     lastUpdateAt: int64ToString(notification.lastUpdateAt),
-    updatedAt: epochTimeToIso(notification.lastUpdateAt),
+    updatedAt:
+      notification.lastUpdateAt == null
+        ? ''
+        : new Date(Number(BigInt(String(notification.lastUpdateAt)) / 1_000_000n)).toISOString(),
   };
 }
 
@@ -377,20 +354,9 @@ export function normalizeIdentityQuota(quota: model.QuotaResponse.$Properties): 
   };
 }
 
-export function normalizePunishment(punishment: model.Punishment.$Properties): PunishmentView {
-  return {
-    id: int64ToString(punishment.model?.id),
-    type: punishment.type ?? 0,
-    reason: punishment.reason ?? '',
-    days: int64ToString(punishment.days),
-    banUser: punishment.banUser ?? false,
-    endAt: timestampToIso(punishment.endAt),
-    categoryId: int64ToString(punishment.categoryId?.value),
-    categoryName: punishment.category?.name ?? '',
-    fromThreadId: int64ToString(punishment.fromThreadId?.value),
-    fromPostId: int64ToString(punishment.fromPostId?.value),
-    announcementThreadId: int64ToString(punishment.announcementThreadId),
-  };
+function entityId(value: number | Long | null | undefined): string {
+  const id = int64ToString(value);
+  return id === '0' ? '' : id;
 }
 
 export function int64ToString(value: number | Long | null | undefined): string {

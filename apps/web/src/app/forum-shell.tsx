@@ -11,12 +11,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
-import {
-  useBrowsableTags,
-  useCategories,
-  useSiteConfig,
-  useUnreadNotificationCount,
-} from '../forum-data';
+import { useBrowsableTags, useCategories, useUnreadNotificationCount } from '../forum-data';
 import { describeRequestError } from '../errors';
 import { categoryMarkerClass } from '../shared/category-colors';
 import { cn } from '../shared/lib/cn';
@@ -30,8 +25,6 @@ interface ForumShellProps {
 }
 
 export function ForumShell({ onLogout }: ForumShellProps) {
-  const client = useForumClient();
-  const siteConfig = useSiteConfig(client);
   const { isDesktop, isOpen, toggle, close } = useSidebarState();
 
   useEffect(() => {
@@ -106,16 +99,6 @@ export function ForumShell({ onLogout }: ForumShellProps) {
       >
         {isDesktop && isOpen ? <ForumSidebar mode="desktop" /> : null}
         <main id="main-content" className="min-w-0 py-6">
-          {siteConfig.isPending ? (
-            <p role="status" className="mb-4 text-xs text-ink-muted">
-              正在读取站点配置…
-            </p>
-          ) : null}
-          {siteConfig.isError ? (
-            <p role="alert" className="mb-4 text-xs text-danger">
-              {describeRequestError(siteConfig.error)}
-            </p>
-          ) : null}
           <RefreshNotice />
           <ForumRoutes onLogout={onLogout} />
         </main>
