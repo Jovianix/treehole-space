@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRightLeft, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, ChevronRight, Trash2 } from 'lucide-react';
 
 import {
   flattenPostPages,
@@ -17,6 +17,7 @@ import { model } from '@treehole/proto';
 import { PostList, ThreadList } from './features/forum/forum-components';
 import { EmptyState, LoadingState, RequestError } from './shared/ui/async-state';
 import { Button } from './shared/ui/button';
+import { useConfirm } from './shared/ui/confirm-sheet';
 import { formatDateOnly, formatDateTime } from './shared/date';
 import { InfiniteScrollTrigger } from './shared/ui/infinite-scroll';
 import { ThemeSwitcher } from './shared/ui/theme-switcher';
@@ -38,119 +39,131 @@ export function ProfilePage({
   const createIdentity = useCreateIdentity(client);
   const canCreate =
     quota.data !== undefined && quota.data.remain !== '0' && quota.data.monthlyRemain !== '0';
+  const stats = profile.data
+    ? ([
+        ['注册时间', formatDateOnly(profile.data.createdAt)],
+        ['账号状态', userStatusLabel(profile.data.status)],
+        ['角色', userRoleLabel(profile.data.role)],
+        ['小鱼干', profile.data.fishCount.toFixed(1)],
+        ['获赞', profile.data.profileStats?.likedCount ?? '—'],
+        ['获感谢', profile.data.profileStats?.appreciationCount ?? '—'],
+      ] as const)
+    : [];
 
   return (
     <section className="space-y-6">
-      <h2 className="text-2xl font-semibold tracking-tight text-ink">
-        我的{profile.data?.account ? ` · ${profile.data.account}` : ''}
-      </h2>
+      <header>
+        <h2 className="m-0 text-[22px] font-semibold tracking-tight text-ink">
+          我的
+          {profile.data?.account ? (
+            <span className="ml-2 font-mono text-[13px] font-normal text-ink-subtle">
+              {profile.data.account}
+            </span>
+          ) : null}
+        </h2>
+      </header>
       {profile.isPending ? <LoadingState label="加载资料中…" /> : null}
       {profile.isError ? <RequestError error={profile.error} /> : null}
       {profile.data ? (
-        <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-2 text-base">
-          <div className="flex items-baseline gap-2 whitespace-nowrap">
-            <dt className="text-base text-ink-muted">注册时间</dt>
-            <dd className="font-semibold text-ink">{formatDateOnly(profile.data.createdAt)}</dd>
-          </div>
-          <div className="flex items-baseline gap-2 whitespace-nowrap">
-            <dt className="text-base text-ink-muted">账号状态</dt>
-            <dd className="font-semibold text-ink">{userStatusLabel(profile.data.status)}</dd>
-          </div>
-          <div className="flex items-baseline gap-2 whitespace-nowrap">
-            <dt className="text-base text-ink-muted">角色</dt>
-            <dd className="font-semibold text-ink">{userRoleLabel(profile.data.role)}</dd>
-          </div>
-          <div className="flex items-baseline gap-2 whitespace-nowrap">
-            <dt className="text-base text-ink-muted">小鱼干</dt>
-            <dd className="font-semibold tabular-nums text-ink">
-              {profile.data.fishCount.toFixed(1)}
-            </dd>
-          </div>
-          <div className="flex items-baseline gap-2 whitespace-nowrap">
-            <dt className="text-base text-ink-muted">获赞</dt>
-            <dd className="font-semibold tabular-nums text-ink">
-              {profile.data.profileStats?.likedCount ?? '—'}
-            </dd>
-          </div>
-          <div className="flex items-baseline gap-2 whitespace-nowrap">
-            <dt className="text-base text-ink-muted">获感谢</dt>
-            <dd className="font-semibold tabular-nums text-ink">
-              {profile.data.profileStats?.appreciationCount ?? '—'}
-            </dd>
-          </div>
+        <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+          {stats.map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-[11.5px] text-ink-subtle">{label}</dt>
+              <dd className="m-0 mt-0.5 truncate font-mono text-[15px] font-semibold tabular-nums text-ink">
+                {value}
+              </dd>
+            </div>
+          ))}
         </dl>
       ) : null}
-      <nav aria-label="个人中心导航" className="flex flex-wrap gap-2">
-        <Link
-          className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand-strong"
-          to="/me/settings"
-        >
-          个人设置
-        </Link>
-        <Link
-          className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand-strong"
-          to="/me/threads"
-        >
-          我的发帖
-          {profile.data?.profileStats ? ` (${profile.data.profileStats.threadCount})` : ''}
-        </Link>
-        <Link
-          className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand-strong"
-          to="/me/posts"
-        >
-          我的回复
-        </Link>
-        <Link
-          className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand-strong"
-          to="/me/favorites"
-        >
-          我的收藏
-        </Link>
+      <nav aria-label="个人中心导航" className="-mx-4 border-y border-line lg:mx-0">
+        <ul className="m-0 divide-y divide-line p-0">
+          <ProfileLink to="/me/settings" label="个人设置" />
+          <ProfileLink
+            to="/me/threads"
+            label="我的发帖"
+            meta={profile.data?.profileStats?.threadCount}
+          />
+          <ProfileLink to="/me/posts" label="我的回复" />
+          <ProfileLink to="/me/favorites" label="我的收藏" />
+        </ul>
       </nav>
 
       <CheckInPanel client={client} />
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h3 className="text-lg font-semibold text-ink">
-          身份管理{identitySummary(profile.data?.identityCount, quota.data?.remain)}
+
+      <div className="flex items-center justify-between gap-3 border-t border-line pt-5">
+        <h3 className="m-0 text-[14px] font-semibold text-ink">
+          身份管理
+          <span className="ml-1 font-normal text-ink-subtle">
+            {identitySummary(profile.data?.identityCount, quota.data?.remain)}
+          </span>
         </h3>
         <Button
-          variant="primary"
+          variant="secondary"
           size="sm"
           type="button"
           aria-label="创建身份"
           title="创建身份"
-          className="!size-7 !min-h-0 !p-0 rounded-md text-base leading-none"
           disabled={!canCreate || profileWritePending}
           onClick={() => {
             if (quota.data) createIdentity.mutate(quota.data);
           }}
         >
-          +
+          新建身份
         </Button>
       </div>
       {quota.isPending ? <LoadingState label="加载身份额度中…" /> : null}
       {quota.isError ? <RequestError error={quota.error} /> : null}
       {quota.data ? (
-        <p className="-mt-3 text-sm text-ink-muted">
+        <p className="m-0 text-xs text-ink-subtle">
           本月剩余：
-          <span className="font-semibold tabular-nums text-ink">{quota.data.monthlyRemain}</span>
+          <span className="font-mono font-semibold tabular-nums text-ink">
+            {quota.data.monthlyRemain}
+          </span>
         </p>
       ) : null}
       {createIdentity.isError ? <RequestError error={createIdentity.error} /> : null}
       {profile.data?.identities.length === 0 ? <EmptyState label="暂无身份。" /> : null}
       {profile.data ? <IdentityItems client={client} identities={profile.data.identities} /> : null}
 
-      <div className="!mt-8 flex flex-wrap items-center justify-start gap-4">
-        <h3 className="text-lg font-semibold text-ink">显示模式</h3>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+        <h3 className="m-0 text-[14px] font-semibold text-ink">显示模式</h3>
         <ThemeSwitcher />
       </div>
 
-      <div className="pt-5">
+      <div className="border-t border-line pt-5">
         <Button type="button" variant="danger" onClick={onLogout}>
-          退出
+          退出登录
         </Button>
       </div>
     </section>
+  );
+}
+
+function ProfileLink({
+  to,
+  label,
+  meta,
+}: {
+  readonly to: string;
+  readonly label: string;
+  readonly meta?: string;
+}) {
+  return (
+    <li className="list-none">
+      <Link
+        to={to}
+        className="flex min-h-11 items-center justify-between gap-3 px-4 text-sm text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand lg:px-1"
+      >
+        <span>{label}</span>
+        <span className="flex shrink-0 items-center gap-2">
+          {meta ? (
+            <span className="font-mono text-[11.5px] tabular-nums text-ink-subtle">{meta}</span>
+          ) : null}
+          <ChevronRight size={15} aria-hidden="true" className="text-ink-subtle" />
+        </span>
+      </Link>
+    </li>
   );
 }
 
@@ -168,12 +181,12 @@ export function PersonalThreadsPage({
 
   return (
     <section className="space-y-5">
-      <h2 className="text-2xl font-semibold tracking-tight text-ink">{title}</h2>
-      <p className="text-sm">
-        <Link className="font-medium" to="/me">
-          ← 返回我的
+      <header className="flex items-baseline justify-between gap-3">
+        <h2 className="m-0 text-[22px] font-semibold tracking-tight text-ink">{title}</h2>
+        <Link to="/me" className="text-[13px] text-ink-muted transition-colors hover:text-ink">
+          返回我的
         </Link>
-      </p>
+      </header>
       {query.isPending ? <LoadingState label="加载主题中…" /> : null}
       {query.isError ? <RequestError error={query.error} /> : null}
       {!query.isPending && !query.isError && threads.length === 0 ? (
@@ -201,12 +214,12 @@ export function PersonalPostsPage({ client }: { readonly client: TreeHoleClient 
 
   return (
     <section className="space-y-5">
-      <h2 className="text-2xl font-semibold tracking-tight text-ink">我的回复</h2>
-      <p className="text-sm">
-        <Link className="font-medium" to="/me">
-          ← 返回我的
+      <header className="flex items-baseline justify-between gap-3">
+        <h2 className="m-0 text-[22px] font-semibold tracking-tight text-ink">我的回复</h2>
+        <Link to="/me" className="text-[13px] text-ink-muted transition-colors hover:text-ink">
+          返回我的
         </Link>
-      </p>
+      </header>
       {query.isPending ? <LoadingState label="加载回复中…" /> : null}
       {query.isError ? <RequestError error={query.error} /> : null}
       {!query.isPending && !query.isError && posts.length === 0 ? (
@@ -234,7 +247,7 @@ function IdentityItems({
   const orderedIdentities = [...identities].sort(compareIdentityCreatedAt);
 
   return (
-    <ul className="m-0 -mt-3 divide-y divide-line p-0">
+    <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
       {orderedIdentities.map((identity, index) => (
         <IdentityItem
           client={client}
@@ -254,6 +267,7 @@ function IdentityItem({
   readonly identity: IdentityView;
 }) {
   const profileWritePending = useProfileWritePending();
+  const confirm = useConfirm();
   const setActive = useSetActiveIdentity(client);
   const disable = useDisableIdentity(client);
   const canDisable =
@@ -266,14 +280,14 @@ function IdentityItem({
     Boolean(identity.id);
 
   return (
-    <li className="py-4 text-sm first:pt-0 last:pb-0">
+    <li className="py-3.5 text-sm first:pt-2">
       <div className="flex items-center justify-between gap-3">
-        <p className="m-0 min-w-0 font-semibold text-ink">
+        <p className="m-0 min-w-0 font-mono text-[13.5px] font-semibold text-ink">
           <span className="truncate">{identity.code || `身份 ${identity.id}`}</span>
           {identity.isActive ? (
-            <sup className="ml-1 text-sm font-extrabold text-brand" title="当前身份">
-              *
-            </sup>
+            <span className="ml-1.5 rounded bg-brand-soft px-1.5 py-0.5 font-sans text-[10.5px] font-medium text-brand-strong">
+              当前
+            </span>
           ) : null}
         </p>
         {!identity.isActive && (canSwitch || canDisable) ? (
@@ -281,37 +295,43 @@ function IdentityItem({
             {canSwitch ? (
               <button
                 type="button"
-                className="inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ink-muted outline-none hover:text-brand focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50"
+                className="inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ink-muted outline-none transition-colors hover:bg-surface-muted hover:text-brand focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50"
                 aria-label="切换为当前身份"
                 title="切换为当前身份"
                 disabled={profileWritePending}
                 onClick={() => setActive.mutate(identity)}
               >
-                <ArrowRightLeft size={16} aria-hidden="true" />
+                <ArrowRightLeft size={15} aria-hidden="true" />
               </button>
             ) : null}
             {canDisable ? (
               <button
                 type="button"
-                className="inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-danger outline-none hover:text-danger focus-visible:ring-2 focus-visible:ring-danger/40 disabled:pointer-events-none disabled:opacity-50"
+                className="inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ink-subtle outline-none transition-colors hover:bg-surface-muted hover:text-danger focus-visible:ring-2 focus-visible:ring-danger/40 disabled:pointer-events-none disabled:opacity-50"
                 aria-label="删除身份"
                 title="删除身份"
                 disabled={profileWritePending}
-                onClick={() => {
-                  if (window.confirm('禁用后无法恢复，确认禁用这个身份吗？')) {
-                    disable.mutate(identity);
-                  }
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: '禁用这个身份？',
+                    description: '禁用后无法恢复。',
+                    confirmLabel: '禁用',
+                    tone: 'danger',
+                  });
+                  if (ok) disable.mutate(identity);
                 }}
               >
-                <Trash2 size={16} aria-hidden="true" />
+                <Trash2 size={15} aria-hidden="true" />
               </button>
             ) : null}
           </div>
         ) : null}
       </div>
-      <div className="mt-1 flex items-center justify-between gap-3 text-xs text-ink-muted">
+      <div className="mt-0.5 flex items-center justify-between gap-3 text-[11.5px] text-ink-subtle">
         <span>{identityStatusLabel(identity.status)}</span>
-        <time dateTime={identity.createdAt || undefined}>{formatDateTime(identity.createdAt)}</time>
+        <time className="tabular-nums" dateTime={identity.createdAt || undefined}>
+          {formatDateTime(identity.createdAt)}
+        </time>
       </div>
       {setActive.isError ? <RequestError error={setActive.error} /> : null}
       {disable.isError ? <RequestError error={disable.error} /> : null}

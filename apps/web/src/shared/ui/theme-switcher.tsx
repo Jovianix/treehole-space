@@ -35,7 +35,9 @@ export function ThemeSwitcher() {
             onClick={() => setMode(option.mode)}
             className={cn(
               'inline-flex size-8 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-              selected ? 'bg-surface text-brand-strong shadow-sm' : 'text-ink-muted hover:text-ink',
+              selected
+                ? 'bg-surface text-brand-strong shadow-sm dark:bg-line dark:shadow-none'
+                : 'text-ink-muted hover:text-ink',
             )}
           >
             <Icon size={16} aria-hidden="true" />

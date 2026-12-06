@@ -2,24 +2,34 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @theme {
-  --font-sans: 'Inter', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
-  --color-canvas: #f5f5f5;
+  --font-sans:
+    'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', ui-sans-serif,
+    system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, 'SF Mono', 'SFMono-Regular', Menlo, 'Noto Sans Mono', 'PingFang SC', monospace;
+
+  --color-canvas: #f7f7f8;
   --color-surface: #ffffff;
-  --color-surface-muted: #f2f2f2;
-  --color-ink: #172033;
-  --color-ink-muted: #667085;
-  --color-line: #dfe5ee;
+  --color-surface-muted: #f2f3f5;
+  --color-ink: #15171c;
+  --color-ink-muted: #5c6470;
+  --color-ink-subtle: #6f7780;
+  --color-line: #e7e8ec;
+  --color-line-strong: #d7d9df;
+
   --color-brand: #3867d6;
-  --color-brand-strong: #244ca8;
-  --color-brand-soft: #e8efff;
-  --color-sidebar-ink: #344054;
-  --color-sidebar-muted: #667085;
-  --color-sidebar-line: #e4e7ec;
-  --color-like: #c2416a;
-  --color-hate: #7553b8;
-  --color-appreciate: #b7791f;
-  --color-danger: #c0392b;
-  --color-success: #237a57;
+  --color-brand-strong: #2750b4;
+  --color-brand-soft: #eef3ff;
+
+  --color-sidebar-ink: #15171c;
+  --color-sidebar-muted: #5c6470;
+  --color-sidebar-line: #e7e8ec;
+
+  --color-like: #b23a5b;
+  --color-hate: #6a5aa8;
+  --color-appreciate: #96661a;
+  --color-danger: #b42318;
+  --color-success: #1d7a52;
 }
 
 :root {
@@ -28,26 +38,35 @@
   font-family: var(--font-sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
 
 :root[data-theme='dark'] {
-  --color-canvas: #141414;
-  --color-surface: #1e1e1e;
-  --color-surface-muted: #292929;
-  --color-ink: #eeeeee;
-  --color-ink-muted: #a6a6a6;
-  --color-line: #3a3a3a;
-  --color-brand: #82a7ff;
-  --color-brand-strong: #b3c9ff;
-  --color-brand-soft: #343434;
-  --color-sidebar-ink: #dddddd;
-  --color-sidebar-muted: #a4a4a4;
-  --color-sidebar-line: #343434;
-  --color-like: #f08aab;
-  --color-hate: #b7a0f3;
-  --color-appreciate: #f2c46d;
-  --color-danger: #ff948a;
-  --color-success: #74d3a9;
+  --color-canvas: #0e0f11;
+  --color-surface: #17181b;
+  --color-surface-muted: #202226;
+  --color-ink: #e9eaee;
+  --color-ink-muted: #9ba1a9;
+  --color-ink-subtle: #868d96;
+  --color-line: #33363c;
+  --color-line-strong: #484c53;
+
+  --color-brand: #8aa9ff;
+  --color-brand-strong: #b9c9ff;
+  --color-brand-soft: #1b2333;
+
+  --color-sidebar-ink: #e9eaee;
+  --color-sidebar-muted: #9ba1a9;
+  --color-sidebar-line: #33363c;
+
+  --color-like: #e88aa6;
+  --color-hate: #a99ce8;
+  --color-appreciate: #dfb069;
+  --color-danger: #ff9a90;
+  --color-success: #6fd0a5;
 }
 
 * {
@@ -56,22 +75,28 @@
 
 html {
   min-width: 320px;
+  min-height: 100%;
   background: var(--color-canvas);
+  overscroll-behavior-y: none;
 }
 
 body {
   min-width: 320px;
-  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   background: var(--color-canvas);
+  overscroll-behavior-y: none;
 }
 
 button,
-input {
+input,
+textarea,
+select {
   font: inherit;
 }
 
-@media (max-width: 767px) {
+/* iOS Safari zooms the whole page when a focused control is smaller than 16px. */
+@media (max-width: 1023px), (pointer: coarse) {
   input,
   textarea,
   select {
@@ -152,7 +177,7 @@ button:disabled {
 }
 
 .markdown-content blockquote {
-  border-left: 3px solid var(--color-line);
+  border-left: 2px solid var(--color-line-strong);
   padding-left: 0.75rem;
   color: var(--color-ink-muted);
 }
@@ -167,6 +192,7 @@ button:disabled {
   border-radius: 0.25rem;
   background: var(--color-surface-muted);
   padding: 0.1em 0.3em;
+  font-family: var(--font-mono);
   font-size: 0.875em;
 }
 
@@ -214,16 +240,40 @@ button:disabled {
   }
 }
 
-#forum-sidebar a {
-  color: var(--color-sidebar-muted);
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
-#forum-sidebar a[aria-current='page'] {
-  color: var(--color-brand-strong);
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-#forum-sidebar a:not([aria-current='page']):hover {
-  color: var(--color-sidebar-ink);
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast-enter {
+  animation: toast-in 160ms ease-out;
 }
 
 ::selection {

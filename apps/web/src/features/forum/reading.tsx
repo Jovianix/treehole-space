@@ -3,7 +3,7 @@ import type { PostView, ThreadView } from '@treehole/api';
 import { model } from '@treehole/proto';
 
 import { readFilteredWords } from '../settings/settings-data';
-import { Button } from '../../shared/ui/button';
+import { cn } from '../../shared/lib/cn';
 
 export function readingPreferences(setting?: model.Setting.$Properties | null) {
   return {
@@ -59,22 +59,33 @@ export function ReadingContent({
   const [revealed, setRevealed] = useState<string>();
   if (!notice || (notice.kind === 'collapsed' && revealed === notice.reason))
     return <>{children}</>;
-  return (
-    <div className="space-y-2 text-sm text-ink-muted">
-      <p>
-        {floor && `第 ${floor} 楼 · `}
+
+  const prefix = floor ? `第 ${floor} 楼 · ` : '';
+
+  if (notice.kind === 'hidden') {
+    return (
+      <p className="m-0 rounded-md bg-surface-muted/60 px-2.5 py-2 text-xs leading-5 text-ink-muted">
+        <span className="font-mono tabular-nums text-ink-subtle">{prefix}</span>
         {notice.reason}
       </p>
-      {notice.kind === 'collapsed' && (
-        <Button
-          type="button"
-          size="sm"
-          className="relative z-20"
-          onClick={() => setRevealed(notice.reason)}
-        >
-          仍要查看
-        </Button>
-      )}
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-3 rounded-md bg-surface-muted/60 px-2.5 py-1.5 text-xs leading-5 text-ink-muted">
+      <span className="min-w-0 flex-1 truncate" title={prefix + notice.reason}>
+        <span className="font-mono tabular-nums text-ink-subtle">{prefix}</span>
+        {notice.reason}
+      </span>
+      <button
+        type="button"
+        onClick={() => setRevealed(notice.reason)}
+        className={cn(
+          'shrink-0 rounded px-1.5 py-0.5 font-medium text-brand transition-colors hover:text-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+        )}
+      >
+        仍要查看
+      </button>
     </div>
   );
 }

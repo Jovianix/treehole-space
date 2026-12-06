@@ -65,7 +65,7 @@ export function AuthPanel() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
+    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <img className="mx-auto size-14" src="/icons/treehole-96.png" alt="" aria-hidden="true" />

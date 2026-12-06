@@ -6,6 +6,8 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { ThemeProvider } from './app/theme';
 import { PwaStatus } from './app/pwa-status';
+import { ToastProvider } from './shared/ui/toast';
+import { ConfirmProvider } from './shared/ui/confirm-sheet';
 import './index.css';
 
 const queryClient = new QueryClient({
@@ -20,12 +22,16 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          <App />
-          {import.meta.env.PROD ? <PwaStatus /> : null}
-        </BrowserRouter>
-      </QueryClientProvider>
+      <ToastProvider>
+        <QueryClientProvider client={queryClient}>
+          <ConfirmProvider>
+            <BrowserRouter>
+              <App />
+              {import.meta.env.PROD ? <PwaStatus /> : null}
+            </BrowserRouter>
+          </ConfirmProvider>
+        </QueryClientProvider>
+      </ToastProvider>
     </ThemeProvider>
   </StrictMode>,
 );

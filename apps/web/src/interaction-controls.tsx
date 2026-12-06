@@ -2,7 +2,7 @@ import { useIsMutating } from '@tanstack/react-query';
 import { model } from '@treehole/proto';
 import type { PostView, ThreadView, TreeHoleClient } from '@treehole/api';
 import { Beer, Bookmark, ThumbsDown, ThumbsUp } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useProfile } from './forum-data';
@@ -17,6 +17,8 @@ import { cn } from './shared/lib/cn';
 import { RequestError } from './shared/ui/async-state';
 import { Button } from './shared/ui/button';
 import { ActionMenu } from './shared/ui/action-menu';
+import { useConfirm } from './shared/ui/confirm-sheet';
+import { useToast } from './shared/ui/toast';
 import {
   useDeletePost,
   useDeleteThread,
@@ -37,13 +39,14 @@ export function ThreadInteractionControls({
   readonly disabled?: boolean;
 }) {
   const navigate = useNavigate();
-  const [copyMessage, setCopyMessage] = useState('');
+  const toast = useToast();
+  const confirm = useConfirm();
   async function copyText(label: string, text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      setCopyMessage(label + '已复制。');
+      toast(label + '已复制。');
     } catch {
-      setCopyMessage('复制失败，请检查浏览器剪贴板权限。');
+      toast('复制失败，请检查浏览器剪贴板权限。');
     }
   }
   const profile = useProfile(client);
@@ -117,9 +120,13 @@ export function ThreadInteractionControls({
           activeStyle="appreciated"
           count={thread.appreciationCount}
           disabled={unavailable || thread.isAppreciated || noFish}
-          onClick={() => {
-            if (window.confirm('确定花费 1 个小鱼干感谢楼主？'))
-              appreciation.mutate({ threadId: thread.id });
+          onClick={async () => {
+            const ok = await confirm({
+              title: '感谢楼主',
+              description: '将花费 1 个小鱼干，确定继续吗？',
+              confirmLabel: '确定感谢',
+            });
+            if (ok) appreciation.mutate({ threadId: thread.id });
           }}
         >
           <Beer size={17} aria-hidden="true" fill="none" />
@@ -151,8 +158,15 @@ export function ThreadInteractionControls({
             variant="ghost"
             className="text-danger hover:text-danger"
             disabled={unavailable}
-            onClick={() => {
-              if (thread.raw && window.confirm(`确定删除主题 #${thread.id}？此操作将不可恢复。`)) {
+            onClick={async () => {
+              if (!thread.raw) return;
+              const ok = await confirm({
+                title: `删除主题 #${thread.id}？`,
+                description: '此操作将不可恢复。',
+                confirmLabel: '删除',
+                tone: 'danger',
+              });
+              if (ok) {
                 report.reset();
                 deletion.mutate(thread.raw);
               }
@@ -166,8 +180,13 @@ export function ThreadInteractionControls({
           size="sm"
           variant="ghost"
           disabled={unavailable || report.isSuccess}
-          onClick={() => {
-            if (window.confirm(`确定举报主题 #${thread.id}？`)) {
+          onClick={async () => {
+            const ok = await confirm({
+              title: `举报主题 #${thread.id}？`,
+              description: '确认提交举报，处理结果由管理员判定。',
+              confirmLabel: '举报',
+            });
+            if (ok) {
               deletion.reset();
               report.mutate({ target: model.ReportTarget.REPORTTARGETTHREAD, targetId: thread.id });
             }
@@ -176,11 +195,6 @@ export function ThreadInteractionControls({
           {report.isPending ? '提交中…' : report.isSuccess ? '已举报' : '举报主题'}
         </Button>
       </ActionMenu>
-      {copyMessage && (
-        <p role="status" className="w-full text-sm text-ink-muted">
-          {copyMessage}
-        </p>
-      )}
       {report.isSuccess ? (
         <p role="status" className="w-full text-sm text-ink-muted">
           主题举报已提交。
@@ -210,6 +224,7 @@ export function PostInteractionControls({
   readonly disabled?: boolean;
 }) {
   const profile = useProfile(client);
+  const confirm = useConfirm();
   const interacting = useIsMutating({ mutationKey: ['thread-interaction', threadId] }) > 0;
   const rate = usePostRate(client, threadId);
   const appreciation = usePostAppreciation(client, threadId);
@@ -267,9 +282,13 @@ export function PostInteractionControls({
           activeStyle="appreciated"
           count={post.appreciationCount}
           disabled={unavailable || post.isAppreciated || noFish}
-          onClick={() => {
-            if (window.confirm('确定花费 1 个小鱼干感谢层主？'))
-              appreciation.mutate({ postId: post.id });
+          onClick={async () => {
+            const ok = await confirm({
+              title: '感谢层主',
+              description: '将花费 1 个小鱼干，确定继续吗？',
+              confirmLabel: '确定感谢',
+            });
+            if (ok) appreciation.mutate({ postId: post.id });
           }}
         >
           <Beer size={17} aria-hidden="true" fill="none" />
@@ -283,13 +302,15 @@ export function PostInteractionControls({
             variant="ghost"
             className="text-danger hover:text-danger"
             disabled={unavailable}
-            onClick={() => {
-              if (
-                post.raw &&
-                window.confirm(
-                  `确定删除第 ${post.floor} 楼（回复 #${post.id}）？此操作将不可恢复。`,
-                )
-              ) {
+            onClick={async () => {
+              if (!post.raw) return;
+              const ok = await confirm({
+                title: `删除第 ${post.floor} 楼？`,
+                description: `回复 #${post.id}，此操作将不可恢复。`,
+                confirmLabel: '删除',
+                tone: 'danger',
+              });
+              if (ok) {
                 report.reset();
                 deletion.mutate(post.raw);
               }
@@ -303,8 +324,13 @@ export function PostInteractionControls({
           size="sm"
           variant="ghost"
           disabled={unavailable || report.isSuccess}
-          onClick={() => {
-            if (window.confirm(`确定举报第 ${post.floor} 楼（回复 #${post.id}）？`)) {
+          onClick={async () => {
+            const ok = await confirm({
+              title: `举报第 ${post.floor} 楼？`,
+              description: `回复 #${post.id}，处理结果由管理员判定。`,
+              confirmLabel: '举报',
+            });
+            if (ok) {
               deletion.reset();
               report.mutate({ target: model.ReportTarget.REPORTTARGETPOST, targetId: post.id });
             }

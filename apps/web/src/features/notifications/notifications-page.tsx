@@ -11,6 +11,7 @@ import {
   useUnreadNotificationCount,
 } from '../../forum-data';
 import { Button } from '../../shared/ui/button';
+import { useConfirm } from '../../shared/ui/confirm-sheet';
 import { ToggleField } from '../../shared/ui/form-controls';
 import { cn } from '../../shared/lib/cn';
 import {
@@ -20,11 +21,12 @@ import {
   RequestError,
 } from '../../shared/ui/async-state';
 import { MarkdownContent } from '../../shared/markdown/markdown-content';
-import { formatDateTime } from '../../shared/date';
+import { formatDateTime, formatRelativeTime } from '../../shared/date';
 import { useMarkAllNotificationsRead, useMarkNotificationRead } from './notification-data';
 
 export function NotificationsPage({ client }: { readonly client: TreeHoleClient }) {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [onlyUnread, setOnlyUnread] = useState(false);
   const [message, setMessage] = useState<SystemMessageView | null>(null);
   const query = useNotifications(client, onlyUnread);
@@ -55,47 +57,51 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
   };
 
   return (
-    <section className="mx-auto max-w-3xl space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <section className="space-y-5">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-ink">通知</h2>
-          <p className="mt-2 text-sm text-ink-muted">你的回复、关注和社区消息</p>
+          <h2 className="m-0 text-[22px] font-semibold tracking-tight text-ink">通知</h2>
+          <p className="mt-1 text-[13px] text-ink-muted">你的回复、关注和社区消息</p>
         </div>
-        <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand">
+        <span className="shrink-0 font-mono text-xs tabular-nums text-ink-subtle">
           {unread.data ?? '…'} 条未读
         </span>
       </header>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line pb-3">
+
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line pb-2">
         <div className="flex items-center gap-1">
-          <Button
+          <button
             type="button"
-            size="sm"
-            variant="ghost"
             aria-label="刷新通知与未读数"
             disabled={busy || query.isFetching || unread.isFetching}
             onClick={() => {
               void query.refetch();
               void unread.refetch();
             }}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
           >
-            <RefreshCw size={14} aria-hidden="true" />
+            <RefreshCw size={13} aria-hidden="true" />
             刷新
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
-            size="sm"
-            variant="ghost"
             disabled={busy}
-            onClick={() => {
-              if (window.confirm('将所有通知标为已读？')) {
+            onClick={async () => {
+              const ok = await confirm({
+                title: '全部标为已读？',
+                description: '所有未读通知都会变为已读。',
+                confirmLabel: '全部已读',
+              });
+              if (ok) {
                 mark.reset();
                 markAll.mutate();
               }
             }}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
           >
-            <CheckCheck size={15} aria-hidden="true" />
+            <CheckCheck size={13} aria-hidden="true" />
             全部已读
-          </Button>
+          </button>
         </div>
         <ToggleField
           label="仅显示未读"
@@ -104,10 +110,11 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
           onChange={setOnlyUnread}
         />
       </div>
+
       {writing ? <LoadingState label="更新已读状态并读取结果中…" /> : null}
       {opening.isPending ? <LoadingState label="读取通知指向的主题中…" /> : null}
       {mark.isSuccess || markAll.isSuccess ? (
-        <p role="status" className="text-sm leading-6 text-ink-muted">
+        <p role="status" className="m-0 text-xs leading-5 text-ink-muted">
           已读操作成功。
           {query.isError || unread.isError
             ? '部分读回失败，可刷新确认。'
@@ -124,44 +131,50 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
       {!query.isPending && !query.isError && notifications.length === 0 ? (
         <EmptyState label="暂无通知。" />
       ) : null}
-      <ul className="space-y-3">
+
+      <ul className="m-0 list-none divide-y divide-line border-y border-line p-0">
         {notifications.map((notification) => (
-          <li
-            key={notification.id}
-            className={cn(
-              'space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5',
-              !notification.hasRead && 'border-l-2 border-l-brand',
-            )}
-          >
+          <li key={notification.id} className="py-4">
             <header className="flex items-start gap-3">
               <span
                 className={cn(
-                  'flex size-9 shrink-0 items-center justify-center rounded-xl',
+                  'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md',
                   notification.hasRead
-                    ? 'bg-surface-muted text-ink-muted'
+                    ? 'bg-surface-muted text-ink-subtle'
                     : 'bg-brand-soft text-brand',
                 )}
               >
                 {notification.type === model.NotificationType.SYSTEM ? (
-                  <Bell size={17} aria-hidden="true" />
+                  <Bell size={15} aria-hidden="true" />
                 ) : (
-                  <MessageCircle size={17} aria-hidden="true" />
+                  <MessageCircle size={15} aria-hidden="true" />
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-semibold leading-6 text-ink">
-                  {notificationLabel(notification)}
-                </h3>
-                <p className="mt-0.5 text-xs text-ink-muted">
-                  {formatDateTime(notification.updatedAt)} · {notification.count} 条
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="m-0 min-w-0 truncate text-[14px] font-semibold text-ink">
+                    {notificationLabel(notification)}
+                  </h3>
+                  <time
+                    className="shrink-0 text-[11.5px] tabular-nums text-ink-subtle"
+                    dateTime={notification.updatedAt || undefined}
+                    title={formatDateTime(notification.updatedAt)}
+                  >
+                    {formatRelativeTime(notification.updatedAt)}
+                  </time>
+                </div>
+                <p className="mt-0.5 font-mono text-[11.5px] tabular-nums text-ink-subtle">
+                  {notification.count} 条
                 </p>
               </div>
-              <span className="shrink-0 text-xs leading-6 text-ink-muted">
-                {notification.hasRead ? '已读' : '未读'}
-              </span>
+              {!notification.hasRead ? (
+                <span className="mt-2 size-2 shrink-0 rounded-full bg-brand" aria-label="未读" />
+              ) : null}
             </header>
-            <NotificationPreview notification={notification} />
-            <div className="flex flex-wrap justify-end gap-1 border-t border-line pt-2">
+            <div className="mt-2 pl-10">
+              <NotificationPreview notification={notification} />
+            </div>
+            <div className="mt-2 flex flex-wrap justify-end gap-1 border-t border-line/60 pt-2">
               {notification.source.kind !== 'unknown' ? (
                 <Button
                   type="button"
@@ -171,7 +184,7 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
                   onClick={() => openNotification(notification)}
                 >
                   打开并标为已读
-                  <ArrowUpRight size={14} aria-hidden="true" />
+                  <ArrowUpRight size={13} aria-hidden="true" />
                 </Button>
               ) : null}
               <Button
@@ -184,13 +197,14 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
                   mark.mutate(notification.raw);
                 }}
               >
-                <Check size={14} aria-hidden="true" />
+                <Check size={13} aria-hidden="true" />
                 标为已读
               </Button>
             </div>
           </li>
         ))}
       </ul>
+
       <LoadMoreButton
         hasNextPage={query.hasNextPage && !busy}
         isFetchingNextPage={query.isFetchingNextPage}
@@ -213,23 +227,23 @@ function NotificationPreview({ notification }: { readonly notification: Notifica
   const source = notification.source;
   if (source.kind === 'thread')
     return (
-      <div className="text-sm leading-6 text-ink-muted">
-        <p>
+      <div className="text-[13px] leading-6 text-ink-muted">
+        <p className="m-0">
           主题 #{source.thread.id} · {source.thread.title}
         </p>
-        <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words">
+        <p className="mt-0.5 line-clamp-2 whitespace-pre-wrap break-words">
           {source.thread.preview || source.thread.content}
         </p>
       </div>
     );
   if (source.kind === 'post')
     return (
-      <div className="text-sm leading-6 text-ink-muted">
-        <p>
+      <div className="text-[13px] leading-6 text-ink-muted">
+        <p className="m-0">
           主题 #{source.post.threadId} · 你的第 {source.post.floor} 楼
           {notification.targetId !== '0' ? ` · 前往第 ${notification.targetId} 楼` : ''}
         </p>
-        <p className="line-clamp-3 whitespace-pre-wrap">
+        <p className="mt-0.5 line-clamp-2 whitespace-pre-wrap">
           {source.post.status === model.PostStatus.POSTSTATUSKILLED
             ? '此楼已被删除。'
             : source.post.preview || source.post.content}
@@ -237,7 +251,7 @@ function NotificationPreview({ notification }: { readonly notification: Notifica
       </div>
     );
   return (
-    <p className="text-sm leading-6 text-ink-muted">
+    <p className="m-0 text-[13px] leading-6 text-ink-muted">
       {notification.message || (source.kind === 'unknown' ? source.reason : '没有通知摘要。')}
     </p>
   );
@@ -253,37 +267,41 @@ function SystemMessageDetails({
   return (
     <section
       aria-label="系统消息详情"
-      className="space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6"
+      className="space-y-3 rounded-xl border border-line bg-surface p-4"
     >
       <header className="flex items-start justify-between gap-3">
-        <h3 className="min-w-0 text-lg font-semibold text-ink">{message.title || '系统消息'}</h3>
+        <h3 className="m-0 min-w-0 text-[15px] font-semibold text-ink">
+          {message.title || '系统消息'}
+        </h3>
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="!size-8 !p-0"
+          className="!size-7 !p-0"
           aria-label="关闭系统消息"
           onClick={onClose}
         >
-          <X size={17} aria-hidden="true" />
+          <X size={16} aria-hidden="true" />
         </Button>
       </header>
-      <p className="text-xs text-ink-muted">{formatDateTime(message.createdAt)}</p>
+      <p className="m-0 text-[11.5px] tabular-nums text-ink-subtle">
+        {formatDateTime(message.createdAt)}
+      </p>
       <MarkdownContent content={message.body} />
       {message.fromThread ? (
-        <div className="text-sm leading-6 text-ink-muted">
-          <p>
+        <div className="text-[13px] leading-6 text-ink-muted">
+          <p className="m-0">
             来源主题 #{message.fromThread.id} · {message.fromThread.title}
           </p>
-          <p className="line-clamp-3">{message.fromThread.preview}</p>
+          <p className="line-clamp-2">{message.fromThread.preview}</p>
         </div>
       ) : null}
       {message.fromPost ? (
-        <div className="text-sm leading-6 text-ink-muted">
-          <p>
+        <div className="text-[13px] leading-6 text-ink-muted">
+          <p className="m-0">
             来源回复：主题 #{message.fromPost.threadId} · 第 {message.fromPost.floor} 楼
           </p>
-          <p className="line-clamp-3">
+          <p className="line-clamp-2">
             {message.fromPost.status === model.PostStatus.POSTSTATUSKILLED
               ? '此楼已被删除。'
               : message.fromPost.preview}

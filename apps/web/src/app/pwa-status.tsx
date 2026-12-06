@@ -4,10 +4,15 @@ import { RefreshCw, WifiOff } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
 import { Button } from '../shared/ui/button';
+import { useConfirm } from '../shared/ui/confirm-sheet';
+import { useToastVisible } from '../shared/ui/toast';
+import { cn } from '../shared/lib/cn';
 
 export function PwaStatus() {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const pending = useIsMutating() > 0;
+  const toastVisible = useToastVisible();
   const [offline, setOffline] = useState(() => !navigator.onLine);
   const [registration, setRegistration] = useState<ServiceWorkerRegistration>();
   const [updating, setUpdating] = useState(false);
@@ -53,7 +58,12 @@ export function PwaStatus() {
 
   const update = async () => {
     if (updating || queryClient.isMutating() > 0) return;
-    if (!window.confirm('现在刷新并应用新版本？')) return;
+    const ok = await confirm({
+      title: '应用新版本？',
+      description: '将刷新当前页面以完成更新。',
+      confirmLabel: '刷新',
+    });
+    if (!ok) return;
     setUpdating(true);
     setError('');
     try {
@@ -67,7 +77,12 @@ export function PwaStatus() {
   return (
     <aside
       aria-label="应用状态"
-      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md space-y-3 rounded-2xl border border-line bg-surface p-4 text-sm text-ink shadow-lg sm:left-auto sm:right-6 sm:w-96"
+      className={cn(
+        'fixed inset-x-4 z-50 mx-auto max-w-md space-y-3 rounded-2xl border border-line bg-surface p-4 text-sm text-ink shadow-lg transition-[bottom] duration-200 lg:left-auto lg:right-6 lg:w-96',
+        toastVisible
+          ? 'bottom-[calc(148px_+_env(safe-area-inset-bottom))] lg:bottom-24'
+          : 'bottom-[calc(84px_+_env(safe-area-inset-bottom))] lg:bottom-6',
+      )}
     >
       <div role="status" className="space-y-2">
         {offline ? (
