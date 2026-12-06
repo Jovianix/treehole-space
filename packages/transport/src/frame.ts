@@ -1,6 +1,7 @@
 import { GrpcWebProtocolError } from './errors.js';
 
 const FRAME_HEADER_SIZE = 5;
+const COMPRESSED_FLAG = 0x01;
 const TRAILER_FLAG = 0x80;
 const MAX_UINT32 = 0xffffffff;
 
@@ -10,7 +11,7 @@ export interface GrpcWebFrame {
   readonly isTrailer: boolean;
 }
 
-export function encodeDataFrame(payload: Uint8Array): Uint8Array {
+export function encodeDataFrame(payload: Uint8Array): Uint8Array<ArrayBuffer> {
   if (payload.byteLength > MAX_UINT32) {
     throw new GrpcWebProtocolError('gRPC-Web payload is larger than uint32');
   }
@@ -40,6 +41,10 @@ export function decodeFrames(bytes: Uint8Array): GrpcWebFrame[] {
 
     if (payloadEnd > bytes.byteLength) {
       throw new GrpcWebProtocolError('truncated gRPC-Web frame payload');
+    }
+
+    if ((flags & COMPRESSED_FLAG) !== 0) {
+      throw new GrpcWebProtocolError('compressed gRPC-Web frames are not supported');
     }
 
     frames.push({

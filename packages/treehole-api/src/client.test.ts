@@ -182,6 +182,53 @@ describe('TreeHoleClient', () => {
     });
   });
 
+  it('sets the statistics flag only for a detail read', async () => {
+    const requests: model.PostsQueryRequest[] = [];
+    const client = new TreeHoleClient({
+      async unary(_method, bytes) {
+        requests.push(model.PostsQueryRequest.decode(bytes));
+        return { ...successfulTransport, data: new Uint8Array() };
+      },
+    });
+    await client.getThread('9');
+    await client.getThread('9', { shouldStatistic: true });
+    expect(Object.hasOwn(requests[0], 'shouldStatistic')).toBe(false);
+    expect(requests[1].shouldStatistic).toBe(true);
+  });
+
+  it('accepts exact 64-bit bounds and rejects values that would wrap before transport', async () => {
+    const submitted: string[] = [];
+    const client = new TreeHoleClient({
+      async unary(method, bytes) {
+        const value = method.endsWith('/GetThread')
+          ? model.PostsQueryRequest.decode(bytes).threadId
+          : model.ThreadsQueryRequest.decode(bytes).last;
+        submitted.push(value.toString());
+        return { ...successfulTransport, data: new Uint8Array() };
+      },
+    });
+    await client.getThread(Long.MAX_UNSIGNED_VALUE);
+    await client.getLatestThreads({ last: -(1n << 63n) });
+    await client.getLatestThreads({ last: Long.MAX_VALUE.toString() });
+    for (const id of [
+      '18446744073709551616',
+      1n << 64n,
+      Long.NEG_ONE,
+      -1,
+      Number.MAX_SAFE_INTEGER + 1,
+    ]) {
+      await expect(client.getThread(id)).rejects.toThrow('invalid uint64');
+    }
+    for (const last of [Long.MAX_UNSIGNED_VALUE, '9223372036854775808', -(1n << 63n) - 1n]) {
+      await expect(client.getLatestThreads({ last })).rejects.toThrow('invalid int64');
+    }
+    expect(submitted).toEqual([
+      '18446744073709551615',
+      '-9223372036854775808',
+      '9223372036854775807',
+    ]);
+  });
+
   it('encodes personal thread and post pagination requests', async () => {
     const transport: UnaryTransport = {
       async unary(method, requestBytes) {

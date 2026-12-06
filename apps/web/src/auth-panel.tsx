@@ -46,7 +46,7 @@ export function AuthPanel() {
       const code = verificationCode.trim();
       const client = new TreeHoleClient(new GrpcWebTransport({ host: TREEHOLE_HOST }));
       const result = await client.loginWithEmailCode(accountPrefix, code);
-      setSession({ host: TREEHOLE_HOST, token: result.response.token });
+      setSession({ token: result.response.token });
     } catch (requestError) {
       setError(describeRequestError(requestError));
     } finally {
@@ -58,14 +58,14 @@ export function AuthPanel() {
     event.preventDefault();
     setError('');
     try {
-      setSession({ host: TREEHOLE_HOST, token: directToken.trim() });
+      setSession({ token: directToken.trim() });
     } catch (requestError) {
       setError(describeRequestError(requestError));
     }
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
+    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <img className="mx-auto size-14" src="/icons/treehole-96.png" alt="" aria-hidden="true" />

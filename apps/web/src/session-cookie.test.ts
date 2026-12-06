@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { buildClearingCookie, buildSessionCookie, parseSessionCookie } from './session-cookie';
 
@@ -23,4 +23,19 @@ describe('session cookie helpers', () => {
       'treehole_session=; Path=/; Max-Age=0; SameSite=Lax; Secure',
     );
   });
+});
+
+it('takes automatic check-in once for the restored session and skips a new login', async () => {
+  vi.stubGlobal('__TREEHOLE_DEV_TOKEN__', '');
+  vi.stubGlobal('document', { cookie: 'treehole_session=demo' });
+  try {
+    const { takeRestoredCheckIn, useSessionStore } = await import('./session-store');
+    const restored = useSessionStore.getState().session!;
+    expect(takeRestoredCheckIn(restored)).toBe(true);
+    expect(takeRestoredCheckIn(restored)).toBe(false);
+    useSessionStore.getState().setSession({ token: 'demo' });
+    expect(takeRestoredCheckIn(useSessionStore.getState().session!)).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

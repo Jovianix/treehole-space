@@ -100,6 +100,48 @@ export function updateThreadInteraction(
   );
 }
 
+function markThreadReadItem(thread: ThreadView): ThreadView {
+  return thread.hasRead
+    ? thread
+    : { ...thread, hasRead: true, raw: thread.raw && { ...thread.raw, hasRead: true } };
+}
+
+export function markThreadRead(client: QueryClient, id: string) {
+  const shouldPatch = (thread: ThreadView) => thread.id === id && !thread.hasRead;
+
+  for (const listKey of threadListKeys) {
+    for (const [key, data] of client.getQueriesData<unknown>({ queryKey: listKey })) {
+      if (Array.isArray(data)) {
+        const threads = data as readonly ThreadView[];
+        if (!threads.some(shouldPatch)) continue;
+        client.setQueryData(
+          key,
+          threads.map((thread) => (shouldPatch(thread) ? markThreadReadItem(thread) : thread)),
+          { updatedAt: client.getQueryState(key)?.dataUpdatedAt },
+        );
+        continue;
+      }
+
+      const feed = data as InfiniteData<ThreadFeedPage> | undefined;
+      if (!feed || !Array.isArray(feed.pages)) continue;
+      if (!feed.pages.some((page) => page.items.some(shouldPatch))) continue;
+      client.setQueryData<InfiniteData<ThreadFeedPage>>(
+        key,
+        {
+          ...feed,
+          pages: feed.pages.map((page) => ({
+            ...page,
+            items: page.items.map((thread) =>
+              shouldPatch(thread) ? markThreadReadItem(thread) : thread,
+            ),
+          })),
+        },
+        { updatedAt: client.getQueryState(key)?.dataUpdatedAt },
+      );
+    }
+  }
+}
+
 export function updateCachedPosts(
   client: QueryClient,
   threadId: string,

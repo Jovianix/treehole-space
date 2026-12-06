@@ -2,7 +2,7 @@ import { useIsMutating } from '@tanstack/react-query';
 import { model } from '@treehole/proto';
 import type { PostView, ThreadView, TreeHoleClient } from '@treehole/api';
 import { Beer, Bookmark, ThumbsDown, ThumbsUp } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useProfile } from './forum-data';
@@ -14,9 +14,14 @@ import {
   useThreadRate,
 } from './forum-mutations';
 import { cn } from './shared/lib/cn';
+import { RsaDecryptDialog } from './features/rsa/rsa-dialogs';
+import { extractCiphertextCandidates } from './features/rsa/rsa-crypto';
+import { buildThreadUrl } from './shared/links';
 import { RequestError } from './shared/ui/async-state';
 import { Button } from './shared/ui/button';
 import { ActionMenu } from './shared/ui/action-menu';
+import { useConfirm } from './shared/ui/confirm-sheet';
+import { useToast } from './shared/ui/toast';
 import {
   useDeletePost,
   useDeleteThread,
@@ -37,6 +42,17 @@ export function ThreadInteractionControls({
   readonly disabled?: boolean;
 }) {
   const navigate = useNavigate();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [rsaOpen, setRsaOpen] = useState(false);
+  async function copyText(label: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(label + '已复制。');
+    } catch {
+      toast('复制失败，请检查浏览器剪贴板权限。');
+    }
+  }
   const profile = useProfile(client);
   const interacting = useIsMutating({ mutationKey: ['thread-interaction', thread.id] }) > 0;
   const rate = useThreadRate(client, thread.id);
@@ -46,7 +62,8 @@ export function ThreadInteractionControls({
     navigate('/', { replace: true, state: { deletedThreadId: thread.id } }),
   );
   const report = usePutReport(client, thread.id);
-  const pending =
+  const unavailable =
+    !thread.id ||
     disabled ||
     interacting ||
     rate.isPending ||
@@ -64,7 +81,7 @@ export function ThreadInteractionControls({
           pressed={thread.isLike}
           tone="like"
           count={thread.likeCount}
-          disabled={pending || !thread.id}
+          disabled={unavailable}
           onClick={() =>
             rate.mutate({
               threadId: thread.id,
@@ -80,7 +97,7 @@ export function ThreadInteractionControls({
           pressed={thread.isHate}
           tone="hate"
           count={thread.hateCount}
-          disabled={pending || !thread.id || (thread.disableHate && !thread.isHate)}
+          disabled={unavailable || (thread.disableHate && !thread.isHate)}
           onClick={() =>
             rate.mutate({
               threadId: thread.id,
@@ -95,7 +112,7 @@ export function ThreadInteractionControls({
           label={thread.isFav ? '取消收藏' : '收藏'}
           pressed={thread.isFav}
           tone="favorite"
-          disabled={pending || !thread.id}
+          disabled={unavailable}
           onClick={() => favorite.mutate({ threadId: thread.id, isFav: !thread.isFav })}
         >
           <Bookmark size={17} aria-hidden="true" fill={thread.isFav ? 'currentColor' : 'none'} />
@@ -106,22 +123,54 @@ export function ThreadInteractionControls({
           tone="appreciate"
           activeStyle="appreciated"
           count={thread.appreciationCount}
-          disabled={pending || !thread.id || thread.isAppreciated || noFish}
-          onClick={() => appreciation.mutate({ threadId: thread.id })}
+          disabled={unavailable || thread.isAppreciated || noFish}
+          onClick={async () => {
+            const ok = await confirm({
+              title: '感谢楼主',
+              description: '将花费 1 个小鱼干，确定继续吗？',
+              confirmLabel: '确定感谢',
+            });
+            if (ok) appreciation.mutate({ threadId: thread.id });
+          }}
         >
           <Beer size={17} aria-hidden="true" fill="none" />
         </IconActionButton>
       </section>
       <ActionMenu label="主题更多操作">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={!thread.content || thread.status === model.ThreadStatus.THREADSTATUSHIDE}
+          onClick={() => void copyText('正文', thread.content)}
+        >
+          复制正文
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={!thread.id}
+          onClick={() => void copyText('链接', buildThreadUrl(thread.id))}
+        >
+          复制链接
+        </Button>
         {thread.canDelete && thread.raw ? (
           <Button
             type="button"
             size="sm"
             variant="ghost"
             className="text-danger hover:text-danger"
-            disabled={pending}
-            onClick={() => {
-              if (thread.raw && window.confirm(`确定删除主题 #${thread.id}？此操作将不可恢复。`)) {
+            disabled={unavailable}
+            onClick={async () => {
+              if (!thread.raw) return;
+              const ok = await confirm({
+                title: `删除主题 #${thread.id}？`,
+                description: '此操作将不可恢复。',
+                confirmLabel: '删除',
+                tone: 'danger',
+              });
+              if (ok) {
                 report.reset();
                 deletion.mutate(thread.raw);
               }
@@ -130,13 +179,23 @@ export function ThreadInteractionControls({
             {deletion.isPending ? '删除中…' : '删除主题'}
           </Button>
         ) : null}
+        {extractCiphertextCandidates(thread.content || thread.preview || '').length > 0 ? (
+          <Button type="button" size="sm" variant="ghost" onClick={() => setRsaOpen(true)}>
+            RSA 解密
+          </Button>
+        ) : null}
         <Button
           type="button"
           size="sm"
           variant="ghost"
-          disabled={pending || report.isSuccess}
-          onClick={() => {
-            if (window.confirm(`确定举报主题 #${thread.id}？`)) {
+          disabled={unavailable || report.isSuccess}
+          onClick={async () => {
+            const ok = await confirm({
+              title: `举报主题 #${thread.id}？`,
+              description: '确认提交举报，处理结果由管理员判定。',
+              confirmLabel: '举报',
+            });
+            if (ok) {
               deletion.reset();
               report.mutate({ target: model.ReportTarget.REPORTTARGETTHREAD, targetId: thread.id });
             }
@@ -145,6 +204,11 @@ export function ThreadInteractionControls({
           {report.isPending ? '提交中…' : report.isSuccess ? '已举报' : '举报主题'}
         </Button>
       </ActionMenu>
+      <RsaDecryptDialog
+        open={rsaOpen}
+        content={thread.content || thread.preview || ''}
+        onClose={() => setRsaOpen(false)}
+      />
       {report.isSuccess ? (
         <p role="status" className="w-full text-sm text-ink-muted">
           主题举报已提交。
@@ -174,12 +238,15 @@ export function PostInteractionControls({
   readonly disabled?: boolean;
 }) {
   const profile = useProfile(client);
+  const confirm = useConfirm();
+  const [rsaOpen, setRsaOpen] = useState(false);
   const interacting = useIsMutating({ mutationKey: ['thread-interaction', threadId] }) > 0;
   const rate = usePostRate(client, threadId);
   const appreciation = usePostAppreciation(client, threadId);
   const deletion = useDeletePost(client, threadId);
   const report = usePutReport(client, threadId);
-  const pending =
+  const unavailable =
+    !post.id ||
     disabled ||
     interacting ||
     rate.isPending ||
@@ -196,7 +263,7 @@ export function PostInteractionControls({
           pressed={post.isLike}
           tone="like"
           count={post.likeCount}
-          disabled={pending || !post.id}
+          disabled={unavailable}
           onClick={() =>
             rate.mutate({
               postId: post.id,
@@ -212,7 +279,7 @@ export function PostInteractionControls({
           pressed={post.isHate}
           tone="hate"
           count={post.hateCount}
-          disabled={pending || !post.id || (post.disableHate && !post.isHate)}
+          disabled={unavailable || (post.disableHate && !post.isHate)}
           onClick={() =>
             rate.mutate({
               postId: post.id,
@@ -229,8 +296,15 @@ export function PostInteractionControls({
           tone="appreciate"
           activeStyle="appreciated"
           count={post.appreciationCount}
-          disabled={pending || !post.id || post.isAppreciated || noFish}
-          onClick={() => appreciation.mutate({ postId: post.id })}
+          disabled={unavailable || post.isAppreciated || noFish}
+          onClick={async () => {
+            const ok = await confirm({
+              title: '感谢层主',
+              description: '将花费 1 个小鱼干，确定继续吗？',
+              confirmLabel: '确定感谢',
+            });
+            if (ok) appreciation.mutate({ postId: post.id });
+          }}
         >
           <Beer size={17} aria-hidden="true" fill="none" />
         </IconActionButton>
@@ -242,14 +316,16 @@ export function PostInteractionControls({
             size="sm"
             variant="ghost"
             className="text-danger hover:text-danger"
-            disabled={pending}
-            onClick={() => {
-              if (
-                post.raw &&
-                window.confirm(
-                  `确定删除第 ${post.floor} 楼（回复 #${post.id}）？此操作将不可恢复。`,
-                )
-              ) {
+            disabled={unavailable}
+            onClick={async () => {
+              if (!post.raw) return;
+              const ok = await confirm({
+                title: `删除第 ${post.floor} 楼？`,
+                description: `回复 #${post.id}，此操作将不可恢复。`,
+                confirmLabel: '删除',
+                tone: 'danger',
+              });
+              if (ok) {
                 report.reset();
                 deletion.mutate(post.raw);
               }
@@ -258,13 +334,23 @@ export function PostInteractionControls({
             {deletion.isPending ? '删除中…' : '删除回复'}
           </Button>
         ) : null}
+        {extractCiphertextCandidates(post.content || post.preview || '').length > 0 ? (
+          <Button type="button" size="sm" variant="ghost" onClick={() => setRsaOpen(true)}>
+            RSA 解密
+          </Button>
+        ) : null}
         <Button
           type="button"
           size="sm"
           variant="ghost"
-          disabled={pending || report.isSuccess}
-          onClick={() => {
-            if (window.confirm(`确定举报第 ${post.floor} 楼（回复 #${post.id}）？`)) {
+          disabled={unavailable || report.isSuccess}
+          onClick={async () => {
+            const ok = await confirm({
+              title: `举报第 ${post.floor} 楼？`,
+              description: `回复 #${post.id}，处理结果由管理员判定。`,
+              confirmLabel: '举报',
+            });
+            if (ok) {
               deletion.reset();
               report.mutate({ target: model.ReportTarget.REPORTTARGETPOST, targetId: post.id });
             }
@@ -273,6 +359,11 @@ export function PostInteractionControls({
           {report.isPending ? '提交中…' : report.isSuccess ? '已举报' : '举报回复'}
         </Button>
       </ActionMenu>
+      <RsaDecryptDialog
+        open={rsaOpen}
+        content={post.content || post.preview || ''}
+        onClose={() => setRsaOpen(false)}
+      />
       {report.isSuccess ? (
         <p role="status" className="w-full text-sm text-ink-muted">
           第 {post.floor} 楼的举报已提交。

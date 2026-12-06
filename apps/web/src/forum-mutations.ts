@@ -192,7 +192,6 @@ export function useThreadRate(client: TreeHoleClient, threadId = '') {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['thread-interaction', threadId],
-    retry: false,
     networkMode: 'always',
     mutationFn: (input: ThreadRateMutationInput) =>
       executeThreadRate(client, input, async (response) => {
@@ -212,7 +211,6 @@ export function usePostRate(client: TreeHoleClient, threadId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['thread-interaction', threadId],
-    retry: false,
     networkMode: 'always',
     mutationFn: (input: PostRateMutationInput) =>
       executePostRate(client, input, async (response) => {
@@ -232,13 +230,16 @@ export function useThreadFavorite(client: TreeHoleClient, threadId = '') {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['thread-interaction', threadId],
-    retry: false,
     networkMode: 'always',
     mutationFn: (input: ThreadFavoriteMutationInput) => executeThreadFavorite(client, input),
     onSuccess: async (result, input) => {
       await cancelForumQueries(queryClient, threadStateKeys(input.threadId));
       updateThreadInteraction(queryClient, input.threadId, result.response, 'favorite');
       await refreshForumQueries(queryClient, threadStateKeys(input.threadId));
+    },
+    onError: (_error, input) => {
+      if (!input.threadId) return;
+      return refreshForumQueries(queryClient, threadStateKeys(input.threadId));
     },
   });
 }
@@ -247,7 +248,6 @@ export function useThreadAppreciation(client: TreeHoleClient, threadId = '') {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['thread-interaction', threadId],
-    retry: false,
     networkMode: 'always',
     mutationFn: (input: AppreciationMutationInput) => {
       if (!input.threadId) throw new Error('threadId is required');
@@ -259,6 +259,10 @@ export function useThreadAppreciation(client: TreeHoleClient, threadId = '') {
       updateThreadInteraction(queryClient, input.threadId, result.response, 'appreciation');
       await refreshForumQueries(queryClient, threadStateKeys(input.threadId));
     },
+    onError: (_error, input) => {
+      if (!input.threadId) return;
+      return refreshForumQueries(queryClient, threadStateKeys(input.threadId));
+    },
   });
 }
 
@@ -266,7 +270,6 @@ export function usePostAppreciation(client: TreeHoleClient, threadId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['thread-interaction', threadId],
-    retry: false,
     networkMode: 'always',
     mutationFn: (input: AppreciationMutationInput) => {
       if (!input.postId) throw new Error('postId is required');
@@ -278,6 +281,7 @@ export function usePostAppreciation(client: TreeHoleClient, threadId: string) {
       updatePostInteraction(queryClient, threadId, input.postId, result.response, 'appreciation');
       await refreshForumQueries(queryClient, postStateKeys(threadId));
     },
+    onError: () => refreshForumQueries(queryClient, postStateKeys(threadId)),
   });
 }
 
@@ -285,7 +289,6 @@ export function useSetActiveIdentity(client: TreeHoleClient) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['identity-write'],
-    retry: false,
     networkMode: 'always',
     mutationFn: (identity: IdentityView) => executeSetActiveIdentity(client, identity),
     onSuccess: (result) => synchronizeIdentity(queryClient, result.response),
@@ -296,7 +299,6 @@ export function useCreateIdentity(client: TreeHoleClient) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['identity-write'],
-    retry: false,
     networkMode: 'always',
     mutationFn: (quota: IdentityQuotaView) => executeCreateIdentity(client, quota),
     onSuccess: (result) => synchronizeIdentity(queryClient, result.response),
@@ -307,7 +309,6 @@ export function useDisableIdentity(client: TreeHoleClient) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['identity-write'],
-    retry: false,
     networkMode: 'always',
     mutationFn: (identity: IdentityView) => executeDisableIdentity(client, identity),
     onSuccess: (result) => synchronizeIdentity(queryClient, result.response),

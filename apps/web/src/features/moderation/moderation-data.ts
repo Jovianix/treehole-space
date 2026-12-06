@@ -22,7 +22,6 @@ export function useDeleteThread(client: TreeHoleClient, threadId: string, onDele
   return useMutation({
     mutationKey: ['moderation', threadId, 'delete-thread'],
     mutationFn: (thread: model.Thread.$Properties) => client.deleteThread(thread),
-    retry: false,
     networkMode: 'always',
     onSuccess: async () => {
       const feeds = [forumKeys.threadFeeds, forumKeys.personalThreadFeeds];
@@ -67,7 +66,6 @@ export function useDeletePost(client: TreeHoleClient, threadId: string) {
   return useMutation({
     mutationKey: ['moderation', threadId, 'delete-post'],
     mutationFn: (post: model.Post.$Properties) => client.deletePost(post),
-    retry: false,
     networkMode: 'always',
     onSuccess: async (_result, original) => {
       const keys = postStateKeys(threadId);
@@ -82,7 +80,6 @@ export function usePutReport(client: TreeHoleClient, threadId: string) {
   return useMutation({
     mutationKey: ['moderation', threadId, 'report'],
     mutationFn: (input: PutReportInput) => client.putReport(input),
-    retry: false,
     networkMode: 'always',
   });
 }

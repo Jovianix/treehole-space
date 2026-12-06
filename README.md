@@ -74,6 +74,6 @@ Web 构建产物位于 `apps/web/dist/`。当前配置按站点根路径部署�
 
 Service Worker 仅缓存本站构建生成的 HTML、JavaScript、CSS 和图标等静态资源。论坛接口及远程内容不做离线缓存，也不排队重放写操作；离线时可以打开已缓存的界面，读取内容和提交操作仍需要联网。开发服务器不启用 Service Worker。
 
-发现新版本后，页面提示刷新，由用户确认后应用更新；发帖、回复等写操作进行时禁用更新按钮。刷新会清空尚未提交的编辑内容，应先完成编辑再更新。部署时让 `sw.js`、`index.html` 和 `manifest.webmanifest` 使用 `Cache-Control: no-cache`，带内容哈希的静态资源可长期缓存。服务器的 SPA 回退不应将缺失的脚本或 Manifest 返回为 HTML。
+发现新版本后，页面提示刷新，由用户确认后应用更新；发帖、回复等写操作进行时禁用更新按钮。浏览器允许本地存储时，再次打开发帖页会恢复主题草稿，打开回复编辑器会恢复该主题的回复草稿。部署时让 `sw.js`、`index.html` 和 `manifest.webmanifest` 使用 `Cache-Control: no-cache`，带内容哈希的静态资源可长期缓存。服务器的 SPA 回退不应将缺失的脚本或 Manifest 返回为 HTML。
 
 512px 安装图标取自[原站公开图标](https://treehole.space/logo512.png)，沿用原 App 标识。

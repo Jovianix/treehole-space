@@ -343,27 +343,12 @@ export class TreeHoleClient {
 
   async getThread(
     threadId: Int64Input,
-    options?: ClientCallOptions,
+    { shouldStatistic, ...options }: ClientCallOptions & { shouldStatistic?: boolean } = {},
   ): Promise<RpcResult<model.Thread>> {
     return this.callDecoded(
       `${TREEHOLE_SERVICE}/GetThread`,
-      encodePostsQuery({ threadId }),
+      encodePostsQuery({ threadId, shouldStatistic }),
       model.Thread.decode,
-      options,
-    );
-  }
-
-  async getThreadPosts(
-    query: PostsQueryInput,
-    options?: ClientCallOptions,
-  ): Promise<RpcResult<model.PostsResponse>> {
-    if (query.threadId === undefined) {
-      throw new Error('threadId is required for getThreadPosts');
-    }
-    return this.callDecoded(
-      `${TREEHOLE_SERVICE}/GetThreadPosts`,
-      encodePostsQuery(query),
-      model.PostsResponse.decode,
       options,
     );
   }
@@ -750,32 +735,26 @@ function toSignedLong(value: Int64Input): number | Long {
 }
 
 function toLong(value: Int64Input, unsigned: boolean): number | Long {
-  if (Long.isLong(value)) {
-    if (unsigned) {
-      return value.unsigned ? value : value.toUnsigned();
+  const type = unsigned ? 'uint64' : 'int64';
+  if (typeof value === 'number') {
+    if (!Number.isSafeInteger(value) || (unsigned && value < 0)) {
+      throw new RangeError(`invalid ${type} value`);
     }
-    return value.unsigned ? value.toSigned() : value;
-  }
-
-  if (typeof value === 'bigint') {
-    if (unsigned && value < 0n) {
-      throw new Error(`invalid ${unsigned ? 'uint64' : 'int64'} value`);
-    }
-    return Long.fromString(value.toString(), unsigned);
+    return value;
   }
 
   if (typeof value === 'string') {
-    const normalized = value.trim();
-    if (!/^-?\d+$/.test(normalized) || (unsigned && normalized.startsWith('-'))) {
-      throw new Error(`invalid ${unsigned ? 'uint64' : 'int64'} value`);
+    value = value.trim();
+    if (!/^-?\d+$/.test(value) || (unsigned && value.startsWith('-'))) {
+      throw new RangeError(`invalid ${type} value`);
     }
-    return Long.fromString(normalized, unsigned);
   }
 
-  if (!Number.isSafeInteger(value) || (unsigned && value < 0)) {
-    throw new Error(`invalid ${unsigned ? 'uint64' : 'int64'} value`);
-  }
-  return value;
+  const integer = Long.isLong(value) ? value.toBigInt() : BigInt(value);
+  const min = unsigned ? 0n : -(1n << 63n);
+  const max = unsigned ? (1n << 64n) - 1n : (1n << 63n) - 1n;
+  if (integer < min || integer > max) throw new RangeError(`invalid ${type} value`);
+  return Long.fromBigInt(integer, unsigned);
 }
 
 export function normalizeSjtuAccount(input: string): string {
