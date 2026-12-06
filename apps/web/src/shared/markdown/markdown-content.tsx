@@ -31,10 +31,12 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
           !(event.target instanceof Element)
         )
           return;
-        const portal = event.target.closest<HTMLAnchorElement>('a[data-thread-portal]');
+        const portal = event.target.closest<HTMLAnchorElement>(
+          'a[data-thread-portal], a[data-internal-link]',
+        );
         if (portal) {
           event.preventDefault();
-          void navigate(portal.pathname + portal.search);
+          void navigate(portal.getAttribute('href') ?? portal.pathname + portal.search);
         }
       }}
       dangerouslySetInnerHTML={{ __html: html }}

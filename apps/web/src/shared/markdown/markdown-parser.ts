@@ -1,5 +1,7 @@
 import MarkdownIt from 'markdown-it';
 
+import { parseInternalLink } from '../links';
+
 /**
  * The forum API returns Markdown source in `content`; it does not return
  * server-rendered HTML. Keep the parser in one place so every full-content
@@ -43,6 +45,22 @@ markdownParser.core.ruler.after('linkify', 'thread_portals', (state) => {
       if (start < token.content.length) parts.push(text(token.content.slice(start)));
       return parts;
     });
+  }
+});
+
+// Links to known Tree Hole hosts become router links; other hosts stay external.
+markdownParser.core.ruler.after('thread_portals', 'internal_links', (state) => {
+  for (const block of state.tokens) {
+    if (block.type !== 'inline' || !block.children) continue;
+    for (const token of block.children) {
+      if (token.type !== 'link_open' || token.attrGet('data-thread-portal') !== null) continue;
+      const href = token.attrGet('href');
+      if (!href) continue;
+      const internal = parseInternalLink(href);
+      if (!internal) continue;
+      token.attrSet('href', internal);
+      token.attrSet('data-internal-link', '');
+    }
   }
 });
 

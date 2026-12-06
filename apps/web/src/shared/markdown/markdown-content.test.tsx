@@ -37,6 +37,15 @@ describe('markdown content', () => {
     expect(html).toContain('href="https://example.com/#123"');
   });
 
+  it('routes known forum links through the app instead of leaving the site', () => {
+    const html = renderMarkdown(
+      '[站内帖子](https://treehole.space/thread/123?floor=5) 和 [外站](https://example.com/thread/9)',
+    );
+    expect(html).toContain('href="/thread/123?floor=5" data-internal-link=""');
+    expect(html).toContain('href="https://example.com/thread/9"');
+    expect(html).not.toContain('href="https://treehole.space');
+  });
+
   it('does not pass raw html through to the output', () => {
     const html = renderMarkdown('<script>alert(1)</script>');
 

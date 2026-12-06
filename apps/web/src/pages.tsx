@@ -31,6 +31,7 @@ import {
 import { EmptyState, LoadingState, RequestError } from './shared/ui/async-state';
 import { Button } from './shared/ui/button';
 import { formatDateTime, formatRelativeTime } from './shared/date';
+import { parseThreadShortcut } from './shared/links';
 import { cn } from './shared/lib/cn';
 import { InfiniteScrollTrigger } from './shared/ui/infinite-scroll';
 import { MarkdownContent } from './shared/markdown/markdown-content';
@@ -494,7 +495,7 @@ export function SearchPage({ client }: { readonly client: TreeHoleClient }) {
   const [submitted, setSubmitted] = useState('');
   const results = useSearchThreads(client, submitted);
   const preferences = readingPreferences(useProfile(client).data?.setting);
-  const match = input.match(/^#?(\d{1,6})$/);
+  const match = parseThreadShortcut(input);
   const hasResults = Boolean(results.data?.length);
 
   return (
@@ -529,7 +530,12 @@ export function SearchPage({ client }: { readonly client: TreeHoleClient }) {
         />
       </form>
       {!hasResults && match ? (
-        <ThreadShortcut key={Number(match[1])} client={client} id={String(Number(match[1]))} />
+        <ThreadShortcut
+          key={`${match.threadId}-${match.floor ?? ''}`}
+          client={client}
+          threadId={match.threadId}
+          floor={match.floor}
+        />
       ) : null}
       {results.isPending && submitted ? <LoadingState label="搜索中…" /> : null}
       {results.isError ? <RequestError error={results.error} /> : null}
@@ -544,21 +550,34 @@ export function SearchPage({ client }: { readonly client: TreeHoleClient }) {
   );
 }
 
-function ThreadShortcut({ client, id }: { client: TreeHoleClient; id: string }) {
+function ThreadShortcut({
+  client,
+  threadId,
+  floor,
+}: {
+  client: TreeHoleClient;
+  threadId: string;
+  floor?: number;
+}) {
   const navigate = useNavigate();
-  const lookup = useMutation({ mutationFn: () => client.getThread(id), retry: false });
+  const lookup = useMutation({ mutationFn: () => client.getThread(threadId), retry: false });
+  const target = `/thread/${threadId}${floor !== undefined ? `?floor=${floor}` : ''}`;
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg bg-surface-muted/60 px-3 py-2 text-xs text-ink-muted">
       <span>
-        主题编号 <span className="font-mono tabular-nums text-ink">#{id.padStart(6, '0')}</span>
+        主题编号{' '}
+        <span className="font-mono tabular-nums text-ink">#{threadId.padStart(6, '0')}</span>
+        {floor !== undefined ? (
+          <span className="ml-1 font-mono tabular-nums text-ink-subtle">· 第 {floor} 楼</span>
+        ) : null}
       </span>
       <button
         type="button"
         disabled={lookup.isPending}
-        onClick={() => lookup.mutate(undefined, { onSuccess: () => navigate('/thread/' + id) })}
+        onClick={() => lookup.mutate(undefined, { onSuccess: () => navigate(target) })}
         className="ml-auto rounded-md px-2 py-1 font-medium text-brand transition-colors hover:bg-surface hover:text-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
       >
-        {lookup.isPending ? '查找中…' : '前往'}
+        {lookup.isPending ? '查找中…' : `前往 #${threadId.padStart(6, '0')}`}
       </button>
       {lookup.isError ? (
         <span role="alert" className="text-danger">

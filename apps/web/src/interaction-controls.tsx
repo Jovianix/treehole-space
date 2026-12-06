@@ -14,6 +14,7 @@ import {
   useThreadRate,
 } from './forum-mutations';
 import { cn } from './shared/lib/cn';
+import { buildThreadUrl } from './shared/links';
 import { RequestError } from './shared/ui/async-state';
 import { Button } from './shared/ui/button';
 import { ActionMenu } from './shared/ui/action-menu';
@@ -147,7 +148,7 @@ export function ThreadInteractionControls({
           size="sm"
           variant="ghost"
           disabled={!thread.id}
-          onClick={() => void copyText('链接', 'https://treehole.space/thread/' + thread.id)}
+          onClick={() => void copyText('链接', buildThreadUrl(thread.id))}
         >
           复制链接
         </Button>
