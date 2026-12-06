@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   Hash,
   Home,
+  KeyRound,
   LayoutGrid,
   PanelLeft,
   PanelLeftClose,
@@ -264,6 +265,16 @@ function DesktopRail({
             </RailSection>
           </>
         ) : null}
+      </div>
+
+      <div className={cn('shrink-0 pb-1 pt-2', isOpen ? 'px-2.5' : 'px-2')}>
+        <RailLink
+          to="/tools/rsa"
+          icon={<KeyRound size={19} aria-hidden="true" />}
+          collapsed={!isOpen}
+        >
+          RSA 工具
+        </RailLink>
       </div>
 
       <div

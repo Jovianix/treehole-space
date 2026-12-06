@@ -35,6 +35,7 @@ import { parseThreadShortcut } from './shared/links';
 import { cn } from './shared/lib/cn';
 import { InfiniteScrollTrigger } from './shared/ui/infinite-scroll';
 import { MarkdownContent } from './shared/markdown/markdown-content';
+import { RsaPublicKeyBar } from './features/rsa/rsa-dialogs';
 
 interface ThreadFeedPageProps {
   readonly client: TreeHoleClient;
@@ -226,6 +227,7 @@ export function ThreadPage({
                 className="mt-3 text-[15px] leading-7 text-ink lg:text-[15.5px]"
                 content={thread.data.content || thread.data.preview}
               />
+              <RsaPublicKeyBar rawContent={thread.data.content || thread.data.preview} />
             </div>
           </ReadingContent>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">

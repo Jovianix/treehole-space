@@ -2,7 +2,7 @@ import { useIsMutating } from '@tanstack/react-query';
 import { model } from '@treehole/proto';
 import type { PostView, ThreadView, TreeHoleClient } from '@treehole/api';
 import { Beer, Bookmark, ThumbsDown, ThumbsUp } from 'lucide-react';
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useProfile } from './forum-data';
@@ -14,6 +14,8 @@ import {
   useThreadRate,
 } from './forum-mutations';
 import { cn } from './shared/lib/cn';
+import { RsaDecryptDialog } from './features/rsa/rsa-dialogs';
+import { extractCiphertextCandidates } from './features/rsa/rsa-crypto';
 import { buildThreadUrl } from './shared/links';
 import { RequestError } from './shared/ui/async-state';
 import { Button } from './shared/ui/button';
@@ -42,6 +44,7 @@ export function ThreadInteractionControls({
   const navigate = useNavigate();
   const toast = useToast();
   const confirm = useConfirm();
+  const [rsaOpen, setRsaOpen] = useState(false);
   async function copyText(label: string, text: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -176,6 +179,11 @@ export function ThreadInteractionControls({
             {deletion.isPending ? '删除中…' : '删除主题'}
           </Button>
         ) : null}
+        {extractCiphertextCandidates(thread.content || thread.preview || '').length > 0 ? (
+          <Button type="button" size="sm" variant="ghost" onClick={() => setRsaOpen(true)}>
+            RSA 解密
+          </Button>
+        ) : null}
         <Button
           type="button"
           size="sm"
@@ -196,6 +204,11 @@ export function ThreadInteractionControls({
           {report.isPending ? '提交中…' : report.isSuccess ? '已举报' : '举报主题'}
         </Button>
       </ActionMenu>
+      <RsaDecryptDialog
+        open={rsaOpen}
+        content={thread.content || thread.preview || ''}
+        onClose={() => setRsaOpen(false)}
+      />
       {report.isSuccess ? (
         <p role="status" className="w-full text-sm text-ink-muted">
           主题举报已提交。
@@ -226,6 +239,7 @@ export function PostInteractionControls({
 }) {
   const profile = useProfile(client);
   const confirm = useConfirm();
+  const [rsaOpen, setRsaOpen] = useState(false);
   const interacting = useIsMutating({ mutationKey: ['thread-interaction', threadId] }) > 0;
   const rate = usePostRate(client, threadId);
   const appreciation = usePostAppreciation(client, threadId);
@@ -320,6 +334,11 @@ export function PostInteractionControls({
             {deletion.isPending ? '删除中…' : '删除回复'}
           </Button>
         ) : null}
+        {extractCiphertextCandidates(post.content || post.preview || '').length > 0 ? (
+          <Button type="button" size="sm" variant="ghost" onClick={() => setRsaOpen(true)}>
+            RSA 解密
+          </Button>
+        ) : null}
         <Button
           type="button"
           size="sm"
@@ -340,6 +359,11 @@ export function PostInteractionControls({
           {report.isPending ? '提交中…' : report.isSuccess ? '已举报' : '举报回复'}
         </Button>
       </ActionMenu>
+      <RsaDecryptDialog
+        open={rsaOpen}
+        content={post.content || post.preview || ''}
+        onClose={() => setRsaOpen(false)}
+      />
       {report.isSuccess ? (
         <p role="status" className="w-full text-sm text-ink-muted">
           第 {post.floor} 楼的举报已提交。

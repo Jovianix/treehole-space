@@ -11,6 +11,7 @@ import { formatDateTime, formatRelativeTime } from '../../shared/date';
 import { cn } from '../../shared/lib/cn';
 import { MarkdownContent } from '../../shared/markdown/markdown-content';
 
+import { RsaPublicKeyBar } from '../rsa/rsa-dialogs';
 import { postNotice, ReadingContent, threadNotice, type ReadingPreferences } from './reading';
 
 function RelativeTime({
@@ -260,6 +261,7 @@ export function ThreadReplyList({
                   className="mt-2.5 text-[15px] leading-7"
                   content={post.content || post.preview}
                 />
+                <RsaPublicKeyBar rawContent={post.content || post.preview} />
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <span className="shrink-0 font-mono text-[11.5px] tabular-nums text-ink-subtle">
                     # {post.floor || '—'}
@@ -367,6 +369,7 @@ export function PostCard({ post, index = 0, showThreadLink = false }: PostCardPr
             className="mt-1.5 text-[15px] leading-7 [&_[data-thread-portal]]:relative [&_[data-thread-portal]]:z-20"
             content={post.content || post.preview}
           />
+          <RsaPublicKeyBar rawContent={post.content || post.preview} />
           <div className="mt-2 flex items-center justify-between gap-3">
             <p className="m-0 min-w-0 truncate font-mono text-[11.5px] tabular-nums text-ink-subtle">
               # {floor} · {identityName}

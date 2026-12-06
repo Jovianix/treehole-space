@@ -86,6 +86,7 @@ export function ProfilePage({
           />
           <ProfileLink to="/me/posts" label="我的回复" />
           <ProfileLink to="/me/favorites" label="我的收藏" />
+          <ProfileLink to="/tools/rsa" label="RSA 加密工具" />
         </ul>
       </nav>
 

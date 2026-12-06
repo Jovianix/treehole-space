@@ -7,6 +7,7 @@ import { useForumClient } from './forum-client-context';
 import { SearchPage, ThreadFeedPage, ThreadPage } from '../pages';
 import { NewThreadPage } from '../features/compose/composers';
 import { BoardsPage } from '../features/forum/boards-page';
+import { RsaToolPage } from '../features/rsa/rsa-tool-page';
 import { SettingsPage } from '../features/settings/settings-page';
 import {
   NotificationsPage,
@@ -28,6 +29,7 @@ export function ForumRoutes({ onLogout }: { readonly onLogout: () => void }) {
       <Route path="/search" element={<SearchPage client={client} />} />
       <Route path="/boards" element={<BoardsPage client={client} />} />
       <Route path="/new" element={<NewThreadPage client={client} />} />
+      <Route path="/tools/rsa" element={<RsaToolPage />} />
       <Route path="/notifications" element={<NotificationsPage client={client} />} />
       <Route path="/me" element={<ProfilePage client={client} onLogout={onLogout} />} />
       <Route path="/me/settings" element={<SettingsPage client={client} />} />
