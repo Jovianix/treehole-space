@@ -455,7 +455,7 @@ export function SearchPage({ client }: { readonly client: TreeHoleClient }) {
   const [input, setInput] = useState('');
   const [submitted, setSubmitted] = useState('');
   const results = useSearchThreads(client, submitted);
-  const match = input.match(/#?(\d{1,6})/);
+  const match = input.match(/^#?(\d{1,6})$/);
 
   return (
     <section className="space-y-5">

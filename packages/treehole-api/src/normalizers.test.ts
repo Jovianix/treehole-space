@@ -152,6 +152,12 @@ describe('protobuf normalizers', () => {
     expect(normalizeNotification(notification).updatedAt).toBe('2023-11-14T22:13:20.000Z');
   });
 
+  it('degrades an unrepresentable notification timestamp instead of throwing', () => {
+    expect(
+      normalizeNotification({ lastUpdateAt: 1e30 } as model.Notification.$Properties).updatedAt,
+    ).toBe('');
+  });
+
   it('normalizes identity quota as lossless strings', () => {
     expect(
       normalizeIdentityQuota(

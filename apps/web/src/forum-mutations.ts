@@ -237,6 +237,10 @@ export function useThreadFavorite(client: TreeHoleClient, threadId = '') {
       updateThreadInteraction(queryClient, input.threadId, result.response, 'favorite');
       await refreshForumQueries(queryClient, threadStateKeys(input.threadId));
     },
+    onError: (_error, input) => {
+      if (!input.threadId) return;
+      return refreshForumQueries(queryClient, threadStateKeys(input.threadId));
+    },
   });
 }
 
@@ -254,6 +258,10 @@ export function useThreadAppreciation(client: TreeHoleClient, threadId = '') {
       await cancelForumQueries(queryClient, threadStateKeys(input.threadId));
       updateThreadInteraction(queryClient, input.threadId, result.response, 'appreciation');
       await refreshForumQueries(queryClient, threadStateKeys(input.threadId));
+    },
+    onError: (_error, input) => {
+      if (!input.threadId) return;
+      return refreshForumQueries(queryClient, threadStateKeys(input.threadId));
     },
   });
 }
@@ -273,6 +281,7 @@ export function usePostAppreciation(client: TreeHoleClient, threadId: string) {
       updatePostInteraction(queryClient, threadId, input.postId, result.response, 'appreciation');
       await refreshForumQueries(queryClient, postStateKeys(threadId));
     },
+    onError: () => refreshForumQueries(queryClient, postStateKeys(threadId)),
   });
 }
 

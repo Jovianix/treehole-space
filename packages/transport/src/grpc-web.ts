@@ -130,9 +130,9 @@ function parseUnaryResponse(
 
   for (const [name, value] of headers.entries()) {
     const normalizedName = name.toLowerCase();
-    if (normalizedName === 'grpc-status' || normalizedName === 'grpc-message') {
-      trailers[normalizedName] = value;
-    }
+    if (normalizedName !== 'grpc-status' && normalizedName !== 'grpc-message') continue;
+    // Trailers are authoritative; headers only fill in what the trailer block omitted.
+    if (trailers[normalizedName] === undefined) trailers[normalizedName] = value;
   }
 
   const statusText = trailers['grpc-status'];

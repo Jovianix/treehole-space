@@ -84,15 +84,27 @@ describe('thread pagination', () => {
   );
 });
 
-it('marks the opened thread as read across the cached feeds', () => {
+it('marks the opened thread as read across every cached thread list', () => {
   const cache = new QueryClient();
   const items = ['42', '43'].map((id) => ({ ...normalizeThread({}), id }));
-  const keys = [forumKeys.threadFeed('latest'), forumKeys.threadFeed('hottest')];
+  const keys = [
+    forumKeys.threadFeed('latest'),
+    forumKeys.threadFeed('hottest'),
+    forumKeys.personalThreadFeed('threads'),
+    forumKeys.personalThreadFeed('favorites'),
+  ];
   for (const key of keys)
     cache.setQueryData(key, { pages: [{ items, nextCursor: '0' }], pageParams: ['0'] });
+  cache.setQueryData(forumKeys.searchThreads('关键词'), items);
+
   markThreadRead(cache, '42');
+
   for (const key of keys)
     expect(cache.getQueryData(key)).toMatchObject({
       pages: [{ items: [{ hasRead: true }, { hasRead: false }] }],
     });
+  expect(cache.getQueryData(forumKeys.searchThreads('关键词'))).toMatchObject([
+    { hasRead: true },
+    { hasRead: false },
+  ]);
 });

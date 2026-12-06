@@ -77,6 +77,22 @@ describe('GrpcWebTransport', () => {
     );
   });
 
+  it('lets trailer frames override grpc-status and grpc-message headers', async () => {
+    const trailer = new TextEncoder().encode('grpc-status: 0\r\ngrpc-message: trailer-message\r\n');
+    const transport = new GrpcWebTransport({
+      host: 'https://example.test',
+      fetchImpl: async () =>
+        new Response(responseBody(frame(0x80, trailer)), {
+          status: 200,
+          headers: { 'grpc-status': '13', 'grpc-message': 'header-message' },
+        }),
+    });
+
+    const result = await transport.unary('/model.TreeHole/Ping', new Uint8Array());
+    expect(result.grpcStatus).toBe(0);
+    expect(result.grpcMessage).toBe('trailer-message');
+  });
+
   it('preserves HTTP status on a non-gRPC error page', async () => {
     const transport = new GrpcWebTransport({
       host: 'https://example.test',

@@ -5,6 +5,7 @@ import {
   useQuery,
   type InfiniteData,
 } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { model } from '@treehole/proto';
 import {
   normalizeCategory,
@@ -48,6 +49,8 @@ export interface NotificationsPage {
 }
 
 export type PersonalThreadFeedMode = 'threads' | 'favorites';
+
+const THREAD_PAGE_SIZE = 20;
 
 export function useProfileWritePending() {
   return (
@@ -104,7 +107,7 @@ export function usePersonalThreadFeed(client: TreeHoleClient, mode: PersonalThre
     queryFn: async ({ pageParam, signal }) => {
       const query = {
         last: pageParam,
-        size: 20,
+        size: THREAD_PAGE_SIZE,
         sort: model.Sort.SORTDESC,
       };
       const response =
@@ -114,10 +117,23 @@ export function usePersonalThreadFeed(client: TreeHoleClient, mode: PersonalThre
       const items = response.response.threads.map(normalizeThread);
       return {
         items,
-        nextCursor: items.at(-1)?.lastReplyAt ?? '0',
+        nextCursor: '',
       };
     },
-    getNextPageParam: cursorPageParam,
+    getNextPageParam: (lastPage, allPages) => {
+      // The cursor is the number of already loaded threads, so only an empty page or a
+      // fully repeated page proves that more loading cannot add anything new.
+      if (lastPage.items.length === 0) {
+        return undefined;
+      }
+      const loadedIds = new Set(
+        allPages.slice(0, -1).flatMap((page) => page.items.map((thread) => thread.id)),
+      );
+      if (lastPage.items.every((thread) => loadedIds.has(thread.id))) {
+        return undefined;
+      }
+      return String(allPages.reduce((count, page) => count + page.items.length, 0));
+    },
   });
 }
 
@@ -209,7 +225,7 @@ export function useThreadFeed(client: TreeHoleClient, options: ThreadFeedOptions
     queryFn: async ({ pageParam, signal }) => {
       const query = {
         last: pageParam,
-        size: 20,
+        size: THREAD_PAGE_SIZE,
         sort: mode === 'latest' ? model.Sort.SORTDESC : model.Sort.SORTPOPULAR,
         ...(categoryId ? { categoryId } : {}),
         ...(tagId ? { tagIds: [tagId] } : {}),
@@ -230,6 +246,17 @@ export function useThreadFeed(client: TreeHoleClient, options: ThreadFeedOptions
         return undefined;
       }
       if (mode === 'hottest') {
+        // Keep the current server cursor semantics; only stop once this page proves
+        // that more loading cannot add anything new, so bottom-scrolling cannot loop.
+        if (lastPage.items.length < THREAD_PAGE_SIZE) {
+          return undefined;
+        }
+        const loadedIds = new Set(
+          allPages.slice(0, -1).flatMap((page) => page.items.map((thread) => thread.id)),
+        );
+        if (lastPage.items.every((thread) => loadedIds.has(thread.id))) {
+          return undefined;
+        }
         return String(allPages.reduce((count, page) => count + page.items.length, 0));
       }
       if (!lastPage.nextCursor || lastPage.nextCursor === '0') {
@@ -245,13 +272,18 @@ export function useThreadFeed(client: TreeHoleClient, options: ThreadFeedOptions
 }
 
 export function useThread(client: TreeHoleClient, threadId: string) {
+  // Only the first successful read of a detail-page entry contributes to view
+  // statistics; refetches from interactions or refreshes must not count again.
+  const statisticPending = useRef(true);
   return useQuery<ThreadView>({
     queryKey: forumKeys.thread(threadId),
     enabled: threadId.length > 0,
-    queryFn: async ({ signal }) =>
-      normalizeThread(
-        (await client.getThread(threadId, { signal, shouldStatistic: true })).response,
-      ),
+    queryFn: async ({ signal }) => {
+      const shouldStatistic = statisticPending.current;
+      const result = await client.getThread(threadId, { signal, shouldStatistic });
+      statisticPending.current = false;
+      return normalizeThread(result.response);
+    },
   });
 }
 

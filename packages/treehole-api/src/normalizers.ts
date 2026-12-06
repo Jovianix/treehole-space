@@ -303,8 +303,17 @@ export function normalizeNotification(
     updatedAt:
       notification.lastUpdateAt == null
         ? ''
-        : new Date(Number(BigInt(String(notification.lastUpdateAt)) / 1_000_000n)).toISOString(),
+        : notificationUpdatedAt(notification.lastUpdateAt),
   };
+}
+
+function notificationUpdatedAt(value: { toString(): string } | number): string {
+  try {
+    const date = new Date(Number(BigInt(String(value)) / 1_000_000n));
+    return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+  } catch {
+    return '';
+  }
 }
 
 function normalizeNotificationSource(

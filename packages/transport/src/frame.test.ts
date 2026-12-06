@@ -27,4 +27,10 @@ describe('gRPC-Web frames', () => {
       'truncated gRPC-Web frame header',
     );
   });
+
+  it('rejects compressed frames instead of decoding them as protobuf', () => {
+    expect(() => decodeFrames(new Uint8Array([0x01, 0, 0, 0, 0]))).toThrow(
+      'compressed gRPC-Web frames are not supported',
+    );
+  });
 });
