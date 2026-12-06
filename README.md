@@ -1,79 +1,107 @@
 # 亦可赛艇 Web
 
-基于原 App 协议分析实现的非官方 Treehole Web 客户端，使用 React、TypeScript 和 gRPC-Web。项目包含浏览器界面、类型化 API、协议定义及接口探测工具，通过现有代理访问原服务，不包含服务端实现。
+treehole.space（亦可赛艇）论坛的第三方 Web 客户端，以 PWA 形式同时服务桌面浏览器、移动浏览器和可安装到主屏幕的 iOS / Android 环境。前端直接以 gRPC-Web 调用官方后端，不经过自建服务端。
 
-## 原 App
+## 核心特性
 
-亦可赛艇（Treehole）是面向上海交通大学社区的树洞应用，[原站](https://treehole.space/)将其介绍为“又一个交大树洞”。社区以主题和回复组织讨论，用户通过匿名身份发言。[原站使用指南](https://treehole.space/guide)说明，匿名身份用于前台展示，后台仍关联登录账号。
+- **gRPC-Web 直连**：手写二进制分帧与状态解析，请求发往 `POST /model.TreeHole/<Method>`，content-type 为 `application/grpc-web+proto`，认证令牌原样放在 `authorization` 头。
+- **RPC 覆盖**：`packages/proto/proto/treehole.proto` 定义 43 个 RPC，`@treehole/api` 封装 42 个，Web 实际调用 38 个。未接入的方法与原因见 [docs/protocol/01-rpc-coverage.md](docs/protocol/01-rpc-coverage.md)。
+- **完整论坛流程**：时间线、热门、板块 / 标签筛选、主题详情与楼中楼、发主题 / 回帖、引用回复、点赞 / 点踩 / 收藏 / 赞赏、举报、删除、通知与订阅、身份管理、签到、设置。
+- **链接接管**：站内已知域名与站内路由在应用内跳转；链接生成与识别会带上 `BASE_URL` 前缀，正文中的 `#123`、`#123!4` 与主题链接被解析为站内跳转。
+- **本地 RSA 工具**：内置基于 `jsencrypt` 的密钥生成、导入、加密、解密，并可对帖子正文中被识别的密文直接解密。私钥只保存在浏览器 `localStorage`。
+- **PWA 更新**：Workbox 预缓存静态资源，新版本以提示方式让用户择时刷新；更新期间若有进行中的写操作会推迟刷新。
 
-### 访问与下载
+## 目录结构
 
-- [原站介绍与下载页](https://treehole.space/)
-- [原网页版](https://web.treehole.space/)
-- [Android APK：2.0.19（77）](https://s3.jcloud.sjtu.edu.cn/9fd44bb76f604e8597acfcceada7cb83-tongqu/treehole/android/com.dongyueweb.treehole_2.0.19_77_kvntfy.apk)
+```text
+treehole-space/
+├── apps/
+│   └── web/                 React 19 + Vite 前端（PWA 入口）
+├── packages/
+│   ├── proto/               .proto 定义与 pbjs / pbts 生成的静态模块
+│   ├── transport/           gRPC-Web 分帧、状态解析与错误类型
+│   ├── treehole-api/        RPC 封装、参数规范化、视图模型
+│   └── auth/                账号与验证码相关的纯函数
+├── tools/
+│   └── probe/               命令行探针，用于联调与回归验证
+└── docs/                    架构与协议文档
+```
 
-APK 直链取自原 App 使用的[公开更新信息](https://s3.jcloud.sjtu.edu.cn/9fd44bb76f604e8597acfcceada7cb83-tongqu/treehole/android/version.json)。截至 2026-09-13，该更新信息列出的 Android 版本为 `2.0.19`，构建号为 `77`；后续版本以更新信息为准。
+npm workspaces 管理，Node 要求 `>=20`。
 
-### Android 基础信息
-
-以下为原 Android `2.0.19（77）` 安装包的信息：
-
-| 项目            | 内容                                       |
-| --------------- | ------------------------------------------ |
-| 应用名称        | 亦可赛艇；Expo 配置中的名称为 `Treehole`   |
-| 包名            | `com.dongyueweb.treehole`                  |
-| 应用版本        | `2.0.19`，versionCode `77`                 |
-| 安装包大小      | 36,375,448 字节，约 34.7 MiB               |
-| Android 要求    | minSdk `21`（Android 5.0），targetSdk `30` |
-| 客户端框架      | React Native / Expo，Expo SDK `44.0.0`     |
-| JavaScript 引擎 | Hermes，内置字节码格式版本为 `84`          |
-
-## 功能
-
-- 浏览时间线、热门主题、板块、标签和搜索结果，查看主题详情与引用回复。
-- 创建主题、发送普通回复和引用回复，预览 Markdown 内容。
-- 点赞、点踩、收藏、感谢，以及删除和举报内容。
-- 查看通知与来源、跳转目标楼层、标记已读，保存主题订阅设置。
-- 查看个人主题、回复和收藏，管理身份、个人设置与签到。
-- 支持桌面和移动端布局，以及浅色、深色和跟随系统的主题模式。
-- 支持 PWA 安装、静态资源离线缓存和新版本更新提示。
-
-## 本地运行
-
-推荐使用 Node.js 24 和 npm。以下命令均在仓库根目录执行：
+## 快速开始
 
 ```bash
-npm ci
+npm install
 npm run dev --workspace=@treehole/web
 ```
 
-### 开发令牌
+开发服务器默认监听 Vite 端口，通过 `apps/web/src/config.ts` 中的 `TREEHOLE_HOST` 访问官方代理。登录使用交大邮箱前缀 + 邮件验证码，也可直接粘贴已有令牌。
 
-本地开发可以在根目录创建 `.env`，参考 [.env.example](.env.example) 填写自己的会话令牌：
-
-```dotenv
-TREEHOLE_TOKEN=your-session-token
-```
-
-配置后重新启动开发服务器。开发令牌优先于浏览器保存的会话；不需要自动登录时，移除该配置并重启。令牌会提供给开发页面使用，不应提交到版本库，也不应将带有个人令牌的开发服务器开放给他人。
-
-生产构建不会注入 `TREEHOLE_TOKEN`，用户需要在页面登录。命令行探测工具从 shell 环境读取此变量，不会自动加载根目录 `.env`。
-
-## 构建与预览
+`packages/proto` 的生成文件已提交到仓库；修改 `.proto` 后需要重新生成：
 
 ```bash
-npm run build --workspace=@treehole/web
+npm run generate --workspace=@treehole/proto
+```
+
+## 测试与检查
+
+```bash
+npm test            # 各 workspace 的 vitest
+npm run typecheck   # 各 workspace 的 tsc --noEmit
+npm run lint        # 根目录 eslint
+npm run format:check
+```
+
+联调探针直接调用线上接口，需要令牌的操作通过环境变量传入：
+
+```bash
+npm run probe -- ping
+npm run probe -- auth request-code --login-source web
+npm run probe -- session status
+TREEHOLE_TOKEN=<token> npm run probe -- core smoke
+TREEHOLE_TOKEN=<token> npm run probe -- personal smoke
+TREEHOLE_TOKEN=<token> npm run probe -- interaction smoke
+```
+
+## 环境变量
+
+根目录 `.env.example` 只声明 `TREEHOLE_TOKEN`，供 CLI 与探针从 shell 环境读取。Web 开发服务器还会读取仓库根目录的 `.env`：`apps/web/vite.config.ts` 仅在 `command === 'serve'` 时把 `TREEHOLE_TOKEN` 注入为 `__TREEHOLE_DEV_TOKEN__`，用于跳过登录页。生产构建不会包含该变量。
+
+浏览器端访问的接口地址写死在 `apps/web/src/config.ts`，不通过环境变量覆盖。
+
+## 构建与部署
+
+```bash
+npm run build
 npm run preview --workspace=@treehole/web
 ```
 
-Web 构建产物位于 `apps/web/dist/`。当前配置按站点根路径部署，静态托管服务需要将 `/thread/:id` 等前端路由回退到 `index.html`，以支持直接访问和刷新页面。`preview` 用于本地检查构建产物。
+构建产物位于 `apps/web/dist`，可部署到任意静态站点。部署要求：
 
-### PWA 部署
+- 所有路径按站点根目录生成。`apps/web/vite.config.ts` 没有设置 `base`，PWA manifest、图标与 service worker 均使用绝对路径。若需部署到子路径，必须同时补齐 Vite `base`、manifest 的 `start_url` / `scope` 与 `index.html` 中的图标路径；仅设置 `BASE_URL` 只能让应用内链接与路由识别前缀，不足以完成子路径部署。
+- 服务端需把未知路径回退到 `index.html`（Workbox 也以 `index.html` 作为 `navigateFallback`），否则刷新深层路由会 404。
+- 需要 HTTPS，PWA 安装与 service worker 才能生效。
 
-生产构建会生成 `manifest.webmanifest`、`sw.js` 和配套缓存资源，部署时需要上传整个 `apps/web/dist/`。线上使用 HTTPS，本地可通过 `localhost` 预览；浏览器支持时，可将网站安装到桌面并以独立窗口启动。
+### 分支与发版约定
 
-Service Worker 仅缓存本站构建生成的 HTML、JavaScript、CSS 和图标等静态资源。论坛接口及远程内容不做离线缓存，也不排队重放写操作；离线时可以打开已缓存的界面，读取内容和提交操作仍需要联网。开发服务器不启用 Service Worker。
+- 日常开发、文档改动和联调都在 `dev` 分支进行，不直接改动 `main`。
+- 合并到 `main` 触发生产部署，同时更新 PWA 缓存。客户端会在下次访问时提示新版本，用户确认后刷新。
+- 小改动先积累在 `dev`，合并节奏按发布需要控制，避免每次提交都让已安装的 PWA 走一次更新流程。
 
-发现新版本后，页面提示刷新，由用户确认后应用更新；发帖、回复等写操作进行时禁用更新按钮。浏览器允许本地存储时，再次打开发帖页会恢复主题草稿，打开回复编辑器会恢复该主题的回复草稿。部署时让 `sw.js`、`index.html` 和 `manifest.webmanifest` 使用 `Cache-Control: no-cache`，带内容哈希的静态资源可长期缓存。服务器的 SPA 回退不应将缺失的脚本或 Manifest 返回为 HTML。
+## 文档
 
-512px 安装图标取自[原站公开图标](https://treehole.space/logo512.png)，沿用原 App 标识。
+- [docs/README.md](docs/README.md)：文档索引与阅读顺序。
+- 架构与开发：[传输层](docs/architecture/01-transport.md)、[proto 与客户端](docs/architecture/02-proto-and-client.md)、[前端状态与缓存](docs/architecture/03-web-state.md)、[UI 与 PWA](docs/architecture/04-ui-and-pwa.md)、[链接接管](docs/architecture/05-links.md)、[RSA 工具](docs/architecture/06-rsa-tool.md)。
+- 协议与业务：[协议总览](docs/protocol/00-overview.md)、[RPC 覆盖](docs/protocol/01-rpc-coverage.md)、[登录与会话](docs/protocol/02-auth.md)、[信息流与搜索](docs/protocol/03-feed-and-search.md)、[主题与回复](docs/protocol/04-thread.md)、[写入与互动](docs/protocol/05-write.md)、[用户与身份](docs/protocol/06-user.md)、[通知与订阅](docs/protocol/07-notifications.md)。
+
+## 上游背景
+
+亦可赛艇（Treehole）是面向上海交通大学社区的树洞应用，以主题和回复组织讨论，用户通过匿名身份发言。本项目为第三方客户端，与官方无隶属关系；接口行为以官方后端为准。
+
+- [原站介绍与下载页](https://treehole.space/)
+- [原网页版](https://web.treehole.space/)
+- [Android APK 2.0.19（77）](https://s3.jcloud.sjtu.edu.cn/9fd44bb76f604e8597acfcceada7cb83-tongqu/treehole/android/com.dongyueweb.treehole_2.0.19_77_kvntfy.apk)
+- [Android 版本信息](https://s3.jcloud.sjtu.edu.cn/9fd44bb76f604e8597acfcceada7cb83-tongqu/treehole/android/version.json)
+
+文档中标注为“上游 App”的内容，指的就是上述 Android 客户端；保留这些对照仅用于排查兼容性差异。
