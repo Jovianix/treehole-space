@@ -184,8 +184,6 @@ button:disabled {
 
 .markdown-content a {
   color: var(--color-brand);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
 }
 
 .markdown-content code {

@@ -1,4 +1,4 @@
-import { Bell, CheckCheck, Check, RefreshCw, ArrowUpRight, MessageCircle, X } from 'lucide-react';
+import { Bell, CheckCheck, Check, RefreshCw, MessageCircle, X } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useIsMutating, useMutation } from '@tanstack/react-query';
@@ -60,8 +60,10 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
     <section className="space-y-5">
       <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <div>
-          <h2 className="m-0 text-[22px] font-semibold tracking-tight text-ink">通知</h2>
-          <p className="mt-1 text-[13px] text-ink-muted">你的回复、关注和社区消息</p>
+          <h2 className="m-0 hidden text-[22px] font-semibold tracking-tight text-ink lg:block">
+            通知
+          </h2>
+          <p className="mt-1 text-[13px] text-ink-muted lg:mt-1">你的回复、关注和社区消息</p>
         </div>
         <span className="shrink-0 font-mono text-xs tabular-nums text-ink-subtle">
           {unread.data ?? '…'} 条未读
@@ -134,8 +136,20 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
 
       <ul className="m-0 list-none divide-y divide-line border-y border-line p-0">
         {notifications.map((notification) => (
-          <li key={notification.id} className="py-4">
-            <header className="flex items-start gap-3">
+          <li
+            key={notification.id}
+            className="relative py-3.5 transition-colors hover:bg-surface-muted/40"
+          >
+            {notification.source.kind !== 'unknown' ? (
+              <button
+                type="button"
+                aria-label={`打开通知：${notificationLabel(notification)}`}
+                disabled={busy}
+                onClick={() => openNotification(notification)}
+                className="absolute inset-0 z-10 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand disabled:cursor-not-allowed"
+              />
+            ) : null}
+            <div className="pointer-events-none flex items-start gap-3">
               <span
                 className={cn(
                   'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md',
@@ -151,7 +165,7 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-3">
+                <header className="flex items-baseline justify-between gap-3">
                   <h3 className="m-0 min-w-0 truncate text-[14px] font-semibold text-ink">
                     {notificationLabel(notification)}
                   </h3>
@@ -162,44 +176,29 @@ export function NotificationsPage({ client }: { readonly client: TreeHoleClient 
                   >
                     {formatRelativeTime(notification.updatedAt)}
                   </time>
-                </div>
+                </header>
                 <p className="mt-0.5 font-mono text-[11.5px] tabular-nums text-ink-subtle">
                   {notification.count} 条
                 </p>
+                <div className="mt-1">
+                  <NotificationPreview notification={notification} />
+                </div>
               </div>
               {!notification.hasRead ? (
-                <span className="mt-2 size-2 shrink-0 rounded-full bg-brand" aria-label="未读" />
-              ) : null}
-            </header>
-            <div className="mt-2 pl-10">
-              <NotificationPreview notification={notification} />
-            </div>
-            <div className="mt-2 flex flex-wrap justify-end gap-1 border-t border-line/60 pt-2">
-              {notification.source.kind !== 'unknown' ? (
-                <Button
+                <button
                   type="button"
-                  size="sm"
-                  variant="ghost"
+                  aria-label="标为已读"
+                  title="标为已读"
                   disabled={busy}
-                  onClick={() => openNotification(notification)}
+                  onClick={() => {
+                    markAll.reset();
+                    mark.mutate(notification.raw);
+                  }}
+                  className="pointer-events-auto relative z-20 -mr-1 mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
                 >
-                  打开并标为已读
-                  <ArrowUpRight size={13} aria-hidden="true" />
-                </Button>
+                  <Check size={15} aria-hidden="true" />
+                </button>
               ) : null}
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={busy || notification.hasRead}
-                onClick={() => {
-                  markAll.reset();
-                  mark.mutate(notification.raw);
-                }}
-              >
-                <Check size={13} aria-hidden="true" />
-                标为已读
-              </Button>
             </div>
           </li>
         ))}

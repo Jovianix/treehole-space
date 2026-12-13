@@ -53,7 +53,7 @@ export function ProfilePage({
   return (
     <section className="space-y-6">
       <header>
-        <h2 className="m-0 text-[22px] font-semibold tracking-tight text-ink">
+        <h2 className="m-0 hidden text-[22px] font-semibold tracking-tight text-ink lg:block">
           我的
           {profile.data?.account ? (
             <span className="ml-2 font-mono text-[13px] font-normal text-ink-subtle">

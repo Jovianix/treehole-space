@@ -1,7 +1,7 @@
 import { useIsMutating } from '@tanstack/react-query';
 import { model } from '@treehole/proto';
 import type { PostView, ThreadView, TreeHoleClient } from '@treehole/api';
-import { Beer, Bookmark, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { Beer, Bookmark, Link2, Reply, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -28,6 +28,31 @@ import {
   usePutReport,
 } from './features/moderation/moderation-data';
 
+function useCopyText() {
+  const toast = useToast();
+  return async (label: string, text: string) => {
+    // The LAN dev server runs over HTTP, where the Clipboard API is unavailable.
+    if (!window.isSecureContext) {
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.readOnly = true;
+      field.style.cssText = 'position:fixed;top:0;opacity:0';
+      document.body.append(field);
+      field.select();
+      const copied = document.execCommand('copy');
+      field.remove();
+      toast(copied ? label + '已复制。' : '复制失败，请检查浏览器剪贴板权限。');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(label + '已复制。');
+    } catch {
+      toast('复制失败，请检查浏览器剪贴板权限。');
+    }
+  };
+}
+
 /**
  * Detail-view actions keep each interaction's count next to its icon so the
  * value and the operation remain one control.
@@ -35,24 +60,23 @@ import {
 export function ThreadInteractionControls({
   client,
   thread,
+  onReply,
+  replyExpanded,
+  subscriptionOpen,
+  onToggleSubscription,
   disabled = false,
 }: {
   readonly client: TreeHoleClient;
   readonly thread: ThreadView;
+  readonly onReply: () => void;
+  readonly replyExpanded: boolean;
+  readonly subscriptionOpen: boolean;
+  readonly onToggleSubscription: () => void;
   readonly disabled?: boolean;
 }) {
   const navigate = useNavigate();
-  const toast = useToast();
   const confirm = useConfirm();
   const [rsaOpen, setRsaOpen] = useState(false);
-  async function copyText(label: string, text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast(label + '已复制。');
-    } catch {
-      toast('复制失败，请检查浏览器剪贴板权限。');
-    }
-  }
   const profile = useProfile(client);
   const interacting = useIsMutating({ mutationKey: ['thread-interaction', thread.id] }) > 0;
   const rate = useThreadRate(client, thread.id);
@@ -74,8 +98,8 @@ export function ThreadInteractionControls({
   const noFish = profile.data === undefined || profile.isError || profile.data.fishCount < 1;
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      <section aria-label="主题互动" className="flex items-center gap-1">
+    <div className="ml-auto flex flex-wrap items-center justify-end gap-0.5 sm:gap-2">
+      <section aria-label="主题互动" className="flex items-center gap-0.5 sm:gap-2">
         <IconActionButton
           label={thread.isLike ? '取消点赞' : '点赞'}
           pressed={thread.isLike}
@@ -109,6 +133,24 @@ export function ThreadInteractionControls({
           <ThumbsDown size={17} aria-hidden="true" fill={thread.isHate ? 'currentColor' : 'none'} />
         </IconActionButton>
         <IconActionButton
+          label={thread.isAppreciated ? '已打赏' : '打赏（1 小鱼干）'}
+          pressed={thread.isAppreciated}
+          tone="appreciate"
+          activeStyle="appreciated"
+          count={thread.appreciationCount}
+          disabled={unavailable || thread.isAppreciated || noFish}
+          onClick={async () => {
+            const ok = await confirm({
+              title: '打赏楼主',
+              description: '将花费 1 个小鱼干，确定继续吗？',
+              confirmLabel: '确定打赏',
+            });
+            if (ok) appreciation.mutate({ threadId: thread.id });
+          }}
+        >
+          <Beer size={17} aria-hidden="true" fill="none" />
+        </IconActionButton>
+        <IconActionButton
           label={thread.isFav ? '取消收藏' : '收藏'}
           pressed={thread.isFav}
           tone="favorite"
@@ -117,43 +159,18 @@ export function ThreadInteractionControls({
         >
           <Bookmark size={17} aria-hidden="true" fill={thread.isFav ? 'currentColor' : 'none'} />
         </IconActionButton>
-        <IconActionButton
-          label={thread.isAppreciated ? '已感谢' : '感谢（1 小鱼干）'}
-          pressed={thread.isAppreciated}
-          tone="appreciate"
-          activeStyle="appreciated"
-          count={thread.appreciationCount}
-          disabled={unavailable || thread.isAppreciated || noFish}
-          onClick={async () => {
-            const ok = await confirm({
-              title: '感谢楼主',
-              description: '将花费 1 个小鱼干，确定继续吗？',
-              confirmLabel: '确定感谢',
-            });
-            if (ok) appreciation.mutate({ threadId: thread.id });
-          }}
-        >
-          <Beer size={17} aria-hidden="true" fill="none" />
-        </IconActionButton>
       </section>
+      <CopyLinkButton threadId={thread.id} />
       <ActionMenu label="主题更多操作">
         <Button
           type="button"
           size="sm"
           variant="ghost"
-          disabled={!thread.content || thread.status === model.ThreadStatus.THREADSTATUSHIDE}
-          onClick={() => void copyText('正文', thread.content)}
+          aria-expanded={subscriptionOpen}
+          disabled={unavailable}
+          onClick={onToggleSubscription}
         >
-          复制正文
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={!thread.id}
-          onClick={() => void copyText('链接', buildThreadUrl(thread.id))}
-        >
-          复制链接
+          订阅设置
         </Button>
         {thread.canDelete && thread.raw ? (
           <Button
@@ -204,6 +221,12 @@ export function ThreadInteractionControls({
           {report.isPending ? '提交中…' : report.isSuccess ? '已举报' : '举报主题'}
         </Button>
       </ActionMenu>
+      <ReplyButton
+        label={thread.isReadOnly ? '本主题帖禁止回复' : '回复主题'}
+        expanded={replyExpanded}
+        disabled={unavailable || thread.isReadOnly}
+        onReply={onReply}
+      />
       <RsaDecryptDialog
         open={rsaOpen}
         content={thread.content || thread.preview || ''}
@@ -230,11 +253,15 @@ export function PostInteractionControls({
   client,
   threadId,
   post,
+  onReply,
+  replyExpanded,
   disabled = false,
 }: {
   readonly client: TreeHoleClient;
   readonly threadId: string;
   readonly post: PostView;
+  readonly onReply?: () => void;
+  readonly replyExpanded: boolean;
   readonly disabled?: boolean;
 }) {
   const profile = useProfile(client);
@@ -256,8 +283,11 @@ export function PostInteractionControls({
   const noFish = profile.data === undefined || profile.data.fishCount < 1;
 
   return (
-    <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-      <section aria-label={`第 ${post.floor || '未知'} 楼互动`} className="flex items-center gap-1">
+    <div className="flex w-full flex-wrap items-center justify-end gap-0.5 sm:gap-2">
+      <section
+        aria-label={`第 ${post.floor || '未知'} 楼互动`}
+        className="flex items-center gap-0.5 sm:gap-2"
+      >
         <IconActionButton
           label={post.isLike ? '取消点赞' : '点赞'}
           pressed={post.isLike}
@@ -291,7 +321,7 @@ export function PostInteractionControls({
           <ThumbsDown size={17} aria-hidden="true" fill={post.isHate ? 'currentColor' : 'none'} />
         </IconActionButton>
         <IconActionButton
-          label={post.isAppreciated ? '已感谢' : '感谢（1 小鱼干）'}
+          label={post.isAppreciated ? '已打赏' : '打赏（1 小鱼干）'}
           pressed={post.isAppreciated}
           tone="appreciate"
           activeStyle="appreciated"
@@ -299,9 +329,9 @@ export function PostInteractionControls({
           disabled={unavailable || post.isAppreciated || noFish}
           onClick={async () => {
             const ok = await confirm({
-              title: '感谢层主',
+              title: '打赏层主',
               description: '将花费 1 个小鱼干，确定继续吗？',
-              confirmLabel: '确定感谢',
+              confirmLabel: '确定打赏',
             });
             if (ok) appreciation.mutate({ postId: post.id });
           }}
@@ -309,6 +339,7 @@ export function PostInteractionControls({
           <Beer size={17} aria-hidden="true" fill="none" />
         </IconActionButton>
       </section>
+      <CopyLinkButton threadId={threadId} floor={Number(post.floor)} />
       <ActionMenu label="回复更多操作">
         {post.canDelete && post.raw ? (
           <Button
@@ -359,6 +390,12 @@ export function PostInteractionControls({
           {report.isPending ? '提交中…' : report.isSuccess ? '已举报' : '举报回复'}
         </Button>
       </ActionMenu>
+      <ReplyButton
+        label="回复此楼"
+        expanded={replyExpanded}
+        disabled={unavailable}
+        onReply={onReply}
+      />
       <RsaDecryptDialog
         open={rsaOpen}
         content={post.content || post.preview || ''}
@@ -376,6 +413,50 @@ export function PostInteractionControls({
       ) : null}
       <MutationError error={deletion.error ?? report.error ?? rate.error ?? appreciation.error} />
     </div>
+  );
+}
+
+function CopyLinkButton({ threadId, floor }: { readonly threadId: string; readonly floor?: number }) {
+  const copyText = useCopyText();
+  const label = floor === undefined ? '链接' : '本层链接';
+  return (
+    <button
+      type="button"
+      aria-label={`复制${label}`}
+      title={`复制${label}`}
+      disabled={!threadId}
+      onClick={() => void copyText(label, buildThreadUrl(threadId, floor))}
+      className="inline-flex size-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+    >
+      <Link2 size={19} aria-hidden="true" />
+    </button>
+  );
+}
+
+function ReplyButton({
+  label,
+  expanded,
+  disabled,
+  onReply,
+}: {
+  readonly label: string;
+  readonly expanded: boolean;
+  readonly disabled?: boolean;
+  readonly onReply?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-expanded={expanded}
+      disabled={disabled || !onReply}
+      onClick={onReply}
+      className="inline-flex h-8 items-center justify-center gap-1 rounded-full px-1.5 text-ink-muted transition-colors max-[360px]:px-0.5 hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 aria-expanded:bg-brand-soft aria-expanded:text-brand"
+    >
+      <Reply size={18} aria-hidden="true" />
+      <span className="text-sm font-medium">回复</span>
+    </button>
   );
 }
 
@@ -417,7 +498,7 @@ function IconActionButton({
       onClick={onClick}
       className={cn(
         'inline-flex min-h-8 items-center justify-center rounded-full text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50',
-        count === undefined ? 'size-8' : 'gap-1 px-1.5',
+        count === undefined ? 'size-8' : 'gap-1 px-1.5 max-[360px]:px-0.5',
         pressed
           ? activeStyle === 'appreciated'
             ? 'text-appreciate opacity-60'

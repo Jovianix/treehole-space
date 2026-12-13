@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronDown, Eye, PencilLine, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Eye, Hash, PencilLine, X } from 'lucide-react';
 import { useState } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -232,10 +232,7 @@ export function ReplyComposer({
   const blockers = missingReplyFields({ content, hasIdentity: Boolean(identity) });
 
   return (
-    <section
-      id="reply-composer"
-      className="scroll-mt-24 space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5"
-    >
+    <section id="reply-composer" className="scroll-mt-24 space-y-4">
       <header className="flex items-center justify-between gap-3">
         <h3 className="m-0 flex items-center gap-2 text-[15px] font-semibold text-ink">
           <PencilLine size={16} className="text-brand" aria-hidden="true" />
@@ -388,38 +385,61 @@ function PostLookup({
   readonly preferences: ReadingPreferences;
 }) {
   const [floor, setFloor] = useState('');
+  const [open, setOpen] = useState(false);
   const lookup = usePostLookup(client);
 
   return (
     <div className="space-y-3">
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!disabled && !lookup.isPending && floor) lookup.mutate({ threadId, floor });
-        }}
-      >
-        <fieldset
-          disabled={disabled || lookup.isPending}
-          className="flex flex-wrap items-end gap-2"
+      {open ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!disabled && !lookup.isPending && floor) lookup.mutate({ threadId, floor });
+          }}
         >
-          <label className="block min-w-0 flex-1 space-y-1 text-xs text-ink-subtle">
-            <span>按楼层查找引用</span>
-            <input
-              className={inputClass}
-              inputMode="numeric"
-              value={floor}
-              onChange={(event) => {
-                setFloor(event.target.value);
+          <fieldset
+            disabled={disabled || lookup.isPending}
+            className="flex flex-wrap items-end gap-2"
+          >
+            <label className="block min-w-0 flex-1 space-y-1 text-xs text-ink-subtle">
+              <span>按楼层查找引用</span>
+              <input
+                className={inputClass}
+                inputMode="numeric"
+                value={floor}
+                onChange={(event) => {
+                  setFloor(event.target.value);
+                  lookup.reset();
+                }}
+                required
+              />
+            </label>
+            <Button type="submit" disabled={!floor}>
+              {lookup.isPending ? '查询中…' : '查询楼层'}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setOpen(false);
                 lookup.reset();
               }}
-              required
-            />
-          </label>
-          <Button type="submit" disabled={!floor}>
-            {lookup.isPending ? '查询中…' : '查询楼层'}
-          </Button>
-        </fieldset>
-      </form>
+            >
+              收起
+            </Button>
+          </fieldset>
+        </form>
+      ) : (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
+        >
+          <Hash size={13} aria-hidden="true" />
+          按楼层号引用
+        </button>
+      )}
       {lookup.isError ? <RequestError error={lookup.error} /> : null}
       {lookup.data ? (
         <div className="space-y-2 rounded-lg bg-surface-muted/70 p-3 text-sm">
@@ -573,7 +593,7 @@ function ContentEditor({
       <label className="block space-y-1.5 text-[13px] font-medium text-ink">
         <span>正文</span>
         <textarea
-          className={`${inputClass} min-h-48 resize-y font-normal`}
+          className={`${inputClass} min-h-64 resize-y font-normal lg:min-h-48`}
           placeholder="写下你的想法… 支持 Markdown"
           rows={8}
           value={content}

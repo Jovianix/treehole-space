@@ -2,7 +2,6 @@ import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from
 
 import type { TreeHoleClient } from '@treehole/api';
 
-import { useBrowsableTags, useCategories } from '../forum-data';
 import { useForumClient } from './forum-client-context';
 import { SearchPage, ThreadFeedPage, ThreadPage } from '../pages';
 import { NewThreadPage } from '../features/compose/composers';
@@ -21,11 +20,8 @@ export function ForumRoutes({ onLogout }: { readonly onLogout: () => void }) {
 
   return (
     <Routes>
-      <Route path="/" element={<ThreadFeedPage client={client} title="时间线" mode="latest" />} />
-      <Route
-        path="/trend"
-        element={<ThreadFeedPage client={client} title="热门" mode="hottest" />}
-      />
+      <Route path="/" element={<ThreadFeedPage client={client} mode="latest" />} />
+      <Route path="/trend" element={<ThreadFeedPage client={client} mode="hottest" />} />
       <Route path="/search" element={<SearchPage client={client} />} />
       <Route path="/boards" element={<BoardsPage client={client} />} />
       <Route path="/new" element={<NewThreadPage client={client} />} />
@@ -50,16 +46,12 @@ export function ForumRoutes({ onLogout }: { readonly onLogout: () => void }) {
 
 function CategoryRoute({ client }: { readonly client: TreeHoleClient }) {
   const { id = '' } = useParams();
-  const categories = useCategories(client);
-  const categoryName = categories.data?.find((category) => category.id === id)?.name || id;
-  return <ThreadFeedPage client={client} title={categoryName} mode="latest" categoryId={id} />;
+  return <ThreadFeedPage client={client} mode="latest" categoryId={id} />;
 }
 
 function TagRoute({ client }: { readonly client: TreeHoleClient }) {
   const { id = '' } = useParams();
-  const tags = useBrowsableTags(client);
-  const tagName = tags.data?.find((tag) => tag.id === id)?.name || id;
-  return <ThreadFeedPage client={client} title={tagName} mode="latest" tagId={id} />;
+  return <ThreadFeedPage client={client} mode="latest" tagId={id} />;
 }
 
 function ThreadRoute({ client }: { readonly client: TreeHoleClient }) {

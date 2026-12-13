@@ -15,8 +15,8 @@ export function BoardsPage({ client }: { readonly client: TreeHoleClient }) {
   return (
     <section className="space-y-8">
       <header>
-        <h2 className="text-[22px] font-semibold tracking-tight text-ink">板块</h2>
-        <p className="mt-1 text-sm text-ink-muted">按板块或标签浏览主题。</p>
+        <h2 className="hidden text-[22px] font-semibold tracking-tight text-ink lg:block">板块</h2>
+        <p className="text-[13px] text-ink-muted lg:mt-1 lg:text-sm">按板块或标签浏览主题。</p>
       </header>
 
       <section aria-label="板块目录" className="space-y-3">
@@ -29,9 +29,9 @@ export function BoardsPage({ client }: { readonly client: TreeHoleClient }) {
         ) : null}
         {categories.data && categories.data.length === 0 ? <EmptyState label="暂无板块。" /> : null}
         {categories.data && categories.data.length > 0 ? (
-          <ul className="m-0 divide-y divide-line border-y border-line p-0">
+          <ul className="m-0 grid list-none gap-x-8 border-t border-line p-0 lg:grid-cols-2">
             {categories.data.map((category) => (
-              <li key={category.id} className="list-none">
+              <li key={category.id} className="list-none border-b border-line">
                 <Link
                   to={`/category/${category.id}`}
                   className="flex min-h-12 items-center gap-3 px-1 text-[15px] text-ink transition-colors hover:bg-surface-muted"
@@ -39,14 +39,11 @@ export function BoardsPage({ client }: { readonly client: TreeHoleClient }) {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'size-2.5 shrink-0 rounded-full',
+                      'h-5 w-[3px] shrink-0 rounded-full',
                       categoryMarkerClass(category.id),
                     )}
                   />
                   <span className="min-w-0 flex-1 truncate">{category.name || category.id}</span>
-                  <span className="shrink-0 font-mono text-xs tabular-nums text-ink-subtle">
-                    /{category.id}
-                  </span>
                   <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-ink-subtle" />
                 </Link>
               </li>
