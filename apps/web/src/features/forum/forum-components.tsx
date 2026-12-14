@@ -87,22 +87,23 @@ export function ThreadListCard({ thread, preferences }: ThreadListCardProps) {
                 {thread.preview || thread.content}
               </p>
             ) : null}
-            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              {thread.categoryName ? (
-                <span className="flex min-w-0 items-center gap-1.5 text-[11.5px] text-ink-muted">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'size-2 shrink-0 rounded-full',
-                      categoryMarkerClass(thread.categoryId),
-                    )}
-                  />
-                  <span className="truncate">{thread.categoryName}</span>
-                </span>
-              ) : (
-                <span />
-              )}
-              <p className="m-0 flex items-center gap-1.5 whitespace-nowrap text-xs tabular-nums text-ink-subtle lg:@xl:hidden">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-ink-muted empty:hidden">
+                {thread.categoryName && (
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'size-2 shrink-0 rounded-full',
+                        categoryMarkerClass(thread.categoryId),
+                      )}
+                    />
+                    <span className="truncate">{thread.categoryName}</span>
+                  </span>
+                )}
+                <ThreadTags tags={thread.tags} />
+              </div>
+              <p className="m-0 ml-auto flex items-center gap-1.5 whitespace-nowrap text-xs tabular-nums text-ink-subtle lg:@xl:hidden">
                 <span>{thread.replyCount} 回复</span>
                 <span aria-hidden="true">·</span>
                 <span>{thread.viewCount} 浏览</span>
@@ -156,6 +157,15 @@ export function ThreadList({ threads, keyPrefix, preferences }: ThreadListProps)
       </ul>
     </div>
   );
+}
+
+export function ThreadTags({ tags }: { readonly tags: ThreadView['tags'] }) {
+  return tags.map((tag) => (
+    <span key={tag.id} className="inline-flex min-w-0 items-center gap-1.5 text-ink-muted">
+      <span aria-hidden="true" className="size-2 shrink-0 bg-ink-subtle/70" />
+      <span className="truncate">{tag.name}</span>
+    </span>
+  ));
 }
 
 export function ThreadCategoryLabel({

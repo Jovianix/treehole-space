@@ -32,6 +32,7 @@ import {
   ThreadList,
   ThreadReplyList,
   ThreadStats,
+  ThreadTags,
 } from './features/forum/forum-components';
 import { EmptyState, LoadingState, RequestError } from './shared/ui/async-state';
 import { cn } from './shared/lib/cn';
@@ -263,12 +264,15 @@ export function ThreadPage({
                   {thread.data.title || `主题 ${thread.data.id || threadId}`}
                 </span>
               </h2>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                 <ThreadCategoryLabel
                   categoryId={thread.data.categoryId}
                   categoryName={thread.data.categoryName}
                 />
-                <span className="text-xs tabular-nums text-ink-subtle">主题 #{thread.data.id}</span>
+                <ThreadTags tags={thread.data.tags} />
+                <span className="ml-auto whitespace-nowrap tabular-nums text-ink-subtle">
+                  主题 #{thread.data.id}
+                </span>
               </div>
             </header>
             <div className="pt-4">

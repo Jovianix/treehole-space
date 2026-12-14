@@ -10,7 +10,7 @@ import { categoryMarkerClass } from '../../shared/category-colors';
 import { cn } from '../../shared/lib/cn';
 import { parseThreadShortcut, type ParsedThreadShortcut } from '../../shared/links';
 import { RequestError } from '../../shared/ui/async-state';
-import { ThreadList } from './forum-components';
+import { ThreadList, ThreadTags } from './forum-components';
 import { ReadingContent, readingPreferences, threadNotice } from './reading';
 
 export function SearchPopover({ client }: { readonly client: TreeHoleClient }) {
@@ -172,12 +172,7 @@ function ThreadPreview({ thread, floor }: { thread: ThreadView; floor?: number }
             {thread.categoryName}
           </span>
         )}
-        {thread.tags.map((tag) => (
-          <span key={tag.id} className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="size-2 bg-ink-subtle/70" />
-            {tag.name}
-          </span>
-        ))}
+        <ThreadTags tags={thread.tags} />
         {floor !== undefined && <span className="ml-auto">第 {floor} 楼</span>}
       </div>
       {summary && (
