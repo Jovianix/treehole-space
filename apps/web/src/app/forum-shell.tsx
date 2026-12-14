@@ -149,6 +149,7 @@ function usePageMeta(): { title: string; back: boolean } {
 
   if (pathname === '/boards') return { title: '板块', back: false };
   if (pathname === '/notifications') return { title: '通知', back: false };
+  if (pathname === '/tools/rsa') return { title: 'RSA 工具', back: false };
   if (pathname === '/me') return { title: '我的', back: false };
   if (pathname === '/new') return { title: '发帖', back: true };
   if (pathname.startsWith('/thread/')) return { title: '主题', back: true };
@@ -316,6 +317,7 @@ function ComposeFab() {
     pathname === '/new' ||
     pathname.startsWith('/thread/') ||
     pathname.startsWith('/me') ||
+    pathname === '/tools/rsa' ||
     pathname === '/notifications';
 
   if (hidden) return null;

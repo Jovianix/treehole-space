@@ -8,7 +8,7 @@ import { useIsDesktop } from '../../shared/lib/use-media-query';
 import { BottomSheet } from '../../shared/ui/bottom-sheet';
 import { Button } from '../../shared/ui/button';
 import { formControlClass } from '../../shared/ui/form-controls';
-import { useCopyText } from './rsa-clipboard';
+import { useCopyText } from '../../shared/ui/use-copy-text';
 import {
   decryptWithPrivateKey,
   encryptWithPublicKey,
@@ -22,7 +22,7 @@ import {
 } from './rsa-crypto';
 import { useRsaKeys } from './rsa-store';
 
-function ResponsiveDialog({
+export function ResponsiveDialog({
   open,
   title,
   onClose,
@@ -34,6 +34,20 @@ function ResponsiveDialog({
   readonly children: ReactNode;
 }) {
   const isDesktop = useIsDesktop();
+
+  useEffect(() => {
+    if (!open || !isDesktop) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose();
+    }
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [open, isDesktop, onClose]);
 
   if (!open) return null;
   if (!isDesktop) {

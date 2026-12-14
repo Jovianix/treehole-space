@@ -34,37 +34,12 @@ import { buildThreadUrl } from './shared/links';
 import { RequestError } from './shared/ui/async-state';
 import { Button } from './shared/ui/button';
 import { useConfirm } from './shared/ui/confirm-sheet';
-import { useToast } from './shared/ui/toast';
+import { useCopyText } from './shared/ui/use-copy-text';
 import {
   useDeletePost,
   useDeleteThread,
   usePutReport,
 } from './features/moderation/moderation-data';
-
-function useCopyText() {
-  const toast = useToast();
-  return async (label: string, text: string) => {
-    // The LAN dev server runs over HTTP, where the Clipboard API is unavailable.
-    if (!window.isSecureContext) {
-      const field = document.createElement('textarea');
-      field.value = text;
-      field.readOnly = true;
-      field.style.cssText = 'position:fixed;top:0;opacity:0';
-      document.body.append(field);
-      field.select();
-      const copied = document.execCommand('copy');
-      field.remove();
-      toast(copied ? label + '已复制。' : '复制失败，请检查浏览器剪贴板权限。');
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      toast(label + '已复制。');
-    } catch {
-      toast('复制失败，请检查浏览器剪贴板权限。');
-    }
-  };
-}
 
 export function useThreadActions(client: TreeHoleClient, threadId: string) {
   const navigate = useNavigate();
@@ -273,7 +248,7 @@ export function ThreadFooter({
             className={actionClass}
             aria-label="复制链接"
             title="复制链接"
-            onClick={() => void copyText('链接', buildThreadUrl(thread.id))}
+            onClick={() => void copyText(buildThreadUrl(thread.id), '链接')}
           >
             <Link2 size={17} aria-hidden="true" />
             <span className="hidden text-[13.5px] sm:inline">复制链接</span>
@@ -559,7 +534,7 @@ function CopyLinkButton({ threadId, floor }: { readonly threadId: string; readon
       aria-label={`复制${label}`}
       title={`复制${label}`}
       disabled={!threadId}
-      onClick={() => void copyText(label, buildThreadUrl(threadId, floor))}
+      onClick={() => void copyText(buildThreadUrl(threadId, floor), label)}
       className="inline-flex size-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       <Link2 size={19} aria-hidden="true" />
