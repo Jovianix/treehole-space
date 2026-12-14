@@ -394,16 +394,16 @@ export function PostCard({ post, index = 0, showThreadLink = false }: PostCardPr
   const identityName = post.identityName || '未知身份';
 
   return (
-    <article className="relative py-4">
+    <article className="relative py-3">
       {showThreadLink && post.threadId ? (
         <Link
           to={`/thread/${post.threadId}${post.floor && post.floor !== '0' ? '?floor=' + post.floor : ''}`}
           aria-label={threadTitle}
-          className="absolute inset-0 z-10 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         />
       ) : null}
-      <header className="flex items-start gap-3">
-        <h3 className="m-0 min-w-0 flex-1 truncate text-[13px] font-medium text-ink-muted">
+      <header className="flex items-baseline gap-3">
+        <h3 className="m-0 min-w-0 flex-1 line-clamp-2 break-words text-[15.5px] font-semibold leading-6 tracking-[-0.01em] text-ink lg:text-base">
           {threadTitle}
         </h3>
         <RelativeTime value={post.createdAt} />
@@ -413,11 +413,11 @@ export function PostCard({ post, index = 0, showThreadLink = false }: PostCardPr
       ) : (
         <ReadingContent notice={postNotice(post)} floor={post.floor}>
           <MarkdownContent
-            className="mt-1.5 text-[15px] leading-7 [&_[data-thread-portal]]:relative [&_[data-thread-portal]]:z-20"
+            className="mt-0.5 line-clamp-3 text-[13px] leading-5 text-ink-muted [&_[data-thread-portal]]:relative [&_[data-thread-portal]]:z-20"
             content={post.content || post.preview}
           />
           <RsaPublicKeyBar rawContent={post.content || post.preview} />
-          <div className="mt-2 flex items-center justify-between gap-3">
+          <div className="mt-1.5 flex items-center justify-between gap-3">
             <p className="m-0 min-w-0 truncate font-mono text-[11.5px] tabular-nums text-ink-subtle">
               # {floor} · {identityName}
             </p>
@@ -437,7 +437,7 @@ interface PostListProps {
 
 export function PostList({ posts, keyPrefix, showThreadLink = false }: PostListProps) {
   return (
-    <ol className="m-0 list-none divide-y divide-line border-y border-line p-0">
+    <ol className="m-0 list-none divide-y divide-line p-0">
       {posts.map((post, index) => (
         <li key={post.id || `${keyPrefix}-${index}`}>
           <PostCard post={post} index={index} showThreadLink={showThreadLink} />

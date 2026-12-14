@@ -12,6 +12,7 @@ import {
   NotificationsPage,
   PersonalPostsPage,
   PersonalThreadsPage,
+  ProfileLayout,
   ProfilePage,
 } from '../personal-pages';
 
@@ -30,18 +31,17 @@ export function ForumRoutes({ onLogout }: { readonly onLogout: () => void }) {
         <Route path="/boards" element={<BoardsPage client={client} />} />
         <Route path="/tools/rsa" element={<RsaToolPage />} />
         <Route path="/notifications" element={<NotificationsPage client={client} />} />
-        <Route path="/me" element={<ProfilePage client={client} onLogout={onLogout} />} />
-        <Route path="/me/settings" element={<SettingsPage client={client} />} />
-        <Route
-          path="/me/threads"
-          element={<PersonalThreadsPage client={client} mode="threads" />}
-        />
-        <Route path="/me/posts" element={<PersonalPostsPage client={client} />} />
-        <Route
-          path="/me/favorites"
-          element={<PersonalThreadsPage client={client} mode="favorites" />}
-        />
-        <Route path="/me/identities" element={<Navigate replace to="/me" />} />
+        <Route path="/me" element={<ProfileLayout client={client} />}>
+          <Route index element={<ProfilePage client={client} onLogout={onLogout} />} />
+          <Route path="threads" element={<PersonalThreadsPage client={client} mode="threads" />} />
+          <Route path="posts" element={<PersonalPostsPage client={client} />} />
+          <Route
+            path="favorites"
+            element={<PersonalThreadsPage client={client} mode="favorites" />}
+          />
+          <Route path="settings" element={<SettingsPage client={client} />} />
+          <Route path="identities" element={<Navigate replace to="/me" />} />
+        </Route>
         <Route path="/category/:id" element={<CategoryRoute client={client} />} />
         <Route path="/tag/:id" element={<TagRoute client={client} />} />
         <Route path="/thread/:id" element={<ThreadRoute client={client} />} />

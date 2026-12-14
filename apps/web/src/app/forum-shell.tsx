@@ -150,13 +150,8 @@ function usePageMeta(): { title: string; back: boolean } {
   if (pathname === '/boards') return { title: '板块', back: false };
   if (pathname === '/notifications') return { title: '通知', back: false };
   if (pathname === '/tools/rsa') return { title: 'RSA 工具', back: false };
-  if (pathname === '/me') return { title: '我的', back: false };
   if (pathname === '/new') return { title: '发帖', back: true };
   if (pathname.startsWith('/thread/')) return { title: '主题', back: true };
-  if (pathname === '/me/settings') return { title: '个人设置', back: true };
-  if (pathname === '/me/threads') return { title: '我的发帖', back: true };
-  if (pathname === '/me/posts') return { title: '我的回复', back: true };
-  if (pathname === '/me/favorites') return { title: '我的收藏', back: true };
   if (pathname.startsWith('/category/')) return { title: '板块', back: true };
   return { title: '亦可赛艇', back: false };
 }
@@ -259,8 +254,8 @@ function Sidebar() {
         </RailLink>
       </nav>
 
-      <section aria-label="身份管理" className="mx-2.5 my-3 border-t border-line pt-3">
-        <IdentityManagement client={client} compact />
+      <section aria-label="身份管理" className="mx-2.5 my-3 border-t border-line pt-3 pr-1 pl-2.5">
+        <IdentityManagement client={client} />
       </section>
       <div className="mx-2.5 flex shrink-0 items-center justify-between border-t border-line pt-3 pr-1 pl-2.5">
         <h3 className="m-0 text-sm font-semibold text-ink">显示模式</h3>
@@ -268,7 +263,7 @@ function Sidebar() {
       </div>
 
       <div className="sticky bottom-0 mt-auto flex shrink-0 justify-center bg-canvas px-3 pt-3 pb-[calc(0.75rem_+_env(safe-area-inset-bottom))]">
-        <CheckInButton placement="sidebar" />
+        <CheckInButton />
       </div>
     </aside>
   );

@@ -5,7 +5,6 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useForumClient } from '../../app/forum-client-context';
 import { describeRequestError } from '../../errors';
 import { useProfile, useProfileWritePending } from '../../forum-data';
-import { cn } from '../../shared/lib/cn';
 import { Button } from '../../shared/ui/button';
 import { useToast } from '../../shared/ui/toast';
 import { checkInDay, submitCheckIn } from './settings-data';
@@ -92,23 +91,19 @@ export function DailyCheckInProvider({ children }: { readonly children: ReactNod
   );
 }
 
-export function CheckInButton({ placement }: { readonly placement: 'sidebar' | 'profile' }) {
+export function CheckInButton() {
   const { checkedIn, disabled, retry } = useContext(CheckInContext)!;
   const label = checkedIn ? '已签到' : '签到';
   return (
     <Button
       type="button"
       variant="primary"
-      size={placement === 'profile' ? 'sm' : 'md'}
       aria-label={label}
       disabled={disabled}
-      className={cn(
-        placement === 'sidebar' && 'w-full text-sm',
-        'disabled:border-transparent disabled:bg-brand/15 disabled:text-brand-strong disabled:shadow-none disabled:opacity-100',
-      )}
+      className="w-full text-sm disabled:border-transparent disabled:bg-brand/15 disabled:text-brand-strong disabled:shadow-none disabled:opacity-100"
       onClick={retry}
     >
-      {placement !== 'profile' && <Fish size={19} aria-hidden="true" />}
+      <Fish size={19} aria-hidden="true" />
       {label}
     </Button>
   );

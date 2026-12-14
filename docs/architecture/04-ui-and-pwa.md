@@ -27,15 +27,15 @@
 | `/new` | 发主题 |
 | `/tools/rsa` | RSA 工具 |
 | `/notifications` | 通知 |
-| `/me` | 我的 |
-| `/me/settings` | 设置 |
-| `/me/threads` | 我的主题 |
-| `/me/posts` | 我的回帖 |
-| `/me/favorites` | 我的收藏 |
+| `/me` | 我的 · 总结 |
+| `/me/threads` | 我的发帖 |
+| `/me/posts` | 我的回复 |
+| `/me/favorites` | 收藏 |
+| `/me/settings` | 偏好设置 |
 | `/category/:id`、`/tag/:id` | 分类 / 标签信息流 |
 | `/thread/:id` | 主题详情，支持 `?floor=` |
 
-`/me/identities` 重定向到 `/me`，身份管理已并入个人页。未匹配路径显示 404 页面。
+「我的」各页共用标题与导航，账号默认打码。总结页包含统计信息、RSA 工具入口、身份管理和退出登录。`/me/identities` 重定向到 `/me`。未匹配路径显示 404 页面。
 
 ## 交互细节
 

@@ -1,14 +1,14 @@
-import { ArrowLeft, RefreshCw, X } from 'lucide-react';
+import { Plus, RefreshCw, X } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { CategoryView, TagView, TreeHoleClient } from '@treehole/api';
 import type { model } from '@treehole/proto';
 
 import { useAllTags, useCategories, useProfileWritePending } from '../../forum-data';
+import { cn } from '../../shared/lib/cn';
 import { Button } from '../../shared/ui/button';
 import { useConfirm } from '../../shared/ui/confirm-sheet';
 import { ToggleField, formControlClass } from '../../shared/ui/form-controls';
-import { LoadingState, RequestError } from '../../shared/ui/async-state';
+import { RequestError } from '../../shared/ui/async-state';
 import {
   readFilteredIds,
   readFilteredWords,
@@ -27,45 +27,9 @@ export function SettingsPage({ client }: { readonly client: TreeHoleClient }) {
   const writing = useProfileWritePending();
   const busy = writing || profile.isFetching;
   return (
-    <section className="space-y-5">
-      <Link
-        to="/me"
-        className="inline-flex items-center gap-1.5 text-[13px] text-ink-muted transition-colors hover:text-ink"
-      >
-        <ArrowLeft size={14} aria-hidden="true" />
-        返回我的
-      </Link>
-      <header>
-        <h2 className="m-0 text-[22px] font-semibold tracking-tight text-ink">个人设置</h2>
-        <p className="mt-1 text-[13px] text-ink-muted">让这里更适合你。调整后，记得保存设置。</p>
-      </header>
-      {profile.isFetching ? <LoadingState label="读取当前设置中…" /> : null}
-      {save.isPending ? <LoadingState label="保存设置并读取结果中…" /> : null}
-      {profile.isError ? <RequestError error={profile.error} /> : null}
-      {save.isError ? <RequestError error={save.error} /> : null}
-      {save.isSuccess ? (
-        <p role="status" className="m-0 text-xs text-ink-muted">
-          {profile.isError
-            ? '保存成功，但读回失败，请重新读取确认。'
-            : '保存成功，表单已显示重新读取的设置。'}
-        </p>
-      ) : null}
-      {profile.data ? (
-        <SettingsForm
-          key={profile.dataUpdatedAt}
-          setting={profile.data.setting ?? {}}
-          disabled={busy || profile.isError}
-          categories={categories.data}
-          tags={tags.data}
-          onSave={(changes) => save.mutate(changes)}
-        />
-      ) : null}
-      {categories.isPending || tags.isPending ? (
-        <LoadingState label="读取板块与标签目录中…" />
-      ) : null}
-      {categories.isError ? <RequestError error={categories.error} /> : null}
-      {tags.isError ? <RequestError error={tags.error} /> : null}
-      <div className="border-t border-line pt-4">
+    <section aria-label="偏好设置" className="pt-3">
+      <header className="flex items-center justify-between">
+        <h3 className="text-[15px] font-semibold text-ink">显示偏好</h3>
         <button
           type="button"
           disabled={busy || categories.isFetching || tags.isFetching}
@@ -81,12 +45,33 @@ export function SettingsPage({ client }: { readonly client: TreeHoleClient }) {
             void categories.refetch();
             void tags.refetch();
           }}
-          className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
+          aria-label="重新读取设置与目录"
+          title="重新读取设置与目录"
+          className="inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
         >
-          <RefreshCw size={13} aria-hidden="true" />
-          重新读取设置与目录
+          <RefreshCw size={16} aria-hidden="true" />
         </button>
-      </div>
+      </header>
+      {profile.isError && <RequestError error={profile.error} />}
+      {save.isSuccess && profile.isError && (
+        <p role="status" className="text-sm text-ink-muted">
+          设置已保存，请重新读取以确认。
+        </p>
+      )}
+      {categories.isError && <RequestError error={categories.error} />}
+      {tags.isError && <RequestError error={tags.error} />}
+      {profile.data && (
+        <SettingsForm
+          key={profile.dataUpdatedAt}
+          setting={profile.data.setting ?? {}}
+          disabled={busy || profile.isError}
+          categories={categories.data}
+          tags={tags.data}
+          onSave={(changes) => save.mutate(changes)}
+          saveError={save.error}
+          saved={save.isSuccess && !profile.isError}
+        />
+      )}
     </section>
   );
 }
@@ -103,11 +88,15 @@ function SettingsForm({
   categories,
   tags,
   onSave,
+  saveError,
+  saved,
 }: {
   readonly setting: model.Setting.$Properties;
   readonly disabled: boolean;
   readonly categories: readonly CategoryView[] | undefined;
   readonly tags: readonly TagView[] | undefined;
+  readonly saveError: Error | null;
+  readonly saved: boolean;
   readonly onSave: (changes: SettingChanges) => void;
 }) {
   const [changes, setChanges] = useState<SettingChanges>({});
@@ -116,21 +105,20 @@ function SettingsForm({
   const words = readFilteredWords(current.filteredWords);
   const categoryIds = readFilteredIds(current.filteredCategoryIds);
   const tagIds = readFilteredIds(current.filteredTagIds);
+  const edited = Object.keys(changes).length > 0;
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (!disabled && Object.keys(changes).length > 0) onSave(changes);
+        if (!disabled && edited) onSave(changes);
       }}
     >
-      <fieldset disabled={disabled} className="space-y-6">
-        <section className="space-y-1 border-t border-line pt-4" aria-label="显示偏好">
-          <h3 className="m-0 pb-1 text-[14px] font-semibold text-ink">显示偏好</h3>
+      <fieldset disabled={disabled} className="min-w-0 divide-y divide-line">
+        <section className="pb-3" aria-label="显示偏好">
           {displaySwitches.map(([field, label]) => (
             <ToggleField
               key={field}
               label={label}
-              description={current[field] == null ? '尚未设置' : undefined}
               checked={current[field]?.value ?? false}
               onChange={(value) =>
                 setChanges((previous) => ({ ...previous, [field]: value ? { value: true } : {} }))
@@ -138,19 +126,26 @@ function SettingsForm({
             />
           ))}
         </section>
-        <section className="space-y-3 border-t border-line pt-4" aria-label="屏蔽词">
-          <h3 className="m-0 text-[14px] font-semibold text-ink">
-            屏蔽词{words ? `（${words.length}/10）` : ''}
+        <section className="space-y-3 py-5" aria-label="屏蔽词">
+          <h3 className="text-[15px] font-semibold text-ink">
+            屏蔽词
+            {words && (
+              <span className="ml-2 text-xs font-normal tabular-nums text-ink-subtle">
+                {words.length}/10
+              </span>
+            )}
           </h3>
           {words ? (
             <>
-              <ul className="m-0 flex flex-wrap gap-1.5 p-0">
+              <ul className="flex flex-wrap gap-1.5 empty:hidden">
                 {words.map((item, index) => (
                   <li
                     key={`${index}:${item}`}
-                    className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-surface-muted py-0.5 pl-2.5 pr-0.5 text-xs"
+                    className="inline-flex max-w-full items-center gap-0.5 rounded-md bg-brand-soft py-0.5 pl-2.5 pr-0.5 text-[13px]"
                   >
-                    <span className="min-w-0 whitespace-pre-wrap break-all text-ink">{item}</span>
+                    <span className="min-w-0 whitespace-pre-wrap break-all text-brand-strong">
+                      {item}
+                    </span>
                     <button
                       type="button"
                       aria-label={`移除屏蔽词 ${item}`}
@@ -167,11 +162,11 @@ function SettingsForm({
                   </li>
                 ))}
               </ul>
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="flex items-center gap-2">
                 <input
                   aria-label="新屏蔽词"
-                  className={formControlClass}
-                  placeholder="添加你不想看到的关键词"
+                  className={cn(formControlClass, 'h-10 rounded-lg px-3')}
+                  placeholder="输入屏蔽词"
                   value={word}
                   onChange={(event) => setWord(event.target.value)}
                 />
@@ -186,12 +181,10 @@ function SettingsForm({
                     setWord('');
                   }}
                 >
-                  添加屏蔽词
+                  <Plus size={16} aria-hidden="true" />
+                  添加
                 </Button>
               </div>
-              {words.length === 0 ? (
-                <p className="m-0 text-xs text-ink-subtle">还没有屏蔽词。</p>
-              ) : null}
               {words.includes(word) ? (
                 <p className="m-0 text-xs text-ink-muted">已有该屏蔽词。</p>
               ) : null}
@@ -202,9 +195,11 @@ function SettingsForm({
             </p>
           )}
         </section>
-        <section className="space-y-3 border-t border-line pt-4" aria-label="自定义时间线">
-          <h3 className="m-0 text-[14px] font-semibold text-ink">自定义时间线</h3>
-          <p className="m-0 text-xs text-ink-muted">勾选表示允许在时间线中显示。</p>
+        <section className="space-y-3 py-5" aria-label="自定义时间线">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h3 className="text-[15px] font-semibold text-ink">自定义时间线</h3>
+            <p className="text-xs text-ink-subtle">开启后在时间线中显示</p>
+          </div>
           <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
             <TimelineOptions
               label="板块"
@@ -227,7 +222,13 @@ function SettingsForm({
             />
           </div>
         </section>
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
+        {saveError && <RequestError error={saveError} />}
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-4">
+          {saved && !edited && (
+            <p role="status" className="mr-auto text-[13px] text-success">
+              设置已保存
+            </p>
+          )}
           <Button
             type="button"
             variant="ghost"
@@ -238,7 +239,7 @@ function SettingsForm({
           >
             取消编辑
           </Button>
-          <Button type="submit" variant="primary" disabled={Object.keys(changes).length === 0}>
+          <Button type="submit" variant="primary" disabled={!edited}>
             保存设置
           </Button>
         </div>
@@ -259,8 +260,8 @@ function TimelineOptions({
   readonly onChange: (ids: readonly string[]) => void;
 }) {
   return (
-    <fieldset className="min-w-0 divide-y divide-line">
-      <legend className="mb-1 text-xs font-medium text-ink-subtle">{label}</legend>
+    <fieldset className="min-w-0">
+      <legend className="text-[13px] font-medium text-ink-muted">{label}</legend>
       {excluded === null ? (
         <p role="alert" className="m-0 text-xs text-danger">
           无法解析当前排除列表，保存其他设置时会保留原内容。
