@@ -2,22 +2,19 @@ import { useEffect, useState, type ReactNode } from 'react';
 import {
   Bell,
   ChevronLeft,
-  Hash,
   Home,
   KeyRound,
-  LayoutGrid,
-  PanelLeft,
-  PanelLeftClose,
+  Menu,
   PenLine,
-  Search,
-  TrendingUp,
+  Settings,
   UserRound,
 } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 
-import { useBrowsableTags, useCategories, useUnreadNotificationCount } from '../forum-data';
-import { describeRequestError } from '../errors';
-import { categoryMarkerClass } from '../shared/category-colors';
+import { useUnreadNotificationCount } from '../forum-data';
+import { SearchPopover } from '../features/forum/search-popover';
+import { IdentityManagement } from '../features/settings/identity-management';
+import { CheckInButton } from '../features/settings/daily-check-in';
 import { cn } from '../shared/lib/cn';
 import { ThemeSwitcher } from '../shared/ui/theme-switcher';
 import { useForumClient } from './forum-client-context';
@@ -30,11 +27,10 @@ interface ForumShellProps {
 }
 
 export function ForumShell({ onLogout }: ForumShellProps) {
-  const { isOpen, toggle } = useRailState();
-  const { title, back } = usePageMeta();
+  const { isOpen, mobileOpen, toggle } = useRailState();
 
   return (
-    <div className="min-h-dvh bg-canvas">
+    <div className="min-h-dvh bg-canvas pt-(--header-height) [--header-height:calc(56px_+_env(safe-area-inset-top))]">
       <a
         href="#main-content"
         className="sr-only rounded-lg bg-surface px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60]"
@@ -42,32 +38,40 @@ export function ForumShell({ onLogout }: ForumShellProps) {
         跳到主要内容
       </a>
 
-      <DesktopRail isOpen={isOpen} onToggle={toggle} />
-      <MobileTopBar title={title} back={back} />
+      <ForumHeader isOpen={isOpen} mobileOpen={mobileOpen} onToggle={toggle} />
+      {mobileOpen && (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="关闭侧栏"
+          onClick={toggle}
+          className="fixed inset-x-0 bottom-0 top-(--header-height) z-[43] touch-none bg-black/25 lg:hidden"
+        />
+      )}
+      {isOpen && <Sidebar />}
 
       <div
-        className={cn('lg:transition-[padding] lg:duration-200', isOpen ? 'lg:pl-58' : 'lg:pl-18')}
+        inert={mobileOpen}
+        className={cn(
+          mobileOpen && 'isolate',
+          'pb-[var(--composer-height,0px)]',
+          isOpen && 'lg:pl-58',
+        )}
       >
         <main
           id="main-content"
-          className="mx-auto w-full max-w-[720px] px-4 pb-[calc(84px_+_env(safe-area-inset-bottom))] pt-[calc(52px_+_env(safe-area-inset-top))] lg:px-6 lg:pb-20 lg:pt-8"
+          className="mx-auto w-full max-w-[780px] px-4 pb-[calc(12px_+_env(safe-area-inset-bottom))] pt-3 lg:px-6 lg:py-5"
         >
           <RefreshNotice />
           <h1 className="sr-only">亦可赛艇论坛</h1>
           <ForumRoutes onLogout={onLogout} />
         </main>
+        <ComposeFab />
       </div>
-
-      <MobileTabBar />
-      <ComposeFab />
     </div>
   );
 }
 
-/**
- * The desktop rail collapses to an icon strip; the open/closed choice keeps
- * using the persisted sidebar preference rather than a fresh local state.
- */
 function useRailState() {
   const initialIsDesktop = getIsDesktop();
   const [isDesktop, setIsDesktop] = useState(initialIsDesktop);
@@ -99,7 +103,30 @@ function useRailState() {
     persistSidebarOpen(isDesktop, isOpen, getSidebarStorage());
   }, [isDesktop, isOpen]);
 
-  return { isOpen: isDesktop && isOpen, toggle: () => setIsOpen((open) => !open) };
+  const { key } = useLocation();
+  useEffect(() => {
+    if (!isDesktop) setIsOpen(false);
+  }, [key, isDesktop]);
+
+  const mobileOpen = !isDesktop && isOpen;
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || document.querySelector('[aria-modal="true"]')) return;
+      setIsOpen(false);
+      document.getElementById('sidebar-toggle')?.focus();
+    }
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [mobileOpen]);
+
+  return { isOpen, mobileOpen, toggle: () => setIsOpen((open) => !open) };
 }
 
 function getIsDesktop(): boolean {
@@ -120,193 +147,123 @@ function getSidebarStorage(): Storage | undefined {
 function usePageMeta(): { title: string; back: boolean } {
   const { pathname } = useLocation();
 
-  if (pathname === '/') return { title: '时间线', back: false };
-  if (pathname === '/trend') return { title: '热门', back: false };
-  if (pathname === '/search') return { title: '搜索', back: false };
   if (pathname === '/boards') return { title: '板块', back: false };
   if (pathname === '/notifications') return { title: '通知', back: false };
-  if (pathname === '/me') return { title: '我的', back: false };
+  if (pathname === '/tools/rsa') return { title: 'RSA 工具', back: false };
   if (pathname === '/new') return { title: '发帖', back: true };
   if (pathname.startsWith('/thread/')) return { title: '主题', back: true };
-  if (pathname === '/me/settings') return { title: '个人设置', back: true };
-  if (pathname === '/me/threads') return { title: '我的发帖', back: true };
-  if (pathname === '/me/posts') return { title: '我的回复', back: true };
-  if (pathname === '/me/favorites') return { title: '我的收藏', back: true };
   if (pathname.startsWith('/category/')) return { title: '板块', back: true };
-  if (pathname.startsWith('/tag/')) return { title: '标签', back: true };
   return { title: '亦可赛艇', back: false };
 }
 
-function DesktopRail({
+function ForumHeader({
   isOpen,
+  mobileOpen,
   onToggle,
 }: {
   readonly isOpen: boolean;
+  readonly mobileOpen: boolean;
   readonly onToggle: () => void;
 }) {
+  const { title, back } = usePageMeta();
+  const navigate = useNavigate();
+  const location = useLocation();
   const client = useForumClient();
-  const categories = useCategories(client);
-  const tags = useBrowsableTags(client);
-  const unread = useUnreadNotificationCount(client);
-  const unreadCount = unread.data && unread.data !== '0' ? unread.data : undefined;
+
+  return (
+    <header className="fixed inset-x-0 top-0 z-[46] flex h-(--header-height) items-center justify-between border-b border-line bg-canvas px-3 pt-[env(safe-area-inset-top)] lg:px-5">
+      {back ? (
+        <div className="flex items-center gap-1 lg:hidden">
+          <button
+            type="button"
+            aria-label="返回"
+            onClick={() => {
+              if (window.history.length > 1) navigate(-1);
+              else navigate('/');
+            }}
+            className="inline-flex size-9 items-center justify-center rounded-lg text-ink-muted transition-colors active:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            <ChevronLeft size={22} aria-hidden="true" />
+          </button>
+          <span className="font-semibold tracking-tight">{title}</span>
+        </div>
+      ) : null}
+      <Link
+        to="/"
+        aria-label="亦可赛艇首页"
+        className={cn(
+          'flex items-center gap-2.5 rounded-lg font-semibold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:text-[17px]',
+          back && 'hidden lg:flex',
+        )}
+      >
+        <img src="/icons/treehole-96.png" alt="" className="size-8" />
+        <span className="hidden lg:inline">亦可赛艇</span>
+        <span className="lg:hidden">{title}</span>
+      </Link>
+      <nav aria-label="顶部导航" className="flex items-center gap-1 lg:gap-2">
+        <SearchPopover
+          key={location.key}
+          client={client}
+          onOpen={mobileOpen ? onToggle : undefined}
+        />
+        <button
+          id="sidebar-toggle"
+          type="button"
+          aria-label="切换侧栏"
+          title="切换侧栏"
+          aria-controls={isOpen ? 'forum-sidebar' : undefined}
+          aria-expanded={isOpen}
+          onClick={onToggle}
+          className="inline-flex size-10 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          <Menu size={23} strokeWidth={2.5} aria-hidden="true" />
+        </button>
+      </nav>
+    </header>
+  );
+}
+
+function Sidebar() {
+  const client = useForumClient();
+  const { data: unreadCount } = useUnreadNotificationCount(client);
 
   return (
     <aside
-      className={cn(
-        'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-canvas lg:flex',
-        isOpen ? 'w-58' : 'w-18',
-      )}
+      id="forum-sidebar"
+      className="fixed bottom-0 left-0 top-(--header-height) z-[44] flex w-58 flex-col overflow-y-auto overscroll-contain border-r border-line bg-canvas pt-4 shadow-xl lg:bottom-[var(--composer-height,0px)] lg:z-40 lg:shadow-none"
     >
-      <div
-        className={cn('flex h-14 shrink-0 items-center', isOpen ? 'px-4' : 'justify-center px-2')}
-      >
-        <Link
-          to="/"
-          aria-label="亦可赛艇首页"
-          className="flex min-w-0 items-center gap-2.5 text-ink hover:text-ink"
-        >
-          <img
-            src="/icons/treehole-96.png"
-            alt=""
-            aria-hidden="true"
-            className="size-7 shrink-0 object-contain"
-          />
-          {isOpen ? (
-            <span className="truncate text-[15px] font-semibold tracking-tight">亦可赛艇</span>
-          ) : null}
-        </Link>
-      </div>
-
-      <nav aria-label="主导航" className={cn('shrink-0 space-y-0.5', isOpen ? 'px-2.5' : 'px-2')}>
-        <RailLink to="/" icon={<Home size={19} aria-hidden="true" />} collapsed={!isOpen}>
+      <nav aria-label="主导航" className="space-y-0.5 px-2.5">
+        <RailLink to="/" icon={<Home size={19} aria-hidden="true" />}>
           时间线
         </RailLink>
-        <RailLink
-          to="/trend"
-          icon={<TrendingUp size={19} aria-hidden="true" />}
-          collapsed={!isOpen}
-        >
-          热门
+        <RailLink to="/tools/rsa" icon={<KeyRound size={19} aria-hidden="true" />}>
+          RSA 工具
         </RailLink>
-        <RailLink to="/search" icon={<Search size={19} aria-hidden="true" />} collapsed={!isOpen}>
-          搜索
+        <RailLink to="/me" icon={<UserRound size={19} aria-hidden="true" />}>
+          我的
+        </RailLink>
+        <RailLink to="/me/settings" icon={<Settings size={19} aria-hidden="true" />}>
+          偏好设置
         </RailLink>
         <RailLink
           to="/notifications"
           icon={<Bell size={19} aria-hidden="true" />}
-          collapsed={!isOpen}
           badge={unreadCount}
         >
           通知
         </RailLink>
-        <RailLink to="/me" icon={<UserRound size={19} aria-hidden="true" />} collapsed={!isOpen}>
-          我的
-        </RailLink>
       </nav>
 
-      <div className={cn('mt-3 shrink-0', isOpen ? 'px-3' : 'px-2')}>
-        <Link
-          to="/new"
-          aria-label="发帖"
-          title="发帖"
-          className={cn(
-            'inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-brand text-[13.5px] font-medium text-white transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-canvas',
-            !isOpen && 'px-0',
-          )}
-        >
-          <PenLine size={17} aria-hidden="true" className="shrink-0" />
-          {isOpen ? <span>发帖</span> : null}
-        </Link>
+      <section aria-label="身份管理" className="mx-2.5 my-3 border-t border-line pt-3 pr-1 pl-2.5">
+        <IdentityManagement client={client} />
+      </section>
+      <div className="mx-2.5 flex shrink-0 items-center justify-between border-t border-line pt-3 pr-1 pl-2.5">
+        <h3 className="m-0 text-sm font-semibold text-ink">显示模式</h3>
+        <ThemeSwitcher />
       </div>
 
-      <div className="mt-4 min-h-0 flex-1 overflow-y-auto px-2.5 pb-2 scrollbar-none">
-        {isOpen ? (
-          <>
-            <RailSection title="板块">
-              {categories.isPending ? <RailStatus>读取板块中…</RailStatus> : null}
-              {categories.isError ? (
-                <RailStatus tone="danger">{describeRequestError(categories.error)}</RailStatus>
-              ) : null}
-              <ul className="space-y-0.5">
-                {categories.data?.map((category) => (
-                  <li key={category.id} className="list-none">
-                    <RailSubLink to={`/category/${category.id}`}>
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          'size-2.5 shrink-0 rounded-full',
-                          categoryMarkerClass(category.id),
-                        )}
-                      />
-                      <span className="min-w-0 flex-1 truncate">
-                        {category.name || category.id}
-                      </span>
-                    </RailSubLink>
-                  </li>
-                ))}
-              </ul>
-            </RailSection>
-
-            <RailSection title="标签">
-              {tags.isPending ? <RailStatus>读取标签中…</RailStatus> : null}
-              {tags.isError ? (
-                <RailStatus tone="danger">{describeRequestError(tags.error)}</RailStatus>
-              ) : null}
-              <ul className="space-y-0.5">
-                {tags.data?.map((tag) => (
-                  <li key={tag.id} className="list-none">
-                    <RailSubLink to={`/tag/${tag.id}`}>
-                      <Hash size={13} aria-hidden="true" className="shrink-0 text-ink-subtle" />
-                      <span className="min-w-0 flex-1 truncate">{tag.name || tag.id}</span>
-                    </RailSubLink>
-                  </li>
-                ))}
-              </ul>
-            </RailSection>
-          </>
-        ) : null}
-      </div>
-
-      <div className={cn('shrink-0 pb-1 pt-2', isOpen ? 'px-2.5' : 'px-2')}>
-        <RailLink
-          to="/tools/rsa"
-          icon={<KeyRound size={19} aria-hidden="true" />}
-          collapsed={!isOpen}
-        >
-          RSA 工具
-        </RailLink>
-      </div>
-
-      <div
-        className={cn(
-          'flex shrink-0 items-center gap-1.5 border-t border-line py-2.5',
-          isOpen ? 'px-3' : 'justify-center px-2',
-        )}
-      >
-        {isOpen ? (
-          <>
-            <ThemeSwitcher />
-            <button
-              type="button"
-              onClick={onToggle}
-              aria-label="收起侧栏"
-              title="收起侧栏"
-              className="ml-auto inline-flex size-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-              <PanelLeftClose size={18} aria-hidden="true" />
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-label="展开侧栏"
-            title="展开侧栏"
-            className="inline-flex size-9 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          >
-            <PanelLeft size={18} aria-hidden="true" />
-          </button>
-        )}
+      <div className="sticky bottom-0 mt-auto flex shrink-0 justify-center bg-canvas px-3 pt-3 pb-[calc(0.75rem_+_env(safe-area-inset-bottom))]">
+        <CheckInButton />
       </div>
     </aside>
   );
@@ -315,217 +272,26 @@ function DesktopRail({
 function RailLink({
   to,
   icon,
-  collapsed,
   badge,
   children,
 }: {
   readonly to: string;
   readonly icon: ReactNode;
-  readonly collapsed: boolean;
   readonly badge?: string;
-  readonly children: ReactNode;
+  readonly children: string;
 }) {
   return (
     <NavLink
       to={to}
-      end={to === '/'}
-      className={({ isActive }) =>
-        cn(
-          'relative flex h-9 items-center rounded-lg text-[13.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-          collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5',
-          isActive
-            ? 'bg-surface-muted text-ink'
-            : 'text-ink-muted hover:bg-surface-muted hover:text-ink',
-        )
-      }
+      end={to === '/' || to === '/me'}
+      className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium text-ink-muted hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-[current=page]:bg-surface-muted aria-[current=page]:text-ink"
     >
-      <span className={cn('shrink-0', collapsed && 'relative')}>{icon}</span>
-      <span className={cn('min-w-0 flex-1', collapsed ? 'sr-only' : 'truncate')}>{children}</span>
-      {badge ? (
-        collapsed ? (
-          <span
-            aria-hidden="true"
-            className="absolute right-2 top-2 size-1.5 rounded-full bg-brand"
-          />
-        ) : (
-          <span className="shrink-0 rounded-full bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] leading-none tabular-nums text-brand-strong">
-            {badge}
-          </span>
-        )
-      ) : null}
-    </NavLink>
-  );
-}
-
-function RailSection({
-  title,
-  children,
-}: {
-  readonly title: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <section className="mt-5 first:mt-1">
-      <h2 className="px-2 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-subtle">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-function RailSubLink({ to, children }: { readonly to: string; readonly children: ReactNode }) {
-  return (
-    <NavLink
-      to={to}
-      className={({ isActive }) =>
-        cn(
-          'flex h-8 items-center gap-2.5 rounded-lg px-2 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-          isActive
-            ? 'bg-surface-muted font-medium text-ink'
-            : 'text-ink-muted hover:bg-surface-muted hover:text-ink',
-        )
-      }
-    >
-      {children}
-    </NavLink>
-  );
-}
-
-function RailStatus({
-  tone = 'muted',
-  children,
-}: {
-  readonly tone?: 'muted' | 'danger';
-  readonly children: ReactNode;
-}) {
-  return (
-    <p
-      role={tone === 'danger' ? 'alert' : 'status'}
-      className={cn(
-        'px-2 pb-1 text-[11.5px] leading-5',
-        tone === 'danger' ? 'text-danger' : 'text-ink-subtle',
-      )}
-    >
-      {children}
-    </p>
-  );
-}
-
-function MobileTopBar({ title, back }: { readonly title: string; readonly back: boolean }) {
-  const navigate = useNavigate();
-
-  return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-line/80 bg-canvas/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
-      <div className="flex h-[52px] items-center gap-1 px-2">
-        {back ? (
-          <button
-            type="button"
-            aria-label="返回"
-            onClick={() => {
-              if (window.history.length > 1) navigate(-1);
-              else navigate('/');
-            }}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors active:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          >
-            <ChevronLeft size={22} aria-hidden="true" />
-          </button>
-        ) : (
-          <img
-            src="/icons/treehole-48.png"
-            alt=""
-            aria-hidden="true"
-            className="ml-1.5 size-6 shrink-0 object-contain"
-          />
-        )}
-        <span className="min-w-0 flex-1 truncate px-1 text-[16px] font-semibold tracking-tight text-ink">
-          {title}
+      <span className="shrink-0">{icon}</span>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {badge && badge !== '0' && (
+        <span className="min-w-4 rounded-full bg-brand px-1 text-center text-[10px] font-semibold leading-4 text-white dark:text-canvas">
+          {Number(badge) > 99 ? '99+' : badge}
         </span>
-        <Link
-          to="/search"
-          aria-label="搜索"
-          title="搜索"
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors active:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        >
-          <Search size={20} aria-hidden="true" />
-        </Link>
-      </div>
-    </header>
-  );
-}
-
-function MobileTabBar() {
-  const client = useForumClient();
-  const unread = useUnreadNotificationCount(client);
-  const hasUnread = Boolean(unread.data && unread.data !== '0');
-
-  return (
-    <nav
-      aria-label="底部导航"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-surface/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
-    >
-      <ul className="m-0 grid grid-cols-4 p-0">
-        <li className="list-none">
-          <TabLink to="/" label="首页" end icon={<Home size={21} aria-hidden="true" />} />
-        </li>
-        <li className="list-none">
-          <TabLink to="/boards" label="板块" icon={<LayoutGrid size={21} aria-hidden="true" />} />
-        </li>
-        <li className="list-none">
-          <TabLink
-            to="/notifications"
-            label="通知"
-            icon={<Bell size={21} aria-hidden="true" />}
-            dot={hasUnread}
-          />
-        </li>
-        <li className="list-none">
-          <TabLink to="/me" label="我的" icon={<UserRound size={21} aria-hidden="true" />} />
-        </li>
-      </ul>
-    </nav>
-  );
-}
-
-function TabLink({
-  to,
-  label,
-  icon,
-  end,
-  dot,
-}: {
-  readonly to: string;
-  readonly label: string;
-  readonly icon: ReactNode;
-  readonly end?: boolean;
-  readonly dot?: boolean;
-}) {
-  return (
-    <NavLink
-      to={to}
-      end={end}
-      className="flex h-14 flex-col items-center justify-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
-    >
-      {({ isActive }) => (
-        <>
-          <span className={cn('relative', isActive ? 'text-brand' : 'text-ink-muted')}>
-            {icon}
-            {dot ? (
-              <span
-                aria-hidden="true"
-                className="absolute -right-1 top-0 size-1.5 rounded-full bg-brand ring-2 ring-surface"
-              />
-            ) : null}
-          </span>
-          <span
-            className={cn(
-              'text-[10.5px] leading-none tracking-tight',
-              isActive ? 'font-semibold text-ink' : 'text-ink-muted',
-            )}
-          >
-            {label}
-          </span>
-        </>
       )}
     </NavLink>
   );
@@ -540,11 +306,13 @@ function decodePathSegment(segment: string): string {
 }
 
 function ComposeFab() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const hidden =
     pathname === '/new' ||
     pathname.startsWith('/thread/') ||
     pathname.startsWith('/me') ||
+    pathname === '/tools/rsa' ||
     pathname === '/notifications';
 
   if (hidden) return null;
@@ -557,10 +325,11 @@ function ComposeFab() {
   return (
     <Link
       to={composeHref}
+      state={{ background: location }}
       aria-label="发帖"
       title="发帖"
       className="fixed right-4 z-40 inline-flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-[0_10px_28px_-10px_rgba(56,103,214,0.75)] transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-canvas lg:hidden"
-      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 72px)' }}
+      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}
     >
       <PenLine size={22} aria-hidden="true" />
     </Link>

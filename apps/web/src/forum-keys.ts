@@ -5,7 +5,6 @@ export const forumKeys = {
   allTags: ['all-tags'] as const,
   composeCategories: ['compose-categories'] as const,
   composeTags: ['compose-tags'] as const,
-  threadIdentities: (threadId: string) => ['thread-identities', threadId] as const,
   threadFeeds: ['threads'] as const,
   threadFeed: (mode: 'latest' | 'hottest', categoryId?: string, tagId?: string) =>
     ['threads', mode, categoryId ?? null, tagId ?? null] as const,

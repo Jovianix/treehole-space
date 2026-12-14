@@ -1,12 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  normalizeIdentity,
-  normalizePost,
-  normalizeTag,
-  normalizeThread,
-  type GetPostInput,
-  type TreeHoleClient,
-} from '@treehole/api';
+import { normalizeTag, normalizeThread, type TreeHoleClient } from '@treehole/api';
 
 import {
   clearSentReplyDraft,
@@ -35,23 +28,6 @@ export function useComposeTags(client: TreeHoleClient) {
     queryKey: forumKeys.composeTags,
     queryFn: async ({ signal }) =>
       (await client.getAllTags({ all: false }, { signal })).response.tags.map(normalizeTag),
-  });
-}
-
-export function useThreadIdentities(client: TreeHoleClient, threadId: string) {
-  return useQuery({
-    queryKey: forumKeys.threadIdentities(threadId),
-    queryFn: async ({ signal }) =>
-      (await client.getThreadUserIdentities(threadId, { signal })).response.identities.map(
-        normalizeIdentity,
-      ),
-  });
-}
-
-export function usePostLookup(client: TreeHoleClient) {
-  return useMutation({
-    mutationFn: async (input: GetPostInput) =>
-      normalizePost((await client.getPost(input)).response),
   });
 }
 
@@ -101,10 +77,7 @@ export function useCreatePost(client: TreeHoleClient, threadId: string) {
     onSuccess: (_result, { draft }) => {
       clearSentReplyDraft(threadId, draft);
       // Reread expanded references and server ordering instead of inserting a partial reply.
-      return refreshForumQueries(queryClient, [
-        ...postStateKeys(threadId),
-        forumKeys.threadIdentities(threadId),
-      ]);
+      return refreshForumQueries(queryClient, postStateKeys(threadId));
     },
   });
 }

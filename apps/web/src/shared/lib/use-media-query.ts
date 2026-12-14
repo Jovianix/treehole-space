@@ -1,21 +1,28 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 
-import { SIDEBAR_DESKTOP_QUERY } from '../../app/sidebar-state';
+export const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
-const desktopQuery =
-  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia(SIDEBAR_DESKTOP_QUERY)
-    : undefined;
+export function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia(query).matches,
+  );
 
-function subscribe(onChange: () => void) {
-  desktopQuery?.addEventListener('change', onChange);
-  return () => desktopQuery?.removeEventListener('change', onChange);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+
+    const media = window.matchMedia(query);
+    const handleChange = () => setMatches(media.matches);
+    handleChange();
+    media.addEventListener('change', handleChange);
+    return () => media.removeEventListener('change', handleChange);
+  }, [query]);
+
+  return matches;
 }
 
-function getSnapshot() {
-  return desktopQuery?.matches ?? false;
-}
-
-export function useIsDesktop() {
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
+export function useIsDesktop(): boolean {
+  return useMediaQuery(DESKTOP_MEDIA_QUERY);
 }

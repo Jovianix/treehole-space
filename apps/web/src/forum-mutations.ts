@@ -128,13 +128,14 @@ export function executePostAppreciation(
   return client.appreciatePost({ id: postId, amount: 1 });
 }
 
+export function identityCreationBlockReason(quota: IdentityQuotaView): string | undefined {
+  if (quota.remain === '0') return '当前身份容量已满';
+  if (quota.monthlyRemain === '0') return '本月身份创建额度已用尽';
+}
+
 export function assertIdentityCreationAvailable(quota: IdentityQuotaView): void {
-  if (quota.remain === '0') {
-    throw new Error('当前身份容量已满');
-  }
-  if (quota.monthlyRemain === '0') {
-    throw new Error('本月身份创建额度已用尽');
-  }
+  const reason = identityCreationBlockReason(quota);
+  if (reason) throw new Error(reason);
 }
 
 export function assertIdentityCanBeDisabled(identity: IdentityView): void {
@@ -326,7 +327,6 @@ async function synchronizeIdentity(
     ['thread'],
     forumKeys.threadPosts,
     forumKeys.userPosts,
-    ['thread-identities'],
   ];
   await cancelForumQueries(queryClient, keys);
   queryClient.setQueryData(forumKeys.profile, normalizeUser(user));

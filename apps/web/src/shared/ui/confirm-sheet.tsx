@@ -11,7 +11,7 @@ export interface ConfirmOptions {
   readonly description?: string;
   readonly confirmLabel?: string;
   readonly cancelLabel?: string;
-  readonly tone?: 'default' | 'danger';
+  readonly tone?: 'default' | 'danger' | 'dangerSolid';
 }
 
 export type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>;
@@ -20,7 +20,7 @@ export type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>;
 export function confirmActionLabels(options: ConfirmOptions): {
   readonly confirm: string;
   readonly cancel: string;
-  readonly tone: 'default' | 'danger';
+  readonly tone: NonNullable<ConfirmOptions['tone']>;
 } {
   return {
     confirm: options.confirmLabel ?? '确定',
@@ -112,7 +112,7 @@ function ConfirmSheet({
         <div className="flex flex-col gap-2">
           <Button
             type="button"
-            variant={labels.tone === 'danger' ? 'danger' : 'primary'}
+            variant={labels.tone === 'default' ? 'primary' : labels.tone}
             className="w-full"
             onClick={onConfirm}
           >
@@ -213,7 +213,7 @@ export function ConfirmDialogPanel({
         </Button>
         <Button
           type="button"
-          variant={labels.tone === 'danger' ? 'danger' : 'primary'}
+          variant={labels.tone === 'default' ? 'primary' : labels.tone}
           size="sm"
           onClick={onConfirm}
         >

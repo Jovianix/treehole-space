@@ -25,7 +25,6 @@ export interface ParsedThreadShortcut {
 const STATIC_ROUTES = new Set([
   '/',
   '/trend',
-  '/search',
   '/boards',
   '/new',
   '/notifications',
