@@ -102,7 +102,7 @@ Web 端使用 TanStack Query 管理服务端状态，Zustand 管理会话，组�
 
 - 令牌持久化在 Cookie `treehole_session`，`Max-Age` 为 `2147483647`，`Path=/`，`SameSite=Lax`，HTTPS 下加 `Secure`。
 - 启动时读取 Cookie 恢复会话。若开发环境存在 `__TREEHOLE_DEV_TOKEN__`，优先使用开发令牌，且不写入 Cookie。
-- 恢复的会话（非开发令牌）在首次进入时触发一次自动签到；开发令牌不触发，避免联调时反复签到。
+- 各类会话都按 UTC+8 自然日自动签到。`localStorage` 的 `treehole.check-in.<account>` 保存最近一次确认签到的日期（`YYYY-MM-DD`）。同源标签页通过 `storage` 事件同步，侧栏与个人页共享状态。
 - 退出登录清除 Cookie、store 与全部 Query 缓存。
 
 ## 草稿

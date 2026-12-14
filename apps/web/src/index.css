@@ -73,6 +73,12 @@
   box-sizing: border-box;
 }
 
+*,
+*::before,
+*::after {
+  transition: none;
+}
+
 html {
   min-width: 320px;
   min-height: 100%;
@@ -284,7 +290,6 @@ button:disabled {
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }

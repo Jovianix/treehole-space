@@ -25,16 +25,14 @@ describe('session cookie helpers', () => {
   });
 });
 
-it('takes automatic check-in once for the restored session and skips a new login', async () => {
+it('restores the session token and accepts a new login', async () => {
   vi.stubGlobal('__TREEHOLE_DEV_TOKEN__', '');
   vi.stubGlobal('document', { cookie: 'treehole_session=demo' });
   try {
-    const { takeRestoredCheckIn, useSessionStore } = await import('./session-store');
-    const restored = useSessionStore.getState().session!;
-    expect(takeRestoredCheckIn(restored)).toBe(true);
-    expect(takeRestoredCheckIn(restored)).toBe(false);
-    useSessionStore.getState().setSession({ token: 'demo' });
-    expect(takeRestoredCheckIn(useSessionStore.getState().session!)).toBe(false);
+    const { useSessionStore } = await import('./session-store');
+    expect(useSessionStore.getState().session?.token).toBe('demo');
+    useSessionStore.getState().setSession({ token: 'new' });
+    expect(useSessionStore.getState().session?.token).toBe('new');
   } finally {
     vi.unstubAllGlobals();
   }

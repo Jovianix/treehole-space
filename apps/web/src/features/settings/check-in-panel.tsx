@@ -3,12 +3,10 @@ import type { TreeHoleClient } from '@treehole/api';
 
 import { useProfile, useProfileWritePending } from '../../forum-data';
 import { Button } from '../../shared/ui/button';
-import { RequestError } from '../../shared/ui/async-state';
-import { useCheckIn } from './settings-data';
+import { CheckInButton } from './daily-check-in';
 
 export function CheckInPanel({ client }: { readonly client: TreeHoleClient }) {
   const profile = useProfile(client);
-  const checkIn = useCheckIn(client);
   const pending = useProfileWritePending();
   return (
     <section
@@ -26,15 +24,7 @@ export function CheckInPanel({ client }: { readonly client: TreeHoleClient }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            disabled={pending}
-            onClick={() => checkIn.mutate()}
-          >
-            {checkIn.isPending ? '签到并读取余额中…' : '签到'}
-          </Button>
+          <CheckInButton placement="profile" />
           <Button
             type="button"
             variant="ghost"
@@ -49,15 +39,6 @@ export function CheckInPanel({ client }: { readonly client: TreeHoleClient }) {
           </Button>
         </div>
       </div>
-      {checkIn.isError ? <RequestError error={checkIn.error} /> : null}
-      {checkIn.isSuccess ? (
-        <p role="status" className="text-sm text-ink-muted">
-          签到成功，本次获得 {checkIn.data.response.fishCount} 个小鱼干。
-          {profile.isError
-            ? '余额读取失败，请重新读取。'
-            : `账户余额：${profile.data?.fishCount.toFixed(1) ?? '…'}。`}
-        </p>
-      ) : null}
     </section>
   );
 }

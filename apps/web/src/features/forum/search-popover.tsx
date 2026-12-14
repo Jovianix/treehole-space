@@ -13,7 +13,13 @@ import { RequestError } from '../../shared/ui/async-state';
 import { ThreadList, ThreadTags } from './forum-components';
 import { ReadingContent, readingPreferences, threadNotice } from './reading';
 
-export function SearchPopover({ client }: { readonly client: TreeHoleClient }) {
+export function SearchPopover({
+  client,
+  onOpen,
+}: {
+  readonly client: TreeHoleClient;
+  readonly onOpen?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -50,7 +56,10 @@ export function SearchPopover({ client }: { readonly client: TreeHoleClient }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? 'header-search' : undefined}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (!open) onOpen?.();
+          setOpen(!open);
+        }}
         className="inline-flex size-10 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-expanded:bg-surface-muted aria-expanded:text-ink"
       >
         <Search size={21} aria-hidden="true" />

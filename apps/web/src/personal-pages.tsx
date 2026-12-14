@@ -1,28 +1,25 @@
 import { Link } from 'react-router-dom';
-import { ArrowRightLeft, ChevronRight, Trash2 } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 import {
   flattenPostPages,
   flattenThreadPages,
-  useIdentityQuota,
   usePersonalThreadFeed,
   useProfile,
-  useProfileWritePending,
   useUserPosts,
   type PersonalThreadFeedMode,
 } from './forum-data';
-import { useCreateIdentity, useDisableIdentity, useSetActiveIdentity } from './forum-mutations';
-import type { IdentityView, TreeHoleClient } from '@treehole/api';
+import type { TreeHoleClient } from '@treehole/api';
 import { model } from '@treehole/proto';
 import { PostList, ThreadList } from './features/forum/forum-components';
 import { EmptyState, LoadingState, RequestError } from './shared/ui/async-state';
 import { Button } from './shared/ui/button';
-import { useConfirm } from './shared/ui/confirm-sheet';
-import { formatDateOnly, formatDateTime } from './shared/date';
+import { formatDateOnly } from './shared/date';
 import { InfiniteScrollTrigger } from './shared/ui/infinite-scroll';
 import { ThemeSwitcher } from './shared/ui/theme-switcher';
 import { readingPreferences } from './features/forum/reading';
 import { CheckInPanel } from './features/settings/check-in-panel';
+import { IdentityManagement } from './features/settings/identity-management';
 
 export { NotificationsPage } from './features/notifications/notifications-page';
 
@@ -34,11 +31,6 @@ export function ProfilePage({
   readonly onLogout: () => void;
 }) {
   const profile = useProfile(client);
-  const profileWritePending = useProfileWritePending();
-  const quota = useIdentityQuota(client);
-  const createIdentity = useCreateIdentity(client);
-  const canCreate =
-    quota.data !== undefined && quota.data.remain !== '0' && quota.data.monthlyRemain !== '0';
   const stats = profile.data
     ? ([
         ['注册时间', formatDateOnly(profile.data.createdAt)],
@@ -92,40 +84,7 @@ export function ProfilePage({
 
       <CheckInPanel client={client} />
 
-      <div className="flex items-center justify-between gap-3 border-t border-line pt-5">
-        <h3 className="m-0 text-[14px] font-semibold text-ink">
-          身份管理
-          <span className="ml-1 font-normal text-ink-subtle">
-            {identitySummary(profile.data?.identityCount, quota.data?.remain)}
-          </span>
-        </h3>
-        <Button
-          variant="secondary"
-          size="sm"
-          type="button"
-          aria-label="创建身份"
-          title="创建身份"
-          disabled={!canCreate || profileWritePending}
-          onClick={() => {
-            if (quota.data) createIdentity.mutate(quota.data);
-          }}
-        >
-          新建身份
-        </Button>
-      </div>
-      {quota.isPending ? <LoadingState label="加载身份额度中…" /> : null}
-      {quota.isError ? <RequestError error={quota.error} /> : null}
-      {quota.data ? (
-        <p className="m-0 text-xs text-ink-subtle">
-          本月剩余：
-          <span className="font-mono font-semibold tabular-nums text-ink">
-            {quota.data.monthlyRemain}
-          </span>
-        </p>
-      ) : null}
-      {createIdentity.isError ? <RequestError error={createIdentity.error} /> : null}
-      {profile.data?.identities.length === 0 ? <EmptyState label="暂无身份。" /> : null}
-      {profile.data ? <IdentityItems client={client} identities={profile.data.identities} /> : null}
+      <IdentityManagement client={client} />
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
         <h3 className="m-0 text-[14px] font-semibold text-ink">显示模式</h3>
@@ -236,135 +195,6 @@ export function PersonalPostsPage({ client }: { readonly client: TreeHoleClient 
       />
     </section>
   );
-}
-
-function IdentityItems({
-  client,
-  identities,
-}: {
-  readonly client: TreeHoleClient;
-  readonly identities: readonly IdentityView[];
-}) {
-  const orderedIdentities = [...identities].sort(compareIdentityCreatedAt);
-
-  return (
-    <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
-      {orderedIdentities.map((identity, index) => (
-        <IdentityItem
-          client={client}
-          identity={identity}
-          key={identity.id || `identity-${index}`}
-        />
-      ))}
-    </ul>
-  );
-}
-
-function IdentityItem({
-  client,
-  identity,
-}: {
-  readonly client: TreeHoleClient;
-  readonly identity: IdentityView;
-}) {
-  const profileWritePending = useProfileWritePending();
-  const confirm = useConfirm();
-  const setActive = useSetActiveIdentity(client);
-  const disable = useDisableIdentity(client);
-  const canDisable =
-    !identity.isActive &&
-    !identity.isSpecial &&
-    identity.status === model.IdentityStatus.IDENTITYSTATUSNORMAL;
-  const canSwitch =
-    !identity.isActive &&
-    identity.status === model.IdentityStatus.IDENTITYSTATUSNORMAL &&
-    Boolean(identity.id);
-
-  return (
-    <li className="py-3.5 text-sm first:pt-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="m-0 min-w-0 font-mono text-[13.5px] font-semibold text-ink">
-          <span className="truncate">{identity.code || `身份 ${identity.id}`}</span>
-          {identity.isActive ? (
-            <span className="ml-1.5 rounded bg-brand-soft px-1.5 py-0.5 font-sans text-[10.5px] font-medium text-brand-strong">
-              当前
-            </span>
-          ) : null}
-        </p>
-        {!identity.isActive && (canSwitch || canDisable) ? (
-          <div className="flex shrink-0 items-center gap-1">
-            {canSwitch ? (
-              <button
-                type="button"
-                className="inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ink-muted outline-none transition-colors hover:bg-surface-muted hover:text-brand focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50"
-                aria-label="切换为当前身份"
-                title="切换为当前身份"
-                disabled={profileWritePending}
-                onClick={() => setActive.mutate(identity)}
-              >
-                <ArrowRightLeft size={15} aria-hidden="true" />
-              </button>
-            ) : null}
-            {canDisable ? (
-              <button
-                type="button"
-                className="inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ink-subtle outline-none transition-colors hover:bg-surface-muted hover:text-danger focus-visible:ring-2 focus-visible:ring-danger/40 disabled:pointer-events-none disabled:opacity-50"
-                aria-label="删除身份"
-                title="删除身份"
-                disabled={profileWritePending}
-                onClick={async () => {
-                  const ok = await confirm({
-                    title: '禁用这个身份？',
-                    description: '禁用后无法恢复。',
-                    confirmLabel: '禁用',
-                    tone: 'danger',
-                  });
-                  if (ok) disable.mutate(identity);
-                }}
-              >
-                <Trash2 size={15} aria-hidden="true" />
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-      <div className="mt-0.5 flex items-center justify-between gap-3 text-[11.5px] text-ink-subtle">
-        <span>{identityStatusLabel(identity.status)}</span>
-        <time className="tabular-nums" dateTime={identity.createdAt || undefined}>
-          {formatDateTime(identity.createdAt)}
-        </time>
-      </div>
-      {setActive.isError ? <RequestError error={setActive.error} /> : null}
-      {disable.isError ? <RequestError error={disable.error} /> : null}
-    </li>
-  );
-}
-
-function compareIdentityCreatedAt(left: IdentityView, right: IdentityView): number {
-  const leftTime = Date.parse(left.createdAt);
-  const rightTime = Date.parse(right.createdAt);
-  const leftValid = Number.isFinite(leftTime);
-  const rightValid = Number.isFinite(rightTime);
-
-  if (leftValid !== rightValid) {
-    return leftValid ? -1 : 1;
-  }
-
-  return leftValid && rightValid ? rightTime - leftTime : 0;
-}
-
-function identityStatusLabel(status: model.IdentityStatus): string {
-  if (status === model.IdentityStatus.IDENTITYSTATUSDELETED) return '已删除';
-  if (status === model.IdentityStatus.IDENTITYSTATUSBANNED) return '已封禁';
-  return '正常';
-}
-
-function identitySummary(identityCount: number | undefined, remain: string | undefined): string {
-  if (identityCount === undefined || remain === undefined) {
-    return '';
-  }
-
-  return `（${identityCount}/${BigInt(identityCount) + BigInt(remain)}）`;
 }
 
 function userStatusLabel(status: model.UserStatus): string {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { TreeHoleClient } from '@treehole/api';
@@ -8,8 +8,8 @@ import { AuthPanel } from './auth-panel';
 import { ForumClientProvider } from './app/forum-client-context';
 import { ForumShell } from './app/forum-shell';
 import { TREEHOLE_HOST } from './config';
-import { useCheckIn } from './features/settings/settings-data';
-import { takeRestoredCheckIn, useSessionStore, type BrowserSession } from './session-store';
+import { DailyCheckInProvider } from './features/settings/daily-check-in';
+import { useSessionStore } from './session-store';
 
 function App() {
   const session = useSessionStore((state) => state.session);
@@ -37,24 +37,11 @@ function App() {
 
   return (
     <ForumClientProvider client={forumClient}>
-      <RestoredSessionCheckIn session={session} client={forumClient} />
-      <ForumShell onLogout={logout} />
+      <DailyCheckInProvider>
+        <ForumShell onLogout={logout} />
+      </DailyCheckInProvider>
     </ForumClientProvider>
   );
-}
-
-function RestoredSessionCheckIn({
-  client,
-  session,
-}: {
-  client: TreeHoleClient;
-  session: BrowserSession;
-}) {
-  const { mutate } = useCheckIn(client);
-  useEffect(() => {
-    if (takeRestoredCheckIn(session)) mutate();
-  }, [session, mutate]);
-  return null;
 }
 
 export default App;

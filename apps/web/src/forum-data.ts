@@ -66,7 +66,8 @@ export function useProfileWritePending() {
 export function useProfile(client: TreeHoleClient) {
   return useQuery<UserView>({
     queryKey: forumKeys.profile,
-    queryFn: async ({ signal }) => normalizeUser((await client.getProfile({ signal })).response),
+    // Keep shared reads in flight across sidebar and profile remounts.
+    queryFn: async () => normalizeUser((await client.getProfile()).response),
   });
 }
 
@@ -206,8 +207,7 @@ export function useNotifications(client: TreeHoleClient, onlyUnread: boolean) {
 export function useIdentityQuota(client: TreeHoleClient) {
   return useQuery<IdentityQuotaView>({
     queryKey: forumKeys.identityQuota,
-    queryFn: async ({ signal }) =>
-      normalizeIdentityQuota((await client.getCreateIdentityQuota({ signal })).response),
+    queryFn: async () => normalizeIdentityQuota((await client.getCreateIdentityQuota()).response),
   });
 }
 

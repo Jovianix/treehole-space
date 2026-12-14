@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { normalizeUser, type TreeHoleClient, type UserView } from '@treehole/api';
 import type { model } from '@treehole/proto';
+import { GrpcWebError } from '@treehole/transport';
 
 import { forumKeys } from '../../forum-keys';
 import { cancelForumQueries, refreshForumQueries, threadListKeys } from '../../forum-cache';
@@ -54,15 +55,30 @@ export function useSaveSettings(client: TreeHoleClient) {
   });
 }
 
-export function useCheckIn(client: TreeHoleClient) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: ['check-in'],
-    networkMode: 'always',
-    mutationFn: () => client.checkIn(),
-    // fish_count is the reward, not the account balance.
-    onSuccess: () => refreshForumQueries(queryClient, [forumKeys.profile]),
-  });
+const DAY_MS = 86_400_000;
+const UTC_8_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+export function checkInDay(now: number) {
+  const local = now + UTC_8_OFFSET_MS;
+  return {
+    date: new Date(local).toISOString().slice(0, 10),
+    untilMidnight: DAY_MS - (local % DAY_MS),
+  };
+}
+
+export async function submitCheckIn(client: TreeHoleClient) {
+  try {
+    await client.checkIn();
+  } catch (error) {
+    // The only expected business rejection is a duplicate daily check-in.
+    if (!(
+      error instanceof GrpcWebError &&
+      error.httpStatus === 200 &&
+      (error.code === 2 || error.code === 6 || error.code === 9)
+    )) {
+      throw error;
+    }
+  }
 }
 
 export function readFilteredWords(value: string | null | undefined): readonly string[] | null {

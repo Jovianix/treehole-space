@@ -17,13 +17,6 @@ const persistedToken = loadSessionToken();
 const initialToken = developmentToken || persistedToken;
 
 const initialSession = initialToken ? { token: initialToken } : null;
-let restoredSession = initialToken === persistedToken ? initialSession : null;
-
-export function takeRestoredCheckIn(session: BrowserSession) {
-  if (session !== restoredSession) return false;
-  restoredSession = null;
-  return true;
-}
 
 export const useSessionStore = create<SessionState>((set) => ({
   session: initialSession,
