@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 interface InfiniteScrollTriggerProps {
   readonly hasMore: boolean | undefined;
   readonly isLoading: boolean;
+  readonly showLoading?: boolean;
   readonly showEnd: boolean;
   readonly endLabel: string;
   readonly onLoadMore: () => void;
@@ -12,6 +13,7 @@ interface InfiniteScrollTriggerProps {
 export function InfiniteScrollTrigger({
   hasMore,
   isLoading,
+  showLoading = true,
   showEnd,
   endLabel,
   onLoadMore,
@@ -39,7 +41,9 @@ export function InfiniteScrollTrigger({
 
   return (
     <div ref={sentinelRef} aria-live="polite">
-      {isLoading ? <p className="py-4 text-center text-xs text-ink-muted">加载中…</p> : null}
+      {showLoading && isLoading && (
+        <p className="py-4 text-center text-xs text-ink-muted">加载中…</p>
+      )}
       {showEnd && hasMore === false ? <EndOfList label={endLabel} /> : null}
     </div>
   );
