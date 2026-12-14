@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   Home,
   KeyRound,
-  LayoutGrid,
   PanelLeft,
   PanelLeftClose,
   PenLine,
@@ -46,11 +45,14 @@ export function ForumShell({ onLogout }: ForumShellProps) {
       <DesktopRail isOpen={isOpen} onToggle={toggle} />
 
       <div
-        className={cn('lg:transition-[padding] lg:duration-200', isOpen ? 'lg:pl-58' : 'lg:pl-18')}
+        className={cn(
+          'pb-[var(--composer-height,0px)] lg:transition-[padding-left] lg:duration-200',
+          isOpen ? 'lg:pl-58' : 'lg:pl-18',
+        )}
       >
         <main
           id="main-content"
-          className="mx-auto w-full max-w-[780px] px-4 pb-[calc(84px_+_env(safe-area-inset-bottom))] pt-3 lg:px-6 lg:pb-20 lg:pt-5"
+          className="mx-auto w-full max-w-[780px] px-4 pb-[calc(12px_+_env(safe-area-inset-bottom))] pt-3 lg:px-6 lg:py-5"
         >
           <RefreshNotice />
           <h1 className="sr-only">亦可赛艇论坛</h1>
@@ -58,7 +60,6 @@ export function ForumShell({ onLogout }: ForumShellProps) {
         </main>
       </div>
 
-      <MobileTabBar />
       <ComposeFab />
     </div>
   );
@@ -226,7 +227,7 @@ function DesktopRail({
   return (
     <aside
       className={cn(
-        'fixed bottom-0 left-0 top-(--header-height) z-40 hidden flex-col border-r border-line bg-canvas pt-4 lg:flex',
+        'fixed bottom-[var(--composer-height,0px)] left-0 top-(--header-height) z-40 hidden flex-col overflow-y-auto border-r border-line bg-canvas pt-4 lg:flex',
         isOpen ? 'w-58' : 'w-18',
       )}
     >
@@ -332,58 +333,6 @@ function RailLink({
   );
 }
 
-function MobileTabBar() {
-  return (
-    <nav
-      aria-label="底部导航"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-surface/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
-    >
-      <ul className="m-0 grid grid-cols-2 p-0">
-        <li className="list-none">
-          <TabLink to="/" label="首页" end icon={<Home size={21} aria-hidden="true" />} />
-        </li>
-        <li className="list-none">
-          <TabLink to="/boards" label="板块" icon={<LayoutGrid size={21} aria-hidden="true" />} />
-        </li>
-      </ul>
-    </nav>
-  );
-}
-
-function TabLink({
-  to,
-  label,
-  icon,
-  end,
-}: {
-  readonly to: string;
-  readonly label: string;
-  readonly icon: ReactNode;
-  readonly end?: boolean;
-}) {
-  return (
-    <NavLink
-      to={to}
-      end={end}
-      className="flex h-14 flex-col items-center justify-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
-    >
-      {({ isActive }) => (
-        <>
-          <span className={isActive ? 'text-brand' : 'text-ink-muted'}>{icon}</span>
-          <span
-            className={cn(
-              'text-[10.5px] leading-none tracking-tight',
-              isActive ? 'font-semibold text-ink' : 'text-ink-muted',
-            )}
-          >
-            {label}
-          </span>
-        </>
-      )}
-    </NavLink>
-  );
-}
-
 function decodePathSegment(segment: string): string {
   try {
     return decodeURIComponent(segment);
@@ -393,7 +342,8 @@ function decodePathSegment(segment: string): string {
 }
 
 function ComposeFab() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const hidden =
     pathname === '/new' ||
     pathname.startsWith('/thread/') ||
@@ -410,10 +360,11 @@ function ComposeFab() {
   return (
     <Link
       to={composeHref}
+      state={{ background: location }}
       aria-label="发帖"
       title="发帖"
       className="fixed right-4 z-40 inline-flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-[0_10px_28px_-10px_rgba(56,103,214,0.75)] transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-canvas lg:hidden"
-      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 72px)' }}
+      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}
     >
       <PenLine size={22} aria-hidden="true" />
     </Link>

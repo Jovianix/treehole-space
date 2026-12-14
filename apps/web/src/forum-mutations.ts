@@ -326,7 +326,6 @@ async function synchronizeIdentity(
     ['thread'],
     forumKeys.threadPosts,
     forumKeys.userPosts,
-    ['thread-identities'],
   ];
   await cancelForumQueries(queryClient, keys);
   queryClient.setQueryData(forumKeys.profile, normalizeUser(user));

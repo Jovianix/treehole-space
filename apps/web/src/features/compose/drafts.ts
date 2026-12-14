@@ -1,5 +1,3 @@
-import type { PostReplyView } from '@treehole/api';
-
 export interface ThreadDraft {
   title: string;
   content: string;
@@ -9,7 +7,6 @@ export interface ThreadDraft {
 
 export interface ReplyDraft {
   content: string;
-  replyTo: PostReplyView | null;
 }
 
 const threadKey = 'treehole.draft.thread';
@@ -54,31 +51,24 @@ export function readThreadDraft(): ThreadDraft | null {
   return { title, content, categoryId, tagIds };
 }
 
+export function hasThreadDraft(draft: ThreadDraft) {
+  return Boolean(
+    draft.title.trim() || draft.content.trim() || draft.categoryId || draft.tagIds.length,
+  );
+}
+
 export function saveThreadDraft(draft: ThreadDraft | null) {
-  const hasContent =
-    draft && (draft.title || draft.content || draft.categoryId || draft.tagIds.length);
-  return writeDraft(threadKey, hasContent ? draft : null);
+  return writeDraft(threadKey, draft && hasThreadDraft(draft) ? draft : null);
 }
 
 export function readReplyDraft(threadId: string): ReplyDraft | null {
-  const value = readDraft(replyKey(threadId));
-  if (!value || typeof value.content !== 'string') return null;
-  const { content, replyTo } = value;
-  if (!isRecord(replyTo)) return { content, replyTo: null };
-  const { id, floor, identityName, preview } = replyTo;
-  if (
-    typeof id !== 'string' ||
-    !id ||
-    typeof floor !== 'string' ||
-    typeof identityName !== 'string' ||
-    typeof preview !== 'string'
-  )
-    return { content, replyTo: null };
-  return { content, replyTo: { id, floor, identityName, preview } };
+  const content = readDraft(replyKey(threadId))?.content;
+  return typeof content === 'string' && content.trim() ? { content } : null;
 }
 
 export function saveReplyDraft(threadId: string, draft: ReplyDraft | null) {
-  return writeDraft(replyKey(threadId), draft && (draft.content || draft.replyTo) ? draft : null);
+  const content = draft?.content;
+  return writeDraft(replyKey(threadId), content?.trim() ? { content } : null);
 }
 
 // A completed request can outlive the editor or a newer draft in another tab.
@@ -97,6 +87,5 @@ export function clearSentThreadDraft(sent: ThreadDraft) {
 
 export function clearSentReplyDraft(threadId: string, sent: ReplyDraft) {
   const saved = readReplyDraft(threadId);
-  if (saved && saved.content === sent.content && saved.replyTo?.id === sent.replyTo?.id)
-    saveReplyDraft(threadId, null);
+  if (saved?.content === sent.content) saveReplyDraft(threadId, null);
 }

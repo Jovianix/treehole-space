@@ -25,16 +25,11 @@ export function useDeleteThread(client: TreeHoleClient, threadId: string, onDele
     networkMode: 'always',
     onSuccess: async () => {
       const feeds = [forumKeys.threadFeeds, forumKeys.personalThreadFeeds];
-      const keys = [
-        ...postStateKeys(threadId),
-        forumKeys.threadIdentities(threadId),
-        forumKeys.subscription(threadId),
-      ];
+      const keys = [...postStateKeys(threadId), forumKeys.subscription(threadId)];
       await cancelForumQueries(queryClient, keys);
       queryClient.removeQueries({ queryKey: forumKeys.subscription(threadId) });
       queryClient.removeQueries({ queryKey: forumKeys.thread(threadId) });
       queryClient.removeQueries({ queryKey: ['thread-posts', threadId] });
-      queryClient.removeQueries({ queryKey: forumKeys.threadIdentities(threadId) });
       for (const queryKey of feeds) {
         queryClient.setQueriesData<InfiniteData<ThreadFeedPage, string>>(
           { queryKey },

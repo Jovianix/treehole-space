@@ -4,7 +4,7 @@ import type { TreeHoleClient } from '@treehole/api';
 
 import { useForumClient } from './forum-client-context';
 import { SearchPage, ThreadFeedPage, ThreadPage } from '../pages';
-import { NewThreadPage } from '../features/compose/composers';
+import { NewThreadComposer } from '../features/compose/composers';
 import { BoardsPage } from '../features/forum/boards-page';
 import { RsaToolPage } from '../features/rsa/rsa-tool-page';
 import { SettingsPage } from '../features/settings/settings-page';
@@ -18,29 +18,38 @@ import {
 export function ForumRoutes({ onLogout }: { readonly onLogout: () => void }) {
   const client = useForumClient();
 
+  const location = useLocation();
+  const composing = location.pathname === '/new';
+  const background = composing ? (location.state?.background ?? '/') : location;
+
   return (
-    <Routes>
-      <Route path="/" element={<ThreadFeedPage client={client} mode="latest" />} />
-      <Route path="/trend" element={<ThreadFeedPage client={client} mode="hottest" />} />
-      <Route path="/search" element={<SearchPage client={client} />} />
-      <Route path="/boards" element={<BoardsPage client={client} />} />
-      <Route path="/new" element={<NewThreadPage client={client} />} />
-      <Route path="/tools/rsa" element={<RsaToolPage />} />
-      <Route path="/notifications" element={<NotificationsPage client={client} />} />
-      <Route path="/me" element={<ProfilePage client={client} onLogout={onLogout} />} />
-      <Route path="/me/settings" element={<SettingsPage client={client} />} />
-      <Route path="/me/threads" element={<PersonalThreadsPage client={client} mode="threads" />} />
-      <Route path="/me/posts" element={<PersonalPostsPage client={client} />} />
-      <Route
-        path="/me/favorites"
-        element={<PersonalThreadsPage client={client} mode="favorites" />}
-      />
-      <Route path="/me/identities" element={<Navigate replace to="/me" />} />
-      <Route path="/category/:id" element={<CategoryRoute client={client} />} />
-      <Route path="/tag/:id" element={<TagRoute client={client} />} />
-      <Route path="/thread/:id" element={<ThreadRoute client={client} />} />
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+    <>
+      <Routes location={background}>
+        <Route path="/" element={<ThreadFeedPage client={client} mode="latest" />} />
+        <Route path="/trend" element={<ThreadFeedPage client={client} mode="hottest" />} />
+        <Route path="/search" element={<SearchPage client={client} />} />
+        <Route path="/boards" element={<BoardsPage client={client} />} />
+        <Route path="/tools/rsa" element={<RsaToolPage />} />
+        <Route path="/notifications" element={<NotificationsPage client={client} />} />
+        <Route path="/me" element={<ProfilePage client={client} onLogout={onLogout} />} />
+        <Route path="/me/settings" element={<SettingsPage client={client} />} />
+        <Route
+          path="/me/threads"
+          element={<PersonalThreadsPage client={client} mode="threads" />}
+        />
+        <Route path="/me/posts" element={<PersonalPostsPage client={client} />} />
+        <Route
+          path="/me/favorites"
+          element={<PersonalThreadsPage client={client} mode="favorites" />}
+        />
+        <Route path="/me/identities" element={<Navigate replace to="/me" />} />
+        <Route path="/category/:id" element={<CategoryRoute client={client} />} />
+        <Route path="/tag/:id" element={<TagRoute client={client} />} />
+        <Route path="/thread/:id" element={<ThreadRoute client={client} />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+      {composing && <NewThreadComposer client={client} />}
+    </>
   );
 }
 

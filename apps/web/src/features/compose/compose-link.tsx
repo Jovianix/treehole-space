@@ -1,5 +1,5 @@
 import { PenLine } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import { cn } from '../../shared/lib/cn';
 
@@ -13,9 +13,11 @@ interface ComposeLinkProps {
 }
 
 export function ComposeLink({ label, categoryId, className }: ComposeLinkProps) {
+  const location = useLocation();
   return (
     <Link
       to={categoryId ? `/new?category=${encodeURIComponent(categoryId)}` : '/new'}
+      state={{ background: location }}
       aria-label={label}
       title={label}
       className={cn(composeActionClass, className)}

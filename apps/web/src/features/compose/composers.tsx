@@ -1,12 +1,11 @@
-import { ArrowLeft, Check, ChevronDown, Eye, Hash, PencilLine, X } from 'lucide-react';
-import { useState } from 'react';
+import { Eye, EyeOff, PenLine, Reply, X } from 'lucide-react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   normalizePost,
   type IdentityView,
   type PostView,
-  type PostReplyView,
   type ThreadView,
   type TreeHoleClient,
 } from '@treehole/api';
@@ -15,184 +14,102 @@ import { model } from '@treehole/proto';
 import { useProfile, useProfileWritePending } from '../../forum-data';
 import { useSetActiveIdentity } from '../../forum-mutations';
 import { Button } from '../../shared/ui/button';
-import { BottomSheet } from '../../shared/ui/bottom-sheet';
 import { formControlClass } from '../../shared/ui/form-controls';
-import { LoadingState, RequestError } from '../../shared/ui/async-state';
+import { RequestError } from '../../shared/ui/async-state';
 import { cn } from '../../shared/lib/cn';
 import { useIsDesktop } from '../../shared/lib/use-media-query';
-import {
-  ReadingContent,
-  readingPreferences,
-  postNotice,
-  type ReadingPreferences,
-} from '../forum/reading';
 import { MarkdownContent } from '../../shared/markdown/markdown-content';
 import {
   useComposeCategories,
   useComposeTags,
   useCreatePost,
   useCreateThread,
-  usePostLookup,
-  useThreadIdentities,
 } from './compose-data';
 import { missingReplyFields, missingThreadFields } from './compose-validation';
-import { readThreadDraft, saveThreadDraft, type ThreadDraft, type ReplyDraft } from './drafts';
+import {
+  hasThreadDraft,
+  readReplyDraft,
+  readThreadDraft,
+  saveReplyDraft,
+  saveThreadDraft,
+  type ThreadDraft,
+  type ReplyDraft,
+} from './drafts';
+import { ComposerSelect } from './composer-picker';
+import { ThreadFields } from './thread-fields';
 
-const inputClass = formControlClass;
 const emptyThreadDraft: ThreadDraft = { title: '', content: '', categoryId: '', tagIds: [] };
 
-export function NewThreadPage({ client }: { readonly client: TreeHoleClient }) {
+export function NewThreadComposer({ client }: { readonly client: TreeHoleClient }) {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  function close() {
+    if (state?.background) navigate(-1);
+    else navigate('/', { replace: true });
+  }
+
   const [params] = useSearchParams();
   const [draft, setDraft] = useState(
     () => readThreadDraft() ?? { ...emptyThreadDraft, categoryId: params.get('category') ?? '' },
   );
   const [saved, setSaved] = useState(true);
-  const { title, content, categoryId } = draft;
   function updateDraft(changes: Partial<ThreadDraft>) {
     const next = { ...draft, ...changes };
     setDraft(next);
     setSaved(saveThreadDraft(next));
   }
-  const profile = useProfile(client);
-  const profileWritePending = useProfileWritePending();
   const categories = useComposeCategories(client);
   const tags = useComposeTags(client);
   const create = useCreateThread(client);
   const creating = useIsMutating({ mutationKey: ['create-thread'] }) > 0;
-  const identity = profile.data?.identities.find((item) => item.isActive);
   const availableCategories = categories.data?.filter(isCategoryOpen) ?? [];
-  const category = availableCategories.find((item) => String(item.model?.id) === categoryId);
+  const category = availableCategories.find((item) => String(item.model?.id) === draft.categoryId);
   const tagIds = tags.data
     ? draft.tagIds.filter((id) => tags.data.some((tag) => tag.id === id))
     : draft.tagIds;
-  const canSubmit =
-    !creating &&
-    !profileWritePending &&
-    !profile.isError &&
-    !!category &&
-    !!content &&
-    !!identity &&
-    (tagIds.length === 0 || !!tags.data);
-  const blockers = missingThreadFields({
-    categoryId,
-    content,
-    hasIdentity: Boolean(identity),
-  });
 
   return (
-    <section className="space-y-5">
-      <Link
-        to="/"
-        className="inline-flex items-center gap-1.5 text-[13px] text-ink-muted transition-colors hover:text-ink"
-      >
-        <ArrowLeft size={14} aria-hidden="true" />
-        返回时间线
-      </Link>
-      <header>
-        <h2 className="m-0 text-[22px] font-semibold tracking-tight text-ink">新建主题</h2>
-        <p className="mt-1 text-[13px] text-ink-muted">分享你的想法，和大家聊一聊。</p>
-      </header>
-      {profile.isPending || categories.isPending || tags.isPending ? (
-        <LoadingState label="读取身份、板块和标签中…" />
-      ) : null}
-      {profile.isError ? <RequestError error={profile.error} /> : null}
-      {categories.isError ? <RequestError error={categories.error} /> : null}
-      {tags.isError ? <RequestError error={tags.error} /> : null}
-      <form
-        className="space-y-6"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!canSubmit || !identity) return;
-          create.mutate(
-            { draft, tagIds, identityCode: identity.code },
-            { onSuccess: (thread) => navigate(thread.id ? `/thread/${thread.id}` : '/') },
-          );
-        }}
-      >
-        <fieldset disabled={creating || profileWritePending} className="min-w-0 space-y-6">
-          <CurrentIdentity
-            client={client}
-            identities={profile.data?.identities ?? []}
-            identity={identity}
-            anonymous={category?.isAlice?.value ?? false}
-            disabled={creating || profileWritePending || !category || profile.isError}
-          />
-          <label className="block space-y-1.5 text-[13px] font-medium text-ink">
-            <span>板块</span>
-            <select
-              className={inputClass}
-              value={categoryId}
-              onChange={(event) => updateDraft({ categoryId: event.target.value })}
-              required
-            >
-              <option value="">选择板块</option>
-              {availableCategories.map((item) => (
-                <option key={String(item.model?.id)} value={String(item.model?.id)}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block space-y-1.5 text-[13px] font-medium text-ink">
-            <span>标题（选填）</span>
-            <input
-              className={inputClass}
-              value={title}
-              onChange={(event) => updateDraft({ title: event.target.value })}
-            />
-          </label>
-          <fieldset className="space-y-2">
-            <legend className="text-[13px] font-medium text-ink">标签（最多 3 个，可不选）</legend>
-            <div className="flex flex-wrap gap-2">
-              {tags.data?.map((tag) => (
-                <label
-                  key={tag.id}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs text-ink-muted transition-colors has-[:checked]:border-brand/30 has-[:checked]:bg-brand-soft has-[:checked]:text-brand-strong has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
-                >
-                  <input
-                    type="checkbox"
-                    className="size-3.5 accent-brand"
-                    checked={tagIds.includes(tag.id)}
-                    disabled={!tagIds.includes(tag.id) && tagIds.length >= 3}
-                    onChange={(event) =>
-                      updateDraft({
-                        tagIds: event.target.checked
-                          ? [...tagIds, tag.id]
-                          : tagIds.filter((id) => id !== tag.id),
-                      })
-                    }
-                  />
-                  {tag.name}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <ContentEditor content={content} onChange={(content) => updateDraft({ content })} />
-          {!saved && (
-            <p role="alert" className="m-0 text-xs text-danger">
-              草稿无法保存到本机。
-            </p>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            <p className="m-0 text-xs text-ink-subtle">
-              {blockers.length > 0
-                ? `发布前还需：${blockers.join('、')}`
-                : '已填写完整，可以发布。'}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" onClick={() => updateDraft(emptyThreadDraft)}>
-                丢弃草稿
-              </Button>
-              <Button type="submit" variant="primary" disabled={!canSubmit}>
-                {creating ? '正在发送…' : '发布主题'}
-              </Button>
-            </div>
-          </div>
-        </fieldset>
-      </form>
-      {create.isError ? <RequestError error={create.error} /> : null}
-    </section>
+    <Composer
+      client={client}
+      draft={draft}
+      saved={saved}
+      anonymous={category?.isAlice?.value ?? false}
+      identityDisabled={!category}
+      sending={creating}
+      canSubmit={!!category && (tagIds.length === 0 || !!tags.data)}
+      onContentChange={(content) => updateDraft({ content })}
+      onClose={() => {
+        if (!hasThreadDraft(draft) || saveThreadDraft(draft)) close();
+        else setSaved(false);
+      }}
+      onDiscard={() => {
+        if (saveThreadDraft(null)) close();
+        else setSaved(false);
+      }}
+      onSubmit={(identityCode) =>
+        create.mutate(
+          { draft, tagIds, identityCode },
+          {
+            onSuccess: (thread) =>
+              navigate(thread.id ? `/thread/${thread.id}` : '/', { replace: true }),
+          },
+        )
+      }
+      errors={
+        <>
+          {categories.isError && <RequestError error={categories.error} />}
+          {tags.isError && <RequestError error={tags.error} />}
+          {create.isError && <RequestError error={create.error} />}
+        </>
+      }
+    >
+      <ThreadFields
+        draft={{ ...draft, tagIds }}
+        categories={availableCategories}
+        tags={tags.data ?? []}
+        onChange={updateDraft}
+      />
+    </Composer>
   );
 }
 
@@ -200,12 +117,8 @@ interface ReplyComposerProps {
   readonly disabled?: boolean;
   readonly client: TreeHoleClient;
   readonly thread: ThreadView;
-  readonly draft: ReplyDraft;
-  readonly onContentChange: (content: string) => void;
-  readonly onDiscard: () => void;
-  readonly saved: boolean;
-  readonly replyTo: PostReplyView | null;
-  readonly onSelectReply: (post: PostView | null) => void;
+  readonly replyTo: Pick<PostView, 'id' | 'floor'> | null;
+  readonly targetUnavailable: boolean;
   readonly onClose: () => void;
   readonly onSent: (post: PostView) => void;
 }
@@ -214,263 +127,298 @@ export function ReplyComposer({
   disabled = false,
   client,
   thread,
+  targetUnavailable,
   replyTo,
-  draft,
-  onContentChange,
-  onDiscard,
-  saved,
-  onSelectReply,
   onClose,
   onSent,
 }: ReplyComposerProps) {
-  const profile = useProfile(client);
-  const { content } = draft;
-  const identities = useThreadIdentities(client, thread.id);
-  const profileWritePending = useProfileWritePending();
+  const [draft, setDraft] = useState(() => readReplyDraft(thread.id) ?? { content: '' });
+  const [saved, setSaved] = useState(true);
   const create = useCreatePost(client, thread.id);
-  const identity = profile.data?.identities.find((item) => item.isActive);
-  const blockers = missingReplyFields({ content, hasIdentity: Boolean(identity) });
-
   return (
-    <section id="reply-composer" className="scroll-mt-24 space-y-4">
-      <header className="flex items-center justify-between gap-3">
-        <h3 className="m-0 flex items-center gap-2 text-[15px] font-semibold text-ink">
-          <PencilLine size={16} className="text-brand" aria-hidden="true" />
-          回复主题
-        </h3>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="!size-7 !p-0"
-          aria-label="关闭回复编辑器"
-          disabled={create.isPending}
-          onClick={onClose}
-        >
-          <X size={16} aria-hidden="true" />
-        </Button>
-      </header>
-      {profile.isPending ? <LoadingState label="读取当前身份中…" /> : null}
-      {profile.isError ? <RequestError error={profile.error} /> : null}
-      <CurrentIdentity
-        client={client}
-        identities={profile.data?.identities ?? []}
-        identity={identity}
-        anonymous={thread.isAlice}
-        disabled={disabled || create.isPending || profileWritePending || profile.isError}
-      />
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-        <span className="text-ink-subtle">
-          本主题使用过的身份：
-          <span className="font-mono text-ink-muted">
-            {identities.data?.map((item) => item.code).join('，') || '暂无记录'}
-          </span>
-        </span>
-        <button
-          type="button"
-          disabled={identities.isFetching}
-          onClick={() => void identities.refetch()}
-          className="rounded-md px-1.5 py-0.5 font-medium text-brand transition-colors hover:bg-surface-muted hover:text-brand-strong disabled:opacity-50"
-        >
-          {identities.isFetching ? '读取中…' : '刷新身份历史'}
-        </button>
-      </div>
-      {identities.isError ? <RequestError error={identities.error} /> : null}
-      <PostLookup
-        preferences={readingPreferences(profile.data?.setting)}
-        client={client}
-        threadId={thread.id}
-        disabled={create.isPending || profileWritePending || disabled}
-        onSelect={onSelectReply}
-      />
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (
-            disabled ||
-            create.isPending ||
-            profileWritePending ||
-            !identity ||
-            !content ||
-            thread.isReadOnly
-          )
-            return;
-          create.mutate(
-            {
-              draft,
-              identityCode: identity.code,
-              ...(replyTo ? { replyToPostId: replyTo.id } : {}),
-            },
-            { onSuccess: (result) => onSent(normalizePost(result.response)) },
-          );
-        }}
-      >
-        <fieldset
-          disabled={create.isPending || profileWritePending || disabled}
-          className="min-w-0 space-y-4"
-        >
-          {replyTo ? (
-            <div className="rounded-md border-l-2 border-line-strong bg-surface-muted/70 py-2 pl-3 pr-2 text-xs text-ink-muted">
-              <p className="m-0 text-[11.5px] text-ink-subtle">
-                引用第 {replyTo.floor} 楼 · {replyTo.identityName}
-              </p>
-              <p className="mt-0.5 line-clamp-2 whitespace-pre-wrap">{replyTo.preview}</p>
-              <button
-                type="button"
-                onClick={() => onSelectReply(null)}
-                className="mt-1 font-medium text-brand transition-colors hover:text-brand-strong"
-              >
-                取消引用
-              </button>
-            </div>
-          ) : null}
-          <ContentEditor content={content} onChange={onContentChange} />
-          {!saved && (
-            <p role="alert" className="m-0 text-xs text-danger">
-              草稿无法保存到本机。
-            </p>
-          )}
-          {thread.isReadOnly ? (
-            <p className="m-0 text-xs text-ink-muted">本主题帖禁止回复。</p>
-          ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            <p className="m-0 text-xs text-ink-subtle">
-              {thread.isReadOnly
-                ? '本主题帖已关闭回复。'
-                : blockers.length > 0
-                  ? `发送前还需：${blockers.join('、')}`
-                  : '已填写完整，可以发送。'}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={
-                  create.isPending ||
-                  profileWritePending ||
-                  !identity ||
-                  profile.isError ||
-                  !content ||
-                  thread.isReadOnly
-                }
-              >
-                {create.isPending ? '正在发送…' : '发送回复'}
-              </Button>
-              <Button type="button" onClick={onDiscard}>
-                丢弃草稿
-              </Button>
-              <Button type="button" variant="ghost" onClick={onClose}>
-                关闭
-              </Button>
-            </div>
-          </div>
-        </fieldset>
-      </form>
-      {create.isError ? <RequestError error={create.error} /> : null}
-    </section>
+    <Composer
+      client={client}
+      draft={draft}
+      saved={saved}
+      anonymous={thread.isAlice ?? false}
+      sending={create.isPending}
+      disabled={disabled}
+      canSubmit={!thread.isReadOnly && !targetUnavailable}
+      replyTo={replyTo}
+      onContentChange={(content) => {
+        setDraft({ content });
+        setSaved(saveReplyDraft(thread.id, { content }));
+      }}
+      onClose={() => {
+        if (!draft.content.trim() || saveReplyDraft(thread.id, draft)) onClose();
+        else setSaved(false);
+      }}
+      onDiscard={() => {
+        if (saveReplyDraft(thread.id, null)) onClose();
+        else setSaved(false);
+      }}
+      onSubmit={(identityCode) =>
+        create.mutate(
+          {
+            draft,
+            identityCode,
+            ...(replyTo ? { replyToPostId: replyTo.id } : {}),
+          },
+          { onSuccess: (result) => onSent(normalizePost(result.response)) },
+        )
+      }
+      errors={
+        <>
+          {create.isError && <RequestError error={create.error} />}
+          {targetUnavailable && <p role="alert">该楼层已不可回复。</p>}
+          {thread.isReadOnly && <p>本主题帖已关闭回复。</p>}
+        </>
+      }
+    />
   );
 }
 
-function PostLookup({
-  preferences,
-  client,
-  threadId,
-  disabled,
-  onSelect,
-}: {
+interface ComposerProps {
   readonly client: TreeHoleClient;
-  readonly threadId: string;
-  readonly disabled: boolean;
-  readonly onSelect: (post: PostView) => void;
-  readonly preferences: ReadingPreferences;
-}) {
-  const [floor, setFloor] = useState('');
-  const [open, setOpen] = useState(false);
-  const lookup = usePostLookup(client);
+  readonly draft: ThreadDraft | ReplyDraft;
+  readonly replyTo?: ReplyComposerProps['replyTo'];
+  readonly saved: boolean;
+  readonly anonymous: boolean;
+  readonly identityDisabled?: boolean;
+  readonly disabled?: boolean;
+  readonly sending: boolean;
+  readonly canSubmit: boolean;
+  readonly onContentChange: (content: string) => void;
+  readonly onClose: () => void;
+  readonly onDiscard: () => void;
+  readonly onSubmit: (identityCode: string) => void;
+  readonly errors: ReactNode;
+  readonly children?: ReactNode;
+}
+
+function Composer({
+  client,
+  draft,
+  replyTo,
+  saved,
+  anonymous,
+  identityDisabled = false,
+  disabled = false,
+  sending,
+  canSubmit,
+  onContentChange,
+  onClose,
+  onDiscard,
+  onSubmit,
+  errors,
+  children,
+}: ComposerProps) {
+  const profile = useProfile(client);
+  const profileWritePending = useProfileWritePending();
+  const identity = profile.data?.identities.find((item) => item.isActive);
+  const desktop = useIsDesktop();
+  const [previewOverride, setPreview] = useState<boolean>();
+  const preview = previewOverride ?? desktop;
+  const previewOnly = preview && !desktop;
+  const editor = useRef<HTMLFieldSetElement>(null);
+  const isThread = 'title' in draft;
+  const heading = isThread ? '新建主题' : replyTo ? `回复第 ${replyTo.floor} 楼` : '回复主题';
+  const id = isThread ? 'thread-composer' : 'reply-composer';
+  const busy = sending || profileWritePending || disabled;
+  const fields = { content: draft.content, hasIdentity: Boolean(identity) };
+  const missing = isThread
+    ? missingThreadFields({ ...fields, categoryId: draft.categoryId })
+    : missingReplyFields(fields);
+  const canSend = !busy && !profile.isError && canSubmit && missing.length === 0;
+  const SubmitIcon = isThread ? PenLine : Reply;
+  const PreviewIcon = preview ? Eye : EyeOff;
+  const iconClass = 'size-9 p-0 text-ink-muted';
+
+  useLayoutEffect(() => {
+    if (!previewOnly)
+      editor.current?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true });
+  }, [replyTo?.id, previewOnly]);
 
   return (
-    <div className="space-y-3">
-      {open ? (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!disabled && !lookup.isPending && floor) lookup.mutate({ threadId, floor });
-          }}
-        >
-          <fieldset
-            disabled={disabled || lookup.isPending}
-            className="flex flex-wrap items-end gap-2"
-          >
-            <label className="block min-w-0 flex-1 space-y-1 text-xs text-ink-subtle">
-              <span>按楼层查找引用</span>
-              <input
-                className={inputClass}
-                inputMode="numeric"
-                value={floor}
-                onChange={(event) => {
-                  setFloor(event.target.value);
-                  lookup.reset();
-                }}
-                required
-              />
-            </label>
-            <Button type="submit" disabled={!floor}>
-              {lookup.isPending ? '查询中…' : '查询楼层'}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setOpen(false);
-                lookup.reset();
-              }}
-            >
-              收起
-            </Button>
-          </fieldset>
-        </form>
-      ) : (
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
-        >
-          <Hash size={13} aria-hidden="true" />
-          按楼层号引用
-        </button>
-      )}
-      {lookup.isError ? <RequestError error={lookup.error} /> : null}
-      {lookup.data ? (
-        <div className="space-y-2 rounded-lg bg-surface-muted/70 p-3 text-sm">
-          <p className="m-0 text-xs text-ink-muted">
-            第 {lookup.data.floor} 楼 · {lookup.data.identityName} · 回复编号{' '}
-            <span className="font-mono tabular-nums">{lookup.data.id}</span>
-          </p>
-          {lookup.data.status === model.PostStatus.POSTSTATUSKILLED ? (
-            <p className="m-0 text-sm text-ink-muted">此楼已被删除。</p>
-          ) : (
-            <ReadingContent key={lookup.data.id} notice={postNotice(lookup.data, preferences)}>
-              <MarkdownContent content={lookup.data.content || lookup.data.preview} />
-            </ReadingContent>
-          )}
+    <footer
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="fixed inset-x-0 bottom-[var(--composer-bottom,0px)] z-[45] flex h-[var(--composer-height,50dvh)] flex-col border-t border-line-strong bg-surface px-3 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_rgba(0,0,0,0.10)] lg:px-5"
+    >
+      <ComposerResizeHandle id={id} />
+      <header className="flex shrink-0 items-center gap-2 pb-2 lg:gap-5">
+        <h3 id={`${id}-title`} className="m-0 shrink-0 text-sm font-semibold text-ink lg:text-base">
+          {heading}
+        </h3>
+        <CurrentIdentity
+          client={client}
+          identities={profile.data?.identities ?? []}
+          identity={identity}
+          anonymous={anonymous}
+          disabled={busy || profile.isError || identityDisabled}
+        />
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           <Button
             type="button"
+            variant="ghost"
             size="sm"
-            disabled={
-              disabled ||
-              !lookup.data.id ||
-              lookup.data.status === model.PostStatus.POSTSTATUSKILLED ||
-              lookup.data.status === model.PostStatus.POSTSTATUSHIDE
-            }
-            onClick={() => {
-              if (lookup.data) onSelect(lookup.data);
-            }}
+            className={cn(iconClass, preview && 'text-brand')}
+            aria-label="预览"
+            title={preview ? '预览已开启' : '预览已关闭'}
+            aria-pressed={preview}
+            onClick={() => setPreview(!preview)}
           >
-            引用此楼
+            <PreviewIcon size={19} aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={iconClass}
+            aria-label={isThread ? '关闭新建主题编辑器' : '关闭回复编辑器'}
+            title="关闭"
+            disabled={sending}
+            onClick={onClose}
+          >
+            <X size={20} aria-hidden="true" />
           </Button>
         </div>
-      ) : null}
+      </header>
+      <form
+        className="flex min-h-0 flex-1 flex-col"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!canSend || !identity) return;
+          onSubmit(identity.code);
+        }}
+      >
+        <div
+          className={cn(
+            'grid min-h-0 flex-1 grid-cols-1 grid-rows-1 gap-4',
+            preview && 'lg:grid-cols-2',
+          )}
+        >
+          <fieldset
+            ref={editor}
+            disabled={busy}
+            className={cn('flex min-h-0 min-w-0 flex-col gap-2', previewOnly && 'hidden')}
+          >
+            {children}
+            <textarea
+              aria-label="正文"
+              className={cn(formControlClass, 'min-h-0 flex-1 resize-none rounded-none')}
+              value={draft.content}
+              onChange={(event) => onContentChange(event.target.value)}
+              required
+            />
+          </fieldset>
+          {preview && (
+            <section
+              aria-label="正文预览"
+              className="min-w-0 overflow-auto overscroll-contain px-3.5 py-2.5"
+            >
+              {isThread && draft.title && (
+                <h2 className="mb-3 text-xl font-semibold wrap-anywhere">{draft.title}</h2>
+              )}
+              <MarkdownContent content={draft.content} />
+            </section>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center justify-end gap-2 py-2 lg:py-3">
+          <div className="mr-auto max-h-16 min-w-0 overflow-auto text-xs text-danger">
+            {profile.isError && <RequestError error={profile.error} />}
+            {errors}
+            {!saved && <p role="alert">草稿无法保存到本机。</p>}
+          </div>
+          <Button type="submit" variant="primary" disabled={!canSend}>
+            <SubmitIcon size={17} aria-hidden="true" />
+            {sending ? '正在发送…' : isThread ? '发布主题' : '发送回复'}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="text-ink-muted hover:text-danger"
+            disabled={busy}
+            onClick={onDiscard}
+          >
+            丢弃
+          </Button>
+        </div>
+      </form>
+    </footer>
+  );
+}
+
+function readViewport() {
+  const viewport = window.visualViewport;
+  const height = viewport?.height ?? window.innerHeight;
+  const bottom = Math.max(0, window.innerHeight - height - (viewport?.offsetTop ?? 0));
+  return { height, bottom };
+}
+
+function ComposerResizeHandle({ id }: { readonly id: string }) {
+  const isThread = id === 'thread-composer';
+  const [viewport, setViewport] = useState(readViewport);
+  const [requestedHeight, setRequestedHeight] = useState<number>();
+  const drag = useRef({ y: 0, height: 0 });
+  const max = Math.max(0, Math.floor(viewport.height - 56));
+  const min = Math.min(isThread ? 300 : 200, max);
+  const height = Math.min(
+    max,
+    Math.max(min, requestedHeight ?? Math.round(window.innerHeight / 2)),
+  );
+
+  useLayoutEffect(() => {
+    const update = () => setViewport(readViewport());
+    const viewport = window.visualViewport;
+    window.addEventListener('resize', update);
+    viewport?.addEventListener('resize', update);
+    viewport?.addEventListener('scroll', update);
+    return () => {
+      window.removeEventListener('resize', update);
+      viewport?.removeEventListener('resize', update);
+      viewport?.removeEventListener('scroll', update);
+    };
+  }, []);
+
+  // The fixed rail and the end of the page both need to clear the editor.
+  useLayoutEffect(() => {
+    const style = document.documentElement.style;
+    style.setProperty('--composer-height', `${height}px`);
+    style.setProperty('--composer-bottom', `${viewport.bottom}px`);
+    return () => {
+      style.removeProperty('--composer-height');
+      style.removeProperty('--composer-bottom');
+    };
+  }, [height, viewport.bottom]);
+
+  return (
+    <div
+      role="separator"
+      tabIndex={0}
+      aria-label={isThread ? '调整新建主题框高度' : '调整回复框高度'}
+      aria-controls={id}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={height}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = { y: event.clientY, height };
+      }}
+      onPointerMove={(event) => {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          setRequestedHeight(Math.round(drag.current.height + drag.current.y - event.clientY));
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        setRequestedHeight(height + (event.key === 'ArrowUp' ? 24 : -24));
+      }}
+      className="group flex h-5 shrink-0 cursor-ns-resize touch-none select-none items-center justify-center outline-none"
+    >
+      <span className="h-1 w-12 rounded-full bg-ink-muted/50 transition-colors group-hover:bg-brand group-focus-visible:bg-brand" />
     </div>
   );
 }
@@ -490,131 +438,44 @@ function CurrentIdentity({
 }) {
   const activate = useSetActiveIdentity(client);
   const isDesktop = useIsDesktop();
-  const [pickerOpen, setPickerOpen] = useState(false);
   const options = identities.filter(
     (item) =>
       item.isActive ||
       (item.id && item.id !== '0' && item.status === model.IdentityStatus.IDENTITYSTATUSNORMAL),
   );
 
+  const rowClass = 'flex min-w-0 items-center gap-2 text-xs text-ink-muted lg:gap-3';
+
   if (anonymous || options.length === 0) {
     return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-        <span>
-          发帖身份：
+      <div className={rowClass}>
+        <span className="truncate">
+          {isDesktop && '发帖身份：'}
           <span className="font-mono text-ink">
             {identity ? (anonymous ? '匿名' : identity.code) : '尚无可用的当前身份'}
           </span>
         </span>
-        <Link to="/me" className="font-medium text-brand hover:text-brand-strong">
-          管理身份
-        </Link>
         {activate.isError && <RequestError error={activate.error} />}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-ink-muted">
-      <span className="text-ink-subtle">发帖身份</span>
-      {isDesktop ? (
-        <select
-          value={identity?.id ?? ''}
-          disabled={disabled || activate.isPending}
-          onChange={(event) => {
-            const selected = options.find((item) => item.id === event.target.value);
-            if (selected && !selected.isActive) activate.mutate(selected);
-          }}
-          className="h-8 rounded-md border border-line bg-surface px-2 font-mono text-xs text-ink outline-none transition-colors hover:border-line-strong focus:border-brand disabled:opacity-50"
-        >
-          {!identity && <option value="">选择身份</option>}
-          {options.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.code}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <>
-          <button
-            type="button"
-            disabled={disabled || activate.isPending}
-            onClick={() => setPickerOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 font-mono text-xs text-ink transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
-          >
-            {identity?.code ?? '选择身份'}
-            <ChevronDown size={13} aria-hidden="true" className="text-ink-subtle" />
-          </button>
-          <BottomSheet open={pickerOpen} title="选择发帖身份" onClose={() => setPickerOpen(false)}>
-            <ul className="m-0 list-none p-0">
-              {options.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    disabled={activate.isPending}
-                    onClick={() => {
-                      setPickerOpen(false);
-                      if (!item.isActive) activate.mutate(item);
-                    }}
-                    className={cn(
-                      'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-surface-muted disabled:opacity-50',
-                      item.isActive ? 'text-ink' : 'text-ink-muted',
-                    )}
-                  >
-                    <span className="font-mono">{item.code}</span>
-                    {item.isActive ? (
-                      <Check size={15} aria-hidden="true" className="shrink-0 text-brand" />
-                    ) : null}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </BottomSheet>
-        </>
-      )}
-      <Link to="/me" className="font-medium text-brand hover:text-brand-strong">
-        管理身份
-      </Link>
+    <div className={rowClass}>
+      {isDesktop && <span className="shrink-0 text-ink-subtle">发帖身份</span>}
+      <ComposerSelect
+        label="发帖身份"
+        placeholder="选择身份"
+        value={identity?.id ?? ''}
+        options={options.map(({ id, code }) => ({ id, name: code }))}
+        disabled={disabled || activate.isPending}
+        onChange={(id) => {
+          const selected = options.find((item) => item.id === id);
+          if (selected && !selected.isActive) activate.mutate(selected);
+        }}
+        className="h-8 rounded-md border border-line bg-surface px-2.5 font-mono text-xs text-ink transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
+      />
       {activate.isError && <RequestError error={activate.error} />}
-    </div>
-  );
-}
-
-function ContentEditor({
-  content,
-  onChange,
-}: {
-  readonly content: string;
-  readonly onChange: (value: string) => void;
-}) {
-  const [preview, setPreview] = useState(false);
-  return (
-    <div className="space-y-3">
-      <label className="block space-y-1.5 text-[13px] font-medium text-ink">
-        <span>正文</span>
-        <textarea
-          className={`${inputClass} min-h-64 resize-y font-normal lg:min-h-48`}
-          placeholder="写下你的想法… 支持 Markdown"
-          rows={8}
-          value={content}
-          onChange={(event) => onChange(event.target.value)}
-          required
-        />
-      </label>
-      <button
-        type="button"
-        aria-expanded={preview}
-        onClick={() => setPreview((value) => !value)}
-        className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-      >
-        <Eye size={13} aria-hidden="true" />
-        {preview ? '收起预览' : '预览正文'}
-      </button>
-      {preview ? (
-        <div className="rounded-lg border border-line bg-surface-muted/60 p-4">
-          <MarkdownContent content={content} />
-        </div>
-      ) : null}
     </div>
   );
 }

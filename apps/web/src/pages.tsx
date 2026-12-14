@@ -19,10 +19,9 @@ import {
   ThreadInteractionControls,
   useThreadActions,
 } from './interaction-controls';
-import type { PostReplyView, PostView, TreeHoleClient } from '@treehole/api';
+import type { PostView, TreeHoleClient } from '@treehole/api';
 import { ReplyComposer } from './features/compose/composers';
 import { ComposeLink } from './features/compose/compose-link';
-import { readReplyDraft, saveReplyDraft, type ReplyDraft } from './features/compose/drafts';
 import { markThreadRead } from './forum-cache';
 import { CategoryPicker } from './features/forum/category-picker';
 import { useFeedLinks } from './features/forum/feed-links';
@@ -119,15 +118,6 @@ function FeedSwitch({ client }: { readonly client: TreeHoleClient }) {
   );
 }
 
-function quotePost(post: PostView): PostReplyView {
-  return {
-    id: post.id,
-    floor: post.floor,
-    identityName: post.identityName,
-    preview: post.preview || post.content,
-  };
-}
-
 const replySorts = [
   [model.Sort.SORTASC, '最早'],
   [model.Sort.SORTDESC, '最新'],
@@ -141,10 +131,6 @@ function replyTabClass(active: boolean) {
       ? 'text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-brand'
       : 'text-ink-muted hover:text-ink',
   );
-}
-
-function scrollToReplyComposer() {
-  document.getElementById('reply-composer')?.scrollIntoView({ block: 'start' });
 }
 
 export function ThreadPage({
@@ -161,8 +147,9 @@ export function ThreadPage({
   const subscriptionPending = useIsMutating({ mutationKey: ['subscription-write', threadId] }) > 0;
   const [onlyAuthor, setOnlyAuthor] = useState(false);
   const [postSort, setPostSort] = useState(model.Sort.SORTASC);
-  const [replyDraft, setReplyDraft] = useState<ReplyDraft | null>(null);
-  const [draftSaved, setDraftSaved] = useState(true);
+  const [replyTarget, setReplyTarget] = useState<Pick<PostView, 'id' | 'floor'> | 'thread' | null>(
+    null,
+  );
   const [sentPost, setSentPost] = useState<PostView | null>(null);
   const interactionPending = useIsMutating({ mutationKey: ['thread-interaction', threadId] }) > 0;
   const creationPending = useIsMutating({ mutationKey: ['create-post', threadId] }) > 0;
@@ -177,31 +164,21 @@ export function ThreadPage({
   const missing = isThreadNotFound(thread.error);
   const posts = useThreadPosts(client, threadId, onlyAuthor, postSort, !missing, targetFloor);
   const postItems = flattenPostPages(posts.data);
-  const replyTo = replyDraft?.replyTo;
-  const loadedTarget = replyTo && postItems.find((post) => post.id === replyTo.id);
-  const currentReplyTarget = loadedTarget
-    ? loadedTarget.status === model.PostStatus.POSTSTATUSKILLED ||
-      loadedTarget.status === model.PostStatus.POSTSTATUSHIDE
-      ? null
-      : quotePost(loadedTarget)
-    : (replyTo ?? null);
-  const editingReply = replyDraft !== null;
-  const quotedId = currentReplyTarget?.id;
-
-  function updateReply(draft: ReplyDraft) {
-    setReplyDraft(draft);
-    setDraftSaved(saveReplyDraft(threadId, draft));
-  }
+  const currentReplyTarget = replyTarget === 'thread' ? null : replyTarget;
+  const loadedTarget =
+    currentReplyTarget && postItems.find((post) => post.id === currentReplyTarget.id);
+  const targetUnavailable =
+    loadedTarget?.status === model.PostStatus.POSTSTATUSKILLED ||
+    loadedTarget?.status === model.PostStatus.POSTSTATUSHIDE;
 
   function openReply(post?: PostView) {
-    const draft = replyDraft ?? readReplyDraft(threadId) ?? { content: '', replyTo: null };
-    updateReply({ ...draft, replyTo: post ? quotePost(post) : null });
-    if (editingReply && quotedId === post?.id) scrollToReplyComposer();
+    setReplyTarget(post ? { id: post.id, floor: post.floor } : 'thread');
+    if (replyTarget) {
+      document
+        .querySelector<HTMLTextAreaElement>('#reply-composer textarea')
+        ?.focus({ preventScroll: true });
+    }
   }
-
-  useEffect(() => {
-    if (editingReply) scrollToReplyComposer();
-  }, [editingReply, quotedId]);
 
   useEffect(() => {
     if (targetFloor === '0' || scrolledFloor.current === targetFloor) return;
@@ -225,7 +202,7 @@ export function ThreadPage({
     client,
     actions: threadActions,
     onReply: () => openReply(),
-    replyExpanded: editingReply && !currentReplyTarget,
+    replyExpanded: replyTarget === 'thread',
     disabled: creationPending || interactionPending || moderationPending || subscriptionPending,
   };
 
@@ -308,32 +285,6 @@ export function ThreadPage({
       ) : null}
       {thread.data ? <div role="separator" aria-hidden="true" className="h-px bg-line" /> : null}
 
-      {thread.data?.id && replyDraft ? (
-        <ReplyComposer
-          client={client}
-          thread={thread.data}
-          replyTo={currentReplyTarget}
-          draft={replyDraft}
-          saved={draftSaved}
-          onContentChange={(content) => updateReply({ content, replyTo: currentReplyTarget })}
-          onDiscard={() => updateReply({ content: '', replyTo: null })}
-          disabled={
-            moderationPending || creationPending || interactionPending || subscriptionPending
-          }
-          onSelectReply={(post) =>
-            updateReply({ ...replyDraft, replyTo: post ? quotePost(post) : null })
-          }
-          onClose={() => setReplyDraft(null)}
-          onSent={(post) => {
-            scrolledFloor.current = null;
-            setTargetFloor(postSort === model.Sort.SORTASC ? post.floor : '0');
-            setSentPost(post);
-            setReplyDraft(null);
-            setOnlyAuthor(false);
-            if (postSort === model.Sort.SORTPOPULAR) setPostSort(model.Sort.SORTDESC);
-          }}
-        />
-      ) : null}
       {sentPost ? (
         <p
           role="status"
@@ -425,6 +376,26 @@ export function ThreadPage({
           onLoadMore={() => void posts.fetchNextPage({ cancelRefetch: false })}
         />
       </section>
+      {thread.data?.id && replyTarget ? (
+        <ReplyComposer
+          client={client}
+          thread={thread.data}
+          targetUnavailable={targetUnavailable}
+          replyTo={currentReplyTarget}
+          disabled={
+            moderationPending || creationPending || interactionPending || subscriptionPending
+          }
+          onClose={() => setReplyTarget(null)}
+          onSent={(post) => {
+            scrolledFloor.current = null;
+            setTargetFloor(postSort === model.Sort.SORTASC ? post.floor : '0');
+            setSentPost(post);
+            setReplyTarget(null);
+            setOnlyAuthor(false);
+            if (postSort === model.Sort.SORTPOPULAR) setPostSort(model.Sort.SORTDESC);
+          }}
+        />
+      ) : null}
     </section>
   );
 }
