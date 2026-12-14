@@ -17,7 +17,7 @@ treehole-web.vercel.app
 静态路由：
 
 ```text
-/  /trend  /search  /boards  /new  /notifications
+/  /trend  /boards  /new  /notifications
 /me  /me/settings  /me/threads  /me/posts  /me/favorites  /me/identities
 ```
 
@@ -47,7 +47,7 @@ treehole-web.vercel.app
 
 快捷输入的 ID 会去掉前导零（`Number()`），链接中的 ID 用 `BigInt` 转换后再转字符串，避免超过 `Number.MAX_SAFE_INTEGER` 时精度丢失。楼层为 `0` 时仍会带入，具体是否滚动到该楼层由主题页处理。
 
-搜索页在输入满足快捷条件时显示“前往 #xxxxxx”，点击后先用 `getThread(threadId)` 预取，成功再导航，失败显示错误；这条预取不替代主题页自身的读取。
+在顶栏搜索浮窗提交编号或主题链接后，客户端同时发起关键词搜索和 `getThread(threadId, { shouldStatistic: false })` 预览请求。主题预览或不存在的提示排在关键词结果上方。点击预览才进入详情页。
 
 ## Markdown 渲染
 

@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from
 import type { TreeHoleClient } from '@treehole/api';
 
 import { useForumClient } from './forum-client-context';
-import { SearchPage, ThreadFeedPage, ThreadPage } from '../pages';
+import { ThreadFeedPage, ThreadPage } from '../pages';
 import { NewThreadComposer } from '../features/compose/composers';
 import { BoardsPage } from '../features/forum/boards-page';
 import { RsaToolPage } from '../features/rsa/rsa-tool-page';
@@ -27,7 +27,6 @@ export function ForumRoutes({ onLogout }: { readonly onLogout: () => void }) {
       <Routes location={background}>
         <Route path="/" element={<ThreadFeedPage client={client} mode="latest" />} />
         <Route path="/trend" element={<ThreadFeedPage client={client} mode="hottest" />} />
-        <Route path="/search" element={<SearchPage client={client} />} />
         <Route path="/boards" element={<BoardsPage client={client} />} />
         <Route path="/tools/rsa" element={<RsaToolPage />} />
         <Route path="/notifications" element={<NotificationsPage client={client} />} />

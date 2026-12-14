@@ -69,13 +69,9 @@ Web 只取一次结果，使用普通 `useQuery` 而不是无限查询：`page_s
 
 ### 主题编号快捷跳转
 
-搜索框同时承担编号跳转。输入满足 `^#?(\d{1,6})$` 或为站内主题链接时，页面显示“前往 #xxxxxx”：
+按 Enter 或点击搜索按钮后，浮窗用去除首尾空白的输入调用 `SearchThreads`。若输入符合 `^#?(\d{1,6})$` 或为站内主题链接，同时调用 `GetThread` 读取预览。输入过程中不发起查询。
 
-1. 点击后调用 `GetThread(threadId)`，不发送 `SearchThreads`；
-2. 成功则导航到 `/thread/<id>`，链接带 `floor` 时附加 `?floor=`；
-3. 失败显示错误，不进入详情。
-
-预取不设置 `should_statistic`，因此不会计入浏览数；进入详情后主题页会按自己的规则再读取一次。识别细节见 [../architecture/05-links.md](../architecture/05-links.md)。
+预览请求传入 `should_statistic = false`。成功后显示标题、板块、标签和简介。点击预览进入主题，保留链接中的 `floor` 参数。主题不存在时显示灰色提示。关键词结果单独显示在预览下方，搜索服务不可用时保留预览并显示灰色提示。识别细节见 [链接处理](../architecture/05-links.md)。
 
 ## 浏览页的板块与标签
 

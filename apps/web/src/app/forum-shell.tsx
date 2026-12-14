@@ -8,7 +8,6 @@ import {
   PanelLeft,
   PanelLeftClose,
   PenLine,
-  Search,
   Settings,
   UserRound,
 } from 'lucide-react';
@@ -16,6 +15,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 import { useProfileWritePending, useUnreadNotificationCount } from '../forum-data';
 import { describeRequestError } from '../errors';
+import { SearchPopover } from '../features/forum/search-popover';
 import { useCheckIn } from '../features/settings/settings-data';
 import { cn } from '../shared/lib/cn';
 import { ThemeSwitcher } from '../shared/ui/theme-switcher';
@@ -121,7 +121,6 @@ function getSidebarStorage(): Storage | undefined {
 function usePageMeta(): { title: string; back: boolean } {
   const { pathname } = useLocation();
 
-  if (pathname === '/search') return { title: '搜索', back: false };
   if (pathname === '/boards') return { title: '板块', back: false };
   if (pathname === '/notifications') return { title: '通知', back: false };
   if (pathname === '/me') return { title: '我的', back: false };
@@ -138,11 +137,13 @@ function usePageMeta(): { title: string; back: boolean } {
 function ForumHeader() {
   const { title, back } = usePageMeta();
   const navigate = useNavigate();
-  const unread = useUnreadNotificationCount(useForumClient());
+  const location = useLocation();
+  const client = useForumClient();
+  const unread = useUnreadNotificationCount(client);
   const unreadCount = unread.data && unread.data !== '0' ? unread.data : undefined;
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 flex h-(--header-height) items-center justify-between border-b border-line bg-canvas px-3 pt-[env(safe-area-inset-top)] lg:px-5">
+    <header className="fixed inset-x-0 top-0 z-[46] flex h-(--header-height) items-center justify-between border-b border-line bg-canvas px-3 pt-[env(safe-area-inset-top)] lg:px-5">
       {back ? (
         <div className="flex items-center gap-1 lg:hidden">
           <button
@@ -172,9 +173,7 @@ function ForumHeader() {
         <span className="lg:hidden">{title}</span>
       </Link>
       <nav aria-label="顶部导航" className="flex items-center gap-1 lg:gap-2">
-        <HeaderLink to="/search" label="搜索">
-          <Search size={21} aria-hidden="true" />
-        </HeaderLink>
+        <SearchPopover key={location.key} client={client} />
         <HeaderLink to="/notifications" label="通知">
           <Bell size={21} aria-hidden="true" />
           {unreadCount ? (

@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Pin, Search } from 'lucide-react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useIsMutating, useQueryClient } from '@tanstack/react-query';
+import { Pin } from 'lucide-react';
 import { model } from '@treehole/proto';
 
 import {
   flattenPostPages,
   flattenThreadPages,
   useProfile,
-  useSearchThreads,
   useThread,
   useThreadFeed,
   useThreadPosts,
@@ -35,7 +34,6 @@ import {
   ThreadStats,
 } from './features/forum/forum-components';
 import { EmptyState, LoadingState, RequestError } from './shared/ui/async-state';
-import { parseThreadShortcut } from './shared/links';
 import { cn } from './shared/lib/cn';
 import { InfiniteScrollTrigger } from './shared/ui/infinite-scroll';
 
@@ -397,103 +395,5 @@ export function ThreadPage({
         />
       ) : null}
     </section>
-  );
-}
-
-export function SearchPage({ client }: { readonly client: TreeHoleClient }) {
-  const [input, setInput] = useState('');
-  const [submitted, setSubmitted] = useState('');
-  const results = useSearchThreads(client, submitted);
-  const preferences = readingPreferences(useProfile(client).data?.setting);
-  const match = parseThreadShortcut(input);
-  const hasResults = Boolean(results.data?.length);
-
-  return (
-    <section className="space-y-5">
-      <header>
-        <h2 className="m-0 text-[22px] font-semibold tracking-tight text-ink">搜索</h2>
-        <p className="mt-1 text-[13px] text-ink-muted">
-          输入关键词查找主题，或输入 #编号 直达指定主题。
-        </p>
-      </header>
-      <form
-        className="relative"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSubmitted(input.trim());
-        }}
-      >
-        <Search
-          size={16}
-          aria-hidden="true"
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
-        />
-        <input
-          className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-subtle hover:border-line-strong focus:border-brand focus:ring-3 focus:ring-brand/10"
-          value={input}
-          onChange={(event) => {
-            setInput(event.target.value);
-            setSubmitted('');
-          }}
-          placeholder="关键词或 #编号"
-          aria-label="搜索关键词"
-        />
-      </form>
-      {!hasResults && match ? (
-        <ThreadShortcut
-          key={`${match.threadId}-${match.floor ?? ''}`}
-          client={client}
-          threadId={match.threadId}
-          floor={match.floor}
-        />
-      ) : null}
-      {results.isPending && submitted ? <LoadingState label="搜索中…" /> : null}
-      {results.isError ? <RequestError error={results.error} /> : null}
-      {results.data ? (
-        hasResults ? (
-          <ThreadList threads={results.data} keyPrefix="search" preferences={preferences} />
-        ) : (
-          <EmptyState label="没有匹配的主题。" />
-        )
-      ) : null}
-    </section>
-  );
-}
-
-function ThreadShortcut({
-  client,
-  threadId,
-  floor,
-}: {
-  client: TreeHoleClient;
-  threadId: string;
-  floor?: number;
-}) {
-  const navigate = useNavigate();
-  const lookup = useMutation({ mutationFn: () => client.getThread(threadId), retry: false });
-  const target = `/thread/${threadId}${floor !== undefined ? `?floor=${floor}` : ''}`;
-  return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-surface-muted/60 px-3 py-2 text-xs text-ink-muted">
-      <span>
-        主题编号{' '}
-        <span className="font-mono tabular-nums text-ink">#{threadId.padStart(6, '0')}</span>
-        {floor !== undefined ? (
-          <span className="ml-1 font-mono tabular-nums text-ink-subtle">· 第 {floor} 楼</span>
-        ) : null}
-      </span>
-      <button
-        type="button"
-        disabled={lookup.isPending}
-        onClick={() => lookup.mutate(undefined, { onSuccess: () => navigate(target) })}
-        className="ml-auto rounded-md px-2 py-1 font-medium text-brand transition-colors hover:bg-surface hover:text-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
-      >
-        {lookup.isPending ? '查找中…' : `前往 #${threadId.padStart(6, '0')}`}
-      </button>
-      {lookup.isError ? (
-        <span role="alert" className="text-danger">
-          帖子不存在
-        </span>
-      ) : null}
-    </div>
   );
 }

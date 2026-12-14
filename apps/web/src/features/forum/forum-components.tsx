@@ -33,7 +33,7 @@ function RelativeTime({
 }
 
 const threadStatColumns =
-  'hidden shrink-0 grid-cols-[3.5rem_4rem_3.5rem_6rem] items-center text-center lg:grid';
+  'hidden shrink-0 grid-cols-[3.5rem_4rem_3.5rem_6rem] items-center text-center lg:@xl:grid';
 
 interface ThreadListCardProps {
   readonly preferences?: ReadingPreferences;
@@ -102,7 +102,7 @@ export function ThreadListCard({ thread, preferences }: ThreadListCardProps) {
               ) : (
                 <span />
               )}
-              <p className="m-0 flex items-center gap-1.5 whitespace-nowrap text-xs tabular-nums text-ink-subtle lg:hidden">
+              <p className="m-0 flex items-center gap-1.5 whitespace-nowrap text-xs tabular-nums text-ink-subtle lg:@xl:hidden">
                 <span>{thread.replyCount} 回复</span>
                 <span aria-hidden="true">·</span>
                 <span>{thread.viewCount} 浏览</span>
@@ -137,8 +137,8 @@ export function ThreadList({ threads, keyPrefix, preferences }: ThreadListProps)
   if (!threads.length) return null;
 
   return (
-    <div>
-      <div className="hidden items-center justify-between border-b border-line pb-2 text-[13px] font-medium text-ink-muted lg:flex">
+    <div className="@container">
+      <div className="hidden items-center justify-between border-b border-line pb-2 text-[13px] font-medium text-ink-muted lg:@xl:flex">
         <span>主题</span>
         <div className={threadStatColumns}>
           <span>回复</span>

@@ -396,6 +396,10 @@ export function useSearchThreads(client: TreeHoleClient, keyword: string) {
   return useQuery<readonly ThreadView[]>({
     queryKey: forumKeys.searchThreads(normalizedKeyword),
     enabled: normalizedKeyword.length > 0,
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     queryFn: async ({ signal }) =>
       (await client.searchThreads({ keyword: normalizedKeyword }, { signal })).response.threads.map(
         normalizeThread,
