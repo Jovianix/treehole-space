@@ -13,9 +13,13 @@ import {
   useThreadFeed,
   useThreadPosts,
 } from './forum-data';
-import { PostInteractionControls, ThreadInteractionControls } from './interaction-controls';
+import {
+  PostInteractionControls,
+  ThreadFooter,
+  ThreadInteractionControls,
+  useThreadActions,
+} from './interaction-controls';
 import type { PostReplyView, PostView, TreeHoleClient } from '@treehole/api';
-import { SubscriptionPanel } from './features/notifications/subscription-panel';
 import { ReplyComposer } from './features/compose/composers';
 import { ComposeLink } from './features/compose/compose-link';
 import { readReplyDraft, saveReplyDraft, type ReplyDraft } from './features/compose/drafts';
@@ -139,6 +143,10 @@ function replyTabClass(active: boolean) {
   );
 }
 
+function scrollToReplyComposer() {
+  document.getElementById('reply-composer')?.scrollIntoView({ block: 'start' });
+}
+
 export function ThreadPage({
   client,
   threadId,
@@ -150,7 +158,6 @@ export function ThreadPage({
 }) {
   const [targetFloor, setTargetFloor] = useState(initialFloor);
   const scrolledFloor = useRef<string | null>(null);
-  const [subscriptionOpen, setSubscriptionOpen] = useState(false);
   const subscriptionPending = useIsMutating({ mutationKey: ['subscription-write', threadId] }) > 0;
   const [onlyAuthor, setOnlyAuthor] = useState(false);
   const [postSort, setPostSort] = useState(model.Sort.SORTASC);
@@ -163,6 +170,7 @@ export function ThreadPage({
   const queryClient = useQueryClient();
   const preferences = readingPreferences(useProfile(client).data?.setting);
   const thread = useThread(client, threadId);
+  const threadActions = useThreadActions(client, threadId);
   useEffect(() => {
     markThreadRead(queryClient, threadId);
   }, [queryClient, threadId]);
@@ -188,12 +196,11 @@ export function ThreadPage({
   function openReply(post?: PostView) {
     const draft = replyDraft ?? readReplyDraft(threadId) ?? { content: '', replyTo: null };
     updateReply({ ...draft, replyTo: post ? quotePost(post) : null });
+    if (editingReply && quotedId === post?.id) scrollToReplyComposer();
   }
 
   useEffect(() => {
-    if (editingReply) {
-      document.getElementById('reply-composer')?.scrollIntoView({ block: 'start' });
-    }
+    if (editingReply) scrollToReplyComposer();
   }, [editingReply, quotedId]);
 
   useEffect(() => {
@@ -213,6 +220,14 @@ export function ThreadPage({
       </section>
     );
   }
+
+  const threadControls = {
+    client,
+    actions: threadActions,
+    onReply: () => openReply(),
+    replyExpanded: editingReply && !currentReplyTarget,
+    disabled: creationPending || interactionPending || moderationPending || subscriptionPending,
+  };
 
   const onlyAuthorControl = (
     <button
@@ -287,30 +302,12 @@ export function ThreadPage({
           </ReadingContent>
           <footer className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <ThreadStats thread={thread.data} />
-            <ThreadInteractionControls
-              client={client}
-              thread={thread.data}
-              onReply={() => openReply()}
-              replyExpanded={editingReply && !currentReplyTarget}
-              subscriptionOpen={subscriptionOpen}
-              onToggleSubscription={() => setSubscriptionOpen((value) => !value)}
-              disabled={
-                creationPending || interactionPending || moderationPending || subscriptionPending
-              }
-            />
+            <ThreadInteractionControls thread={thread.data} {...threadControls} />
           </footer>
         </article>
       ) : null}
       {thread.data ? <div role="separator" aria-hidden="true" className="h-px bg-line" /> : null}
 
-      {thread.data && subscriptionOpen ? (
-        <SubscriptionPanel
-          client={client}
-          threadId={threadId}
-          disabled={creationPending || interactionPending || moderationPending}
-          onClose={() => setSubscriptionOpen(false)}
-        />
-      ) : null}
       {thread.data?.id && replyDraft ? (
         <ReplyComposer
           client={client}
@@ -417,10 +414,13 @@ export function ThreadPage({
         {!posts.isPending && !posts.isError && postItems.length === 0 ? (
           <EmptyState label="暂无回复。" />
         ) : null}
+        {thread.data && posts.isSuccess && !posts.hasNextPage ? (
+          <ThreadFooter thread={thread.data} {...threadControls} />
+        ) : null}
         <InfiniteScrollTrigger
-          hasMore={posts.isPending || posts.isError ? undefined : posts.hasNextPage}
+          hasMore={posts.isSuccess ? posts.hasNextPage : undefined}
           isLoading={posts.isFetching}
-          showEnd={postItems.length > 0}
+          showEnd={Boolean(thread.data)}
           endLabel="没有更多回复"
           onLoadMore={() => void posts.fetchNextPage({ cancelRefetch: false })}
         />

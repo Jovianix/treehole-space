@@ -1,7 +1,19 @@
 import { useIsMutating } from '@tanstack/react-query';
 import { model } from '@treehole/proto';
 import type { PostView, ThreadView, TreeHoleClient } from '@treehole/api';
-import { Beer, Bookmark, Link2, Reply, ThumbsDown, ThumbsUp } from 'lucide-react';
+import {
+  Beer,
+  Bell,
+  Bookmark,
+  Flag,
+  Link2,
+  LockKeyholeOpen,
+  MoreHorizontal,
+  Reply,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+} from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -14,12 +26,13 @@ import {
   useThreadRate,
 } from './forum-mutations';
 import { cn } from './shared/lib/cn';
+import { composeActionClass } from './features/compose/compose-link';
+import { SubscriptionPanel } from './features/notifications/subscription-panel';
 import { RsaDecryptDialog } from './features/rsa/rsa-dialogs';
 import { extractCiphertextCandidates } from './features/rsa/rsa-crypto';
 import { buildThreadUrl } from './shared/links';
 import { RequestError } from './shared/ui/async-state';
 import { Button } from './shared/ui/button';
-import { ActionMenu } from './shared/ui/action-menu';
 import { useConfirm } from './shared/ui/confirm-sheet';
 import { useToast } from './shared/ui/toast';
 import {
@@ -53,39 +66,60 @@ function useCopyText() {
   };
 }
 
-/**
- * Detail-view actions keep each interaction's count next to its icon so the
- * value and the operation remain one control.
- */
+export function useThreadActions(client: TreeHoleClient, threadId: string) {
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+  const favorite = useThreadFavorite(client, threadId);
+  const report = usePutReport(client, threadId);
+  const deletion = useDeleteThread(client, threadId, () =>
+    navigate('/', { replace: true, state: { deletedThreadId: threadId } }),
+  );
+
+  async function reportThread() {
+    const ok = await confirm({
+      title: `举报主题 #${threadId}？`,
+      description: '确认提交举报，处理结果由管理员判定。',
+      confirmLabel: '举报',
+      tone: 'dangerSolid',
+    });
+    if (ok) {
+      deletion.reset();
+      report.mutate({ target: model.ReportTarget.REPORTTARGETTHREAD, targetId: threadId });
+    }
+  }
+
+  return {
+    favorite,
+    deletion,
+    report,
+    reportThread,
+    toggleFavorite: (isFav: boolean) => favorite.mutate({ threadId, isFav: !isFav }),
+  };
+}
+
+interface ThreadActionProps {
+  readonly client: TreeHoleClient;
+  readonly thread: ThreadView;
+  readonly actions: ReturnType<typeof useThreadActions>;
+  readonly disabled: boolean;
+  readonly onReply: () => void;
+  readonly replyExpanded: boolean;
+}
+
 export function ThreadInteractionControls({
   client,
   thread,
+  actions,
   onReply,
   replyExpanded,
-  subscriptionOpen,
-  onToggleSubscription,
-  disabled = false,
-}: {
-  readonly client: TreeHoleClient;
-  readonly thread: ThreadView;
-  readonly onReply: () => void;
-  readonly replyExpanded: boolean;
-  readonly subscriptionOpen: boolean;
-  readonly onToggleSubscription: () => void;
-  readonly disabled?: boolean;
-}) {
-  const navigate = useNavigate();
+  disabled,
+}: ThreadActionProps) {
+  const { favorite, deletion, report } = actions;
   const confirm = useConfirm();
-  const [rsaOpen, setRsaOpen] = useState(false);
   const profile = useProfile(client);
   const interacting = useIsMutating({ mutationKey: ['thread-interaction', thread.id] }) > 0;
   const rate = useThreadRate(client, thread.id);
-  const favorite = useThreadFavorite(client, thread.id);
   const appreciation = useThreadAppreciation(client, thread.id);
-  const deletion = useDeleteThread(client, thread.id, () =>
-    navigate('/', { replace: true, state: { deletedThreadId: thread.id } }),
-  );
-  const report = usePutReport(client, thread.id);
   const unavailable =
     !thread.id ||
     disabled ||
@@ -155,29 +189,23 @@ export function ThreadInteractionControls({
           pressed={thread.isFav}
           tone="favorite"
           disabled={unavailable}
-          onClick={() => favorite.mutate({ threadId: thread.id, isFav: !thread.isFav })}
+          onClick={() => actions.toggleFavorite(thread.isFav)}
         >
           <Bookmark size={17} aria-hidden="true" fill={thread.isFav ? 'currentColor' : 'none'} />
         </IconActionButton>
       </section>
       <CopyLinkButton threadId={thread.id} />
-      <ActionMenu label="主题更多操作">
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          aria-expanded={subscriptionOpen}
-          disabled={unavailable}
-          onClick={onToggleSubscription}
-        >
-          订阅设置
-        </Button>
+      <MoreActions
+        key={thread.id}
+        target="主题"
+        content={thread.content || thread.preview || ''}
+        disabled={unavailable}
+        reported={report.isSuccess}
+        onReport={actions.reportThread}
+      >
         {thread.canDelete && thread.raw ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="text-danger hover:text-danger"
+          <IconActionButton
+            label={deletion.isPending ? '删除中…' : '删除主题'}
             disabled={unavailable}
             onClick={async () => {
               if (!thread.raw) return;
@@ -193,44 +221,15 @@ export function ThreadInteractionControls({
               }
             }}
           >
-            {deletion.isPending ? '删除中…' : '删除主题'}
-          </Button>
+            <Trash2 size={17} aria-hidden="true" />
+          </IconActionButton>
         ) : null}
-        {extractCiphertextCandidates(thread.content || thread.preview || '').length > 0 ? (
-          <Button type="button" size="sm" variant="ghost" onClick={() => setRsaOpen(true)}>
-            RSA 解密
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={unavailable || report.isSuccess}
-          onClick={async () => {
-            const ok = await confirm({
-              title: `举报主题 #${thread.id}？`,
-              description: '确认提交举报，处理结果由管理员判定。',
-              confirmLabel: '举报',
-            });
-            if (ok) {
-              deletion.reset();
-              report.mutate({ target: model.ReportTarget.REPORTTARGETTHREAD, targetId: thread.id });
-            }
-          }}
-        >
-          {report.isPending ? '提交中…' : report.isSuccess ? '已举报' : '举报主题'}
-        </Button>
-      </ActionMenu>
+      </MoreActions>
       <ReplyButton
         label={thread.isReadOnly ? '本主题帖禁止回复' : '回复主题'}
         expanded={replyExpanded}
         disabled={unavailable || thread.isReadOnly}
         onReply={onReply}
-      />
-      <RsaDecryptDialog
-        open={rsaOpen}
-        content={thread.content || thread.preview || ''}
-        onClose={() => setRsaOpen(false)}
       />
       {report.isSuccess ? (
         <p role="status" className="w-full text-sm text-ink-muted">
@@ -246,6 +245,108 @@ export function ThreadInteractionControls({
         error={deletion.error ?? report.error ?? rate.error ?? favorite.error ?? appreciation.error}
       />
     </div>
+  );
+}
+
+export function ThreadFooter({
+  client,
+  thread,
+  actions,
+  disabled,
+  onReply,
+  replyExpanded,
+}: ThreadActionProps) {
+  const copyText = useCopyText();
+  const [subscriptionOpen, setSubscriptionOpen] = useState(false);
+  const { favorite, report } = actions;
+  const favoriteLabel = thread.isFav ? '取消收藏' : '收藏';
+  const reportLabel = report.isSuccess ? '已举报' : '举报';
+  const actionClass = 'h-9 gap-1.5 px-2.5 sm:px-3';
+
+  return (
+    <footer aria-label="主题底部操作" className="border-t border-line pt-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            className={actionClass}
+            aria-label="复制链接"
+            title="复制链接"
+            onClick={() => void copyText('链接', buildThreadUrl(thread.id))}
+          >
+            <Link2 size={17} aria-hidden="true" />
+            <span className="hidden text-[13.5px] sm:inline">复制链接</span>
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            className={cn(actionClass, 'aria-pressed:border-brand aria-pressed:text-brand')}
+            aria-label={favoriteLabel}
+            title={favoriteLabel}
+            aria-pressed={thread.isFav}
+            disabled={disabled}
+            onClick={() => actions.toggleFavorite(thread.isFav)}
+          >
+            <Bookmark size={17} aria-hidden="true" fill={thread.isFav ? 'currentColor' : 'none'} />
+            <span className="hidden text-[13.5px] sm:inline">{favoriteLabel}</span>
+          </Button>
+          <div className="relative">
+            <Button
+              type="button"
+              size="sm"
+              className={cn(actionClass, 'aria-expanded:border-brand aria-expanded:text-brand')}
+              aria-label="订阅"
+              title="订阅"
+              aria-expanded={subscriptionOpen}
+              aria-haspopup="dialog"
+              disabled={disabled}
+              onClick={() => setSubscriptionOpen(!subscriptionOpen)}
+            >
+              <Bell size={17} aria-hidden="true" />
+              <span className="hidden text-[13.5px] sm:inline">订阅</span>
+            </Button>
+            {subscriptionOpen ? (
+              <SubscriptionPanel
+                client={client}
+                threadId={thread.id}
+                disabled={disabled}
+                onClose={() => setSubscriptionOpen(false)}
+              />
+            ) : null}
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            className={actionClass}
+            aria-label={reportLabel}
+            title={reportLabel}
+            disabled={disabled || report.isSuccess}
+            onClick={actions.reportThread}
+          >
+            <Flag size={17} aria-hidden="true" />
+            <span className="hidden text-[13.5px] sm:inline">{reportLabel}</span>
+          </Button>
+        </div>
+        <button
+          type="button"
+          aria-label={thread.isReadOnly ? '本主题帖禁止回复' : '回复主题'}
+          aria-expanded={replyExpanded}
+          disabled={disabled || thread.isReadOnly}
+          onClick={onReply}
+          className={cn(composeActionClass, 'px-4 disabled:opacity-50')}
+        >
+          <Reply size={17} aria-hidden="true" />
+          <span className="text-[13.5px] font-medium">回复</span>
+        </button>
+      </div>
+      {report.isSuccess ? (
+        <p role="status" className="mt-2 text-sm text-ink-muted">
+          主题举报已提交。
+        </p>
+      ) : null}
+      <MutationError error={favorite.error ?? report.error} />
+    </footer>
   );
 }
 
@@ -266,7 +367,6 @@ export function PostInteractionControls({
 }) {
   const profile = useProfile(client);
   const confirm = useConfirm();
-  const [rsaOpen, setRsaOpen] = useState(false);
   const interacting = useIsMutating({ mutationKey: ['thread-interaction', threadId] }) > 0;
   const rate = usePostRate(client, threadId);
   const appreciation = usePostAppreciation(client, threadId);
@@ -340,13 +440,28 @@ export function PostInteractionControls({
         </IconActionButton>
       </section>
       <CopyLinkButton threadId={threadId} floor={Number(post.floor)} />
-      <ActionMenu label="回复更多操作">
+      <MoreActions
+        key={post.id}
+        target="回复"
+        content={post.content || post.preview || ''}
+        disabled={unavailable}
+        reported={report.isSuccess}
+        onReport={async () => {
+          const ok = await confirm({
+            title: `举报第 ${post.floor} 楼？`,
+            description: `回复 #${post.id}，处理结果由管理员判定。`,
+            confirmLabel: '举报',
+            tone: 'dangerSolid',
+          });
+          if (ok) {
+            deletion.reset();
+            report.mutate({ target: model.ReportTarget.REPORTTARGETPOST, targetId: post.id });
+          }
+        }}
+      >
         {post.canDelete && post.raw ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="text-danger hover:text-danger"
+          <IconActionButton
+            label={deletion.isPending ? '删除中…' : '删除回复'}
             disabled={unavailable}
             onClick={async () => {
               if (!post.raw) return;
@@ -362,44 +477,15 @@ export function PostInteractionControls({
               }
             }}
           >
-            {deletion.isPending ? '删除中…' : '删除回复'}
-          </Button>
+            <Trash2 size={17} aria-hidden="true" />
+          </IconActionButton>
         ) : null}
-        {extractCiphertextCandidates(post.content || post.preview || '').length > 0 ? (
-          <Button type="button" size="sm" variant="ghost" onClick={() => setRsaOpen(true)}>
-            RSA 解密
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={unavailable || report.isSuccess}
-          onClick={async () => {
-            const ok = await confirm({
-              title: `举报第 ${post.floor} 楼？`,
-              description: `回复 #${post.id}，处理结果由管理员判定。`,
-              confirmLabel: '举报',
-            });
-            if (ok) {
-              deletion.reset();
-              report.mutate({ target: model.ReportTarget.REPORTTARGETPOST, targetId: post.id });
-            }
-          }}
-        >
-          {report.isPending ? '提交中…' : report.isSuccess ? '已举报' : '举报回复'}
-        </Button>
-      </ActionMenu>
+      </MoreActions>
       <ReplyButton
         label="回复此楼"
         expanded={replyExpanded}
         disabled={unavailable}
         onReply={onReply}
-      />
-      <RsaDecryptDialog
-        open={rsaOpen}
-        content={post.content || post.preview || ''}
-        onClose={() => setRsaOpen(false)}
       />
       {report.isSuccess ? (
         <p role="status" className="w-full text-sm text-ink-muted">
@@ -413,6 +499,54 @@ export function PostInteractionControls({
       ) : null}
       <MutationError error={deletion.error ?? report.error ?? rate.error ?? appreciation.error} />
     </div>
+  );
+}
+
+function MoreActions({
+  target,
+  content,
+  disabled,
+  reported,
+  onReport,
+  children,
+}: {
+  readonly target: '主题' | '回复';
+  readonly content: string;
+  readonly disabled: boolean;
+  readonly reported: boolean;
+  readonly onReport: () => void;
+  readonly children: ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [rsaOpen, setRsaOpen] = useState(false);
+
+  if (!expanded) {
+    return (
+      <IconActionButton label={`${target}更多操作`} onClick={() => setExpanded(true)}>
+        <MoreHorizontal size={17} aria-hidden="true" />
+      </IconActionButton>
+    );
+  }
+
+  return (
+    <>
+      {children}
+      {extractCiphertextCandidates(content).length > 0 ? (
+        <>
+          <IconActionButton label="RSA 解密" onClick={() => setRsaOpen(true)}>
+            <LockKeyholeOpen size={17} aria-hidden="true" />
+          </IconActionButton>
+          <RsaDecryptDialog open={rsaOpen} content={content} onClose={() => setRsaOpen(false)} />
+        </>
+      ) : null}
+      <IconActionButton
+        label={reported ? '已举报' : `举报${target}`}
+        disabled={disabled || reported}
+        onClick={onReport}
+      >
+        <Flag size={17} aria-hidden="true" fill={reported ? 'currentColor' : 'none'} />
+      </IconActionButton>
+    </>
   );
 }
 
@@ -474,10 +608,10 @@ function IconActionButton({
 }: {
   readonly label: string;
   readonly pressed?: boolean;
-  readonly tone: ActionTone;
+  readonly tone?: ActionTone;
   readonly activeStyle?: 'filled' | 'appreciated';
   readonly count?: string;
-  readonly disabled: boolean;
+  readonly disabled?: boolean;
   readonly onClick: () => void;
   readonly children: ReactNode;
 }) {
@@ -499,7 +633,7 @@ function IconActionButton({
       className={cn(
         'inline-flex min-h-8 items-center justify-center rounded-full text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50',
         count === undefined ? 'size-8' : 'gap-1 px-1.5 max-[360px]:px-0.5',
-        pressed
+        pressed && tone
           ? activeStyle === 'appreciated'
             ? 'text-appreciate opacity-60'
             : toneClasses[tone]
